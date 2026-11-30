@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/lithomechanical_onslaught_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/repl_k8r/repl_k8r.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/gate_wa/gate_wa.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+replicator = ExtResource("3")
+gateway = ExtResource("4")
+insight_share = 0.3
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Lithomechanical Onslaught"
+description = "Replicator gains {insight_share%} of Gateway's Insight. Units Gateway summons arrive carrying a Replication Seed."
+tier = 4
+affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+needs_all_affected = true
+effect = SubResource("Effect")

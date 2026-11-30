@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-width_cells = 1.5
+width_cells = 1.0
 gambit_name = "Earthsplitter"
 cast_time = 0.5
 description = "Leaps to the ally within {leap_cells} cells with the lowest health. Both gain a Shield of {shield_share%} of their max health (+{shield_per_insight%} per Insight) and +{ward_amount+ward_might_scaling} to each Ward for {support_duration} seconds. Then he flips into the air and slams the line {length_cells} cells long and {width_cells} wide that hits the most enemies, dealing {damage+might_scaling} damage plus {max_health_percent%} of each enemy's max health and stunning them for {stun_time|cc} seconds."

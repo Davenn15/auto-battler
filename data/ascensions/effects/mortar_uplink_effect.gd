@@ -12,8 +12,8 @@ const PROFILE := preload("res://data/units/obelisk/tier 2/barraj/mortar_drone/mo
 const UNIT_SCENE := preload("res://scenes/battle_unit.tscn")
 
 @export var health_share: float = 0.3
-@export var volley_interval: float = 5.0
-@export var volley_missiles: int = 3
+@export var volley_interval: float = 2.5
+@export var volley_missiles: int = 2
 ## 0.7 = 70% of his Gambit missiles' damage.
 @export var damage_share: float = 0.7
 

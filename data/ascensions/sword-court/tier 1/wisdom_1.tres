@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-ascension_name = "Obelisk Processing"
-description = "PLACEHOLDER. All your units gain {insight} Insight."
+ascension_name = "Court Wisdom"
+description = "All your units gain {insight_ward} Insight Ward and {celerity_ward} Celerity Ward."
 tier = 1
-insight = 13.0
+insight_ward = 10.0
+celerity_ward = 10.0

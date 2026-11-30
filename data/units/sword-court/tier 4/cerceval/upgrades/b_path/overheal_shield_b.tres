@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-cap_share = 0.3
+cap_share = 0.2
 passive_name = "Thorned Hide"
 description = "Healing past his max health becomes Shield, up to {cap_share%|maxhp}."

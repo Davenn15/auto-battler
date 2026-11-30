@@ -16,14 +16,14 @@ refund_share = 0.75
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Choose a unit: it starts combat with {start_voltage} Voltage, and whenever it spends Voltage, it gets {refund_share%} of it back."
+description = "Starts combat with {start_voltage} Voltage, and gets back {refund_share%} of all Voltage it spends."
 tier = 3
 target = 1
 effect = SubResource("Effect_tier3")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Choose a unit: it starts combat with {start_voltage} Voltage, and whenever it spends Voltage, it gets {refund_share%} of it back."
+description = "Starts combat with {start_voltage} Voltage, and gets back {refund_share%} of all Voltage it spends."
 tier = 4
 target = 1
 effect = SubResource("Effect_tier4")

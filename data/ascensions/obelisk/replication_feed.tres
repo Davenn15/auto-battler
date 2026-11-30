@@ -14,7 +14,7 @@ shards = 2
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Choose a unit: whenever it plays its Gambit, it gets a random Shard for the rest of combat (it combines with a Shard it holds, if it can)."
+description = "Whenever it plays its Gambit, it gets a random Shard for the rest of combat (it combines with a Shard it holds, if it can)."
 tier = 1
 target = 1
 requires_gambit = true
@@ -22,7 +22,7 @@ effect = SubResource("Effect_tier1")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Choose a unit: whenever it plays its Gambit, it gets {shards} random Shards for the rest of combat (each combines with a Shard it holds, if it can)."
+description = "Whenever it plays its Gambit, it gets {shards} random Shards for the rest of combat (each combines with a Shard it holds, if it can)."
 tier = 2
 target = 1
 requires_gambit = true

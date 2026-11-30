@@ -5,8 +5,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Wide Area Network"
-description = "Firewall zones reach {radius_cells} cell around their space, and it gains {shield_share%} of in-zone enemy damage as Shield."
-gambit_bonuses = Dictionary[String, float]({
-"radius_cells": 1.0,
-"shield_share": 0.15
+description = "Firewall zones are permanent, lasting the rest of combat."
+gambit_overrides = Dictionary[String, float]({
+"permanent": 1.0
 })

@@ -962,13 +962,14 @@ func show_encounter(title: String) -> void:
 		text.add_theme_font_size_override("bold_font_size", 14)
 		var for_text := ""
 		if ascension.is_chosen():
-			for_text = "  [color=#ffd24d]Pick a unit[/color]"
+			for_text = "  [color=#%s]Pick a unit[/color]" % ascension.pick_color().to_html(false)
 		elif ascension.favors_beams:
 			for_text = "  [color=#c8b46e]For Beams[/color]"
-		elif not ascension.affected_units.is_empty():
-			for_text = "  [color=#c8b46e]For %s[/color]" % ascension.affected_names()
+		var heroes := ""   # a hero one names its unit(s) on their own line, under its name
+		if not ascension.is_chosen() and not ascension.favors_beams and not ascension.affected_units.is_empty():
+			heroes = "[center][color=#c8b46e]%s[/color][/center]" % ascension.affected_names()
 		var for_units := "[center][color=#%s]Tier %d[/color]%s[/center]" % [AscensionTierLook.color_of(ascension).to_html(false), AscensionTierLook.tier_of(ascension), for_text]
-		text.text = "[center][b]%s[/b][/center]%s\n%s" % [ascension.get_display_name(), for_units, Keyphrases.format(ascension.description, ascension.description_context())]
+		text.text = "[center][b]%s[/b][/center]%s%s\n%s" % [ascension.get_display_name(), heroes, for_units, Keyphrases.format(ascension.description, ascension.description_context())]
 		card.add_child(text)
 		# The card, with its own reroll button above it (all share one rising price), so the
 		# buttons stay level however tall the cards grow.
@@ -1218,7 +1219,7 @@ func _ascension_badge(ascension: Ascension, _index: int, holder: ArmyUnit = null
 	elif ascension.favors_beams:
 		lines.append("[color=#c8b46e]For Beams[/color]")
 	elif not ascension.affected_units.is_empty():
-		lines.append("[color=#c8b46e]For %s[/color]" % ascension.affected_names())
+		lines.append("[color=#c8b46e]%s[/color]" % ascension.affected_names())
 	lines.append(Keyphrases.format(ascension.description, ascension.description_context()))
 	badge.tooltip_text = "\n".join(lines)
 	# A faction's Ascension: its emblem peeking over the badge's top edge.

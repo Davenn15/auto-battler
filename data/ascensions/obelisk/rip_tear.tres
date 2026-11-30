@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/shred/shred.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/scour/scour.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
+
+[resource]
+script = ExtResource("1")
+ascension_name = "RIP/TEAR"
+description = "Shred and Scour each gain {might} Might and {celerity} Celerity, but {might_ward} to each Ward."
+tier = 3
+affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+needs_all_affected = true
+might = 50.0
+celerity = 50.0
+might_ward = -30.0
+insight_ward = -30.0
+celerity_ward = -30.0

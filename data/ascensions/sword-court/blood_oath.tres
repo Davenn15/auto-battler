@@ -20,14 +20,14 @@ bleed_share = 0.15
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Choose a unit: it gains {grit} Grit and {vampirism%} Vampirism, and every {every} attacks, its attack gains the Hit Effect: Bleed for {bleed_share%} of the target's max health."
+description = "Gains {grit} Grit and {vampirism%} Vampirism, and every {every} attacks, its attack gains the Hit Effect: Bleed for {bleed_share%} of the target's max health."
 tier = 2
 target = 1
 effect = SubResource("Effect_tier2")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Choose a unit: it gains {grit} Grit and {vampirism%} Vampirism, and every {every} attacks, its attack gains the Hit Effect: Bleed for {bleed_share%} of the target's max health."
+description = "Gains {grit} Grit and {vampirism%} Vampirism, and every {every} attacks, its attack gains the Hit Effect: Bleed for {bleed_share%} of the target's max health."
 tier = 3
 target = 1
 effect = SubResource("Effect_tier3")

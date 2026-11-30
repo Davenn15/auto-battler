@@ -1,7 +1,7 @@
 class_name Glossary
 extends Control
 ## The glossary: a window over the main menu (which stays put, shaded behind it) covering
-## most of the screen. Every faction side by side, each in a panel in its board-border
+## most of the screen. Every faction stacked top to bottom (scrolling), each in a panel in its board-border
 ## colour, with its units in rows by tier (sprite and name). Built from the same rosters
 ## the shop uses, so new units show up on their own. More information is meant to be added
 ## later. Close it with Close, Escape, or a click on the shade around it.
@@ -27,18 +27,36 @@ const NAME_COLOR := Color(0.85, 0.85, 0.9)
 const SPRITE_SIZE := 56
 const TILE_WIDTH := 84
 ## Tile sizes while the details panel is open, so everything fits beside it.
-const COMPACT_SPRITE_SIZE := 36
-const COMPACT_TILE_WIDTH := 50
+const COMPACT_SPRITE_SIZE := 30
+const COMPACT_TILE_WIDTH := 52
 const GLOW_HEIGHT := 4.0
 ## The details panel is at least this wide and takes whatever room the lists leave.
 const DETAIL_WIDTH := 360.0
+## Text size on a unit's page, small enough that a wordy unit fits without scrolling.
+const UNIT_PAGE_FONT := 12
+## The stat grid beside the unit's name.
+const UNIT_STATS_FONT := 11
+## Range, Charge and Regen in the stat grid (they have no stat colour or icon).
+const STAT_PLAIN_COLOR := "b8b8c4"
 const LABEL_COLOR := "9a9aa8"
 
-var _factions_box: HBoxContainer
+var _factions_box: VBoxContainer
 var _factions_scroll: ScrollContainer
 var _detail: PanelContainer
 var _detail_text: RichTextLabel
 var _detail_picture: TextureRect
+## A unit's page (outside Balance mode), laid out to fit without scrolling: name beside the
+## picture, a stat grid, Passive and Gambit, then Path A and Path B side by side.
+var _unit_header: VBoxContainer
+var _detail_heading: RichTextLabel
+## The faction and tier line, with a chip per faction pillar the unit touches (see Pillars).
+var _unit_tagline: HBoxContainer
+var _unit_faction: Label
+var _unit_chips: HFlowContainer   # wraps onto more lines when the chips don't fit
+var _unit_view: VBoxContainer
+var _unit_stats: RichTextLabel
+var _unit_abilities: RichTextLabel
+var _unit_paths: HBoxContainer
 var _selected: UnitData = null
 ## The Keepsakes tab: a row per Shard (the Shard, then every Keepsake it makes).
 var _keepsakes_scroll: ScrollContainer
@@ -155,7 +173,7 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	_factions_scroll = scroll
-	_factions_box = HBoxContainer.new()
+	_factions_box = VBoxContainer.new()
 	_factions_box.add_theme_constant_override("separation", 16)
 	_factions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_factions_box)
@@ -209,12 +227,15 @@ func _rebuild_factions() -> void:
 	for child in _factions_box.get_children():
 		_factions_box.remove_child(child)   # now, so the old panels don't count toward the size
 		child.queue_free()
+	# Compact (details open): tighter panels so every faction fits without scrolling.
+	_factions_box.add_theme_constant_override("separation", 8 if _detail.visible else 16)
 	for faction in MatchRules.factions():
 		_factions_box.add_child(_faction_panel(faction))
 
 
 ## One faction's panel: its name in its colour, then a row of units for each tier.
 func _faction_panel(faction: String) -> Control:
+	var compact := _detail.visible
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(faction, OTHER_FACTION_COLOR)
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -223,14 +244,16 @@ func _faction_panel(faction: String) -> Control:
 	style.border_color = color
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
-	style.set_content_margin_all(14)
+	style.set_content_margin_all(6 if compact else 14)
+	if compact:
+		style.content_margin_left = 12
 	panel.add_theme_stylebox_override("panel", style)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 2 if compact else 10)
 	panel.add_child(box)
 	var heading := Label.new()
 	heading.text = faction
-	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_font_size_override("font_size", 16 if compact else 22)
 	heading.add_theme_color_override("font_color", color)
 	box.add_child(heading)
 	var by_tier := {}
@@ -255,7 +278,7 @@ func _tier_row(tier: int, units: Array) -> Control:
 	label.text = "T%d" % tier
 	label.custom_minimum_size = Vector2(26 if _detail.visible else 32, 0)
 	label.add_theme_color_override("font_color", TIER_COLOR)
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_size_override("font_size", 15 if _detail.visible else 16)
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(label)
 	for data in units:
@@ -271,7 +294,7 @@ func _unit_tile(data: UnitData) -> Control:
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(MatchRules.faction_of(data), OTHER_FACTION_COLOR)
 	var tile := VBoxContainer.new()
 	tile.custom_minimum_size = Vector2(COMPACT_TILE_WIDTH if compact else TILE_WIDTH, 0)
-	tile.add_theme_constant_override("separation", 2)
+	tile.add_theme_constant_override("separation", 1 if compact else 2)
 	tile.mouse_filter = Control.MOUSE_FILTER_STOP
 	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	tile.tooltip_text = ""
@@ -286,7 +309,7 @@ func _unit_tile(data: UnitData) -> Control:
 	tile.add_child(picture)
 	var glow := ColorRect.new()
 	glow.color = color
-	glow.custom_minimum_size = Vector2(0, GLOW_HEIGHT)
+	glow.custom_minimum_size = Vector2(0, 3.0 if compact else GLOW_HEIGHT)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow.modulate.a = 1.0 if data == _selected else 0.0
 	tile.add_child(glow)
@@ -294,7 +317,7 @@ func _unit_tile(data: UnitData) -> Control:
 	name_label.text = data.get_title()
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_color_override("font_color", NAME_COLOR)
-	name_label.add_theme_font_size_override("font_size", 11 if compact else 13)
+	name_label.add_theme_font_size_override("font_size", 10 if compact else 13)
 	name_label.clip_text = true
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # long names end in "…" in compact tiles
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -393,6 +416,7 @@ func _show_keepsake(keepsake: Keepsake) -> void:
 	_selected = null
 	_detail_picture.visible = true
 	_detail_picture.texture = keepsake.get_icon()
+	_use_unit_view(false)
 	_detail_text.text = describe_keepsake(keepsake)
 	Keyphrases.style_label(_detail_text, 14)
 	_detail.visible = true
@@ -764,7 +788,12 @@ func _ascension_card(ascension: Ascension, shown_for: UnitData = null) -> Contro
 	text.add_theme_font_size_override("normal_font_size", 12)
 	text.add_theme_font_size_override("bold_font_size", 14)
 	Keyphrases.style_label(text, 12)
-	text.text = "[b]%s[/b]%s\n%s" % [ascension.get_display_name(), _ascension_for(ascension),
+	# The title line ends with the pillar badges it touches (icons only).
+	# A chosen-unit one says "Pick a unit" on its own line, in its faction's colour.
+	var pick := ("\n[color=#%s]Pick a unit[/color]" % ascension.pick_color().to_html(false)) if ascension.is_chosen() else ""
+	pick += hero_line(ascension)   # a hero one names its unit(s) on its own line
+	text.text = "[b]%s[/b]%s%s%s\n%s" % [ascension.get_display_name(), _ascension_for(ascension),
+			Pillars.icons_bbcode(Pillars.of_ascension(ascension, _ascension_pool), 14), pick,
 			Keyphrases.format(ascension.description, ascension.description_context())]
 	row.add_child(text)
 	card.mouse_entered.connect(func(): style.border_color = ASCENSION_PICKED.darkened(0.3) if ascension != _selected_ascension else ASCENSION_PICKED)
@@ -776,15 +805,20 @@ func _ascension_card(ascension: Ascension, shown_for: UnitData = null) -> Contro
 	return card
 
 
-## "  For Glaive" / "  Pick a unit" / "  For Beams", as on the Encounter cards; "" if for the army.
+## "  For Beams", as on the Encounter cards; "" otherwise (a chosen-unit or hero one says
+## "Pick a unit" or its heroes on a line of their own).
 func _ascension_for(ascension: Ascension) -> String:
-	if ascension.is_chosen():
-		return "  [color=#ffd24d]Pick a unit[/color]"
 	if ascension.favors_beams:
 		return "  [color=#c8b46e]For Beams[/color]"
-	if not ascension.affected_units.is_empty():
-		return "  [color=#c8b46e]For %s[/color]" % ascension.affected_names()
 	return ""
+
+
+## A hero Ascension's unit names ("Byte, Bubbler") on a line of their own, starting with a
+## line break; "" for any other.
+static func hero_line(ascension: Ascension) -> String:
+	if ascension.affected_units.is_empty() or ascension.favors_beams or ascension.is_chosen():
+		return ""
+	return "\n[color=#c8b46e]%s[/color]" % ascension.affected_names()
 
 
 func _show_ascension(ascension: Ascension) -> void:
@@ -795,7 +829,9 @@ func _show_ascension(ascension: Ascension) -> void:
 	var hero: UnitData = ascension.affected_units[0] if not ascension.affected_units.is_empty() else null
 	_detail_picture.texture = hero.sprite if hero != null else null
 	_detail_picture.visible = hero != null
-	_detail_text.text = describe_ascension(ascension, _ascension_pool)
+	_use_unit_view(false)
+	_show_ascension_header(ascension)
+	_detail_text.text = describe_ascension(ascension, _ascension_pool, false)
 	Keyphrases.style_label(_detail_text, 14)
 	_detail.visible = true
 	if _factions_scroll.visible:
@@ -817,18 +853,25 @@ func _light_ascensions() -> void:
 
 ## What the details panel shows about an Ascension, as BBCode: its name, its pool and the
 ## tiers it's offered at, who it's for, its text, and (a family version) every version.
-static func describe_ascension(ascension: Ascension, pool: String) -> String:
-	var lines := PackedStringArray()
-	lines.append("[font_size=24]%s[/font_size]" % ascension.get_display_name())
+## "Obelisk Ascension · Tier II" (· Pick a unit / · For Beams). A hero one's units go under
+## its name instead (hero_line).
+static func ascension_subtitle(ascension: Ascension, pool: String) -> String:
 	var for_text := ""
 	if ascension.is_chosen():
 		for_text = " · Pick a unit"
 	elif ascension.favors_beams:
 		for_text = " · For Beams"
-	elif not ascension.affected_units.is_empty():
-		for_text = " · For %s" % ascension.affected_names()
-	lines.append("[color=#%s]%s Ascension · Tier %s%s[/color]" % [LABEL_COLOR, "Neutral" if pool == "" else pool, ascension.tier_text(), for_text])
-	lines.append("")
+	return "%s Ascension · Tier %s%s" % ["Neutral" if pool == "" else pool, ascension.tier_text(), for_text]
+
+
+## Without `heading`, leaves out the name and subtitle (the details panel shows those in its
+## header, with the pillar chips).
+static func describe_ascension(ascension: Ascension, pool: String, heading := true) -> String:
+	var lines := PackedStringArray()
+	if heading:
+		lines.append("[font_size=24]%s[/font_size]%s" % [ascension.get_display_name(), hero_line(ascension)])
+		lines.append("[color=#%s]%s[/color]" % [LABEL_COLOR, ascension_subtitle(ascension, pool)])
+		lines.append("")
 	lines.append(Keyphrases.format(ascension.description, ascension.description_context()))
 	if ascension.family != null and ascension.family.versions.size() > 1:
 		lines.append("")
@@ -1020,11 +1063,11 @@ func _build_detail(parent: Control) -> void:
 	style.border_color = WINDOW_BORDER
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)
-	style.set_content_margin_all(14)
+	style.set_content_margin_all(10)
 	_detail.add_theme_stylebox_override("panel", style)
 	parent.add_child(_detail)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 4)
 	_detail.add_child(column)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
@@ -1035,6 +1078,33 @@ func _build_detail(parent: Control) -> void:
 	_detail_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_detail_picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	top.add_child(_detail_picture)
+	# A unit's name, faction and tier with its stat grid under them, beside the picture.
+	_unit_header = VBoxContainer.new()
+	_unit_header.add_theme_constant_override("separation", 0)
+	_unit_header.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_unit_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # room for the chips to wrap in
+	_unit_header.size_flags_stretch_ratio = 20.0
+	top.add_child(_unit_header)
+	_detail_heading = _page_label(false)
+	_detail_heading.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_unit_header.add_child(_detail_heading)
+	_unit_tagline = HBoxContainer.new()
+	_unit_tagline.add_theme_constant_override("separation", 10)
+	_unit_header.add_child(_unit_tagline)
+	_unit_faction = Label.new()
+	_unit_faction.add_theme_color_override("font_color", Color(LABEL_COLOR))
+	_unit_faction.add_theme_font_size_override("font_size", UNIT_PAGE_FONT)
+	_unit_faction.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # level with the first row of chips
+	_unit_tagline.add_child(_unit_faction)
+	_unit_chips = HFlowContainer.new()
+	_unit_chips.add_theme_constant_override("h_separation", 6)
+	_unit_chips.add_theme_constant_override("v_separation", 2)
+	_unit_chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_unit_tagline.add_child(_unit_chips)
+	_unit_stats = _page_label(false)
+	_unit_stats.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_unit_stats.add_theme_font_size_override("normal_font_size", UNIT_STATS_FONT)
+	_unit_header.add_child(_unit_stats)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
@@ -1064,6 +1134,18 @@ func _build_detail(parent: Control) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	_unit_view = VBoxContainer.new()
+	_unit_view.add_theme_constant_override("separation", 2)
+	_unit_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(_unit_view)
+	_unit_abilities = _page_label(true)
+	_unit_view.add_child(_unit_abilities)
+	_unit_paths = HBoxContainer.new()
+	_unit_paths.add_theme_constant_override("separation", 24)
+	_unit_view.add_child(_unit_paths)
 	_detail_text = KeywordLabel.new()   # keywords show their box on hover
 	_detail_text.meta_clicked.connect(_on_balance_link)
 	_detail_text.bbcode_enabled = true
@@ -1072,7 +1154,96 @@ func _build_detail(parent: Control) -> void:
 	_detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_text.add_theme_font_size_override("normal_font_size", 14)
 	_detail_text.add_theme_font_size_override("bold_font_size", 14)
-	scroll.add_child(_detail_text)
+	body.add_child(_detail_text)
+
+
+## A label for the unit page (a KeywordLabel when it shows descriptions, so keywords get
+## their hover box).
+func _page_label(keywords: bool) -> RichTextLabel:
+	var label: RichTextLabel = KeywordLabel.new() if keywords else RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("normal_font_size", UNIT_PAGE_FONT)
+	label.add_theme_font_size_override("bold_font_size", UNIT_PAGE_FONT)
+	return label
+
+
+## The header for an Ascension: its name, its subtitle and a chip per pillar it touches (no
+## stat grid).
+func _show_ascension_header(ascension: Ascension) -> void:
+	_unit_header.visible = true
+	_unit_stats.visible = false
+	_detail_heading.text = "[font_size=22]%s[/font_size]%s" % [ascension.get_display_name(), hero_line(ascension)]
+	_unit_faction.text = ascension_subtitle(ascension, _ascension_pool)
+	for child in _unit_chips.get_children():
+		_unit_chips.remove_child(child)
+		child.queue_free()
+	for pillar in Pillars.of_ascension(ascension, _ascension_pool):
+		_unit_chips.add_child(_pillar_chip(pillar, false))
+
+
+## A small rounded chip: the pillar's hex badge and its name.
+func _pillar_chip(pillar: Dictionary, from_upgrade: bool) -> Control:
+	var chip := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("2a2a33")
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 3
+	style.content_margin_right = 8
+	style.content_margin_top = 0
+	style.content_margin_bottom = 0
+	chip.add_theme_stylebox_override("panel", style)
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	chip.add_child(row)
+	var icon := TextureRect.new()
+	icon.texture = load(Pillars.icon_path(pillar, from_upgrade))
+	icon.custom_minimum_size = Vector2(14, 14)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var label := Label.new()
+	label.text = pillar["name"]
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", NAME_COLOR)
+	row.add_child(label)
+	return chip
+
+
+## The unit page's own layout, or the plain text (Keepsakes, Ascensions, Balance mode).
+func _use_unit_view(on: bool) -> void:
+	_unit_view.visible = on
+	_unit_header.visible = on
+	_detail_text.visible = not on
+
+
+func _fill_unit_view(data: UnitData) -> void:
+	_unit_stats.visible = true
+	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(MatchRules.faction_of(data), OTHER_FACTION_COLOR)
+	_detail_heading.text = "[font_size=22][color=#%s]%s[/color][/font_size]" % [color.to_html(false), data.get_title()]
+	_unit_faction.text = "%s · Tier %d" % [MatchRules.faction_of(data), data.tier]
+	for child in _unit_chips.get_children():
+		_unit_chips.remove_child(child)
+		child.queue_free()
+	for pillar in Pillars.of_unit(data):
+		_unit_chips.add_child(_pillar_chip(pillar, false))
+	for pillar in Pillars.of_upgrades(data):   # red-outlined: only from an upgrade
+		_unit_chips.add_child(_pillar_chip(pillar, true))
+	_unit_stats.text = describe_stats(data, true)
+	_unit_abilities.text = describe_abilities(data)
+	Keyphrases.style_label(_unit_abilities, UNIT_PAGE_FONT)
+	for child in _unit_paths.get_children():
+		_unit_paths.remove_child(child)
+		child.queue_free()
+	for i in data.upgrades.size():
+		var path := _page_label(true)
+		path.text = describe_path(data, i)
+		Keyphrases.style_label(path, UNIT_PAGE_FONT)
+		path.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_unit_paths.add_child(path)
 
 
 func _show_detail(data: UnitData) -> void:
@@ -1083,6 +1254,8 @@ func _show_detail(data: UnitData) -> void:
 	_light_ascensions()
 	_detail_picture.visible = true
 	_detail_picture.texture = data.sprite
+	_use_unit_view(not _balance_on)
+	_fill_unit_view(data)
 	_detail_text.text = describe(data)
 	Keyphrases.style_label(_detail_text, 14)
 	_detail.visible = true
@@ -1104,20 +1277,60 @@ func _hide_detail() -> void:
 ## stats (before upgrades, buffs and Keepsakes), passives, Gambit, and both upgrade paths
 ## with every upgrade's description and numbers.
 static func describe(data: UnitData) -> String:
+	var parts := PackedStringArray([describe_heading(data), "", describe_stats(data, false), "", describe_abilities(data)])
+	for i in data.upgrades.size():
+		parts.append("")
+		parts.append(describe_path(data, i))
+	return "\n".join(parts)
+
+
+## The unit's name in its faction's colour, then its faction and tier.
+static func describe_heading(data: UnitData) -> String:
 	var faction := MatchRules.faction_of(data)
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(faction, OTHER_FACTION_COLOR)
+	return "[font_size=22][color=#%s]%s[/color][/font_size]\n[color=#%s]%s · Tier %d[/color]" % [color.to_html(false), data.get_title(), LABEL_COLOR, faction, data.tier]
+
+
+## Base stats (before upgrades, buffs and Keepsakes): as lines, or as a 4-column grid.
+static func describe_stats(data: UnitData, grid: bool) -> String:
+	var stat := func(which: Stats.Stat) -> String:
+		return "%s %d" % [Stats.STAT_NAMES.get(which, str(which)), roundi(data.get_base_stat(which) * Stats.tier_multiplier(which, data.tier))]
+	var health := "Health %d" % roundi(data.max_health * Stats.tier_health_multiplier(data.tier))
+	var reach := "Attack range %d" % data.attack_range_cells
+	var charge := "Charge %d / %d" % [roundi(data.starting_charge), roundi(data.max_charge)]
+	var regen := "Regeneration %s" % str(data.health_regen)
+	if not grid:
+		return "\n".join(["[b]Base stats[/b]", health,
+				"%s   %s   %s" % [stat.call(Stats.Stat.MIGHT), stat.call(Stats.Stat.INSIGHT), stat.call(Stats.Stat.CELERITY)],
+				"%s   %s   %s" % [stat.call(Stats.Stat.MIGHT_WARD), stat.call(Stats.Stat.INSIGHT_WARD), stat.call(Stats.Stat.CELERITY_WARD)],
+				"%s   %s   %s" % [reach, charge, regen]])
+	# The grid: each Shard stat as its icon and its number in its colour (its name on hover);
+	# the rest as short plain text.
+	var shard := func(kind: Shard.Kind, value: int) -> String:
+		return "[hint=%s]%s[/hint]" % [Shard.NAMES[kind], Keyphrases.tag(kind, str(value))]
+	var base := func(which: Stats.Stat) -> int:
+		return roundi(data.get_base_stat(which) * Stats.tier_multiplier(which, data.tier))
+	var plain := func(text: String) -> String:
+		return "[color=#%s]%s[/color]" % [STAT_PLAIN_COLOR, text]
+	var cells := [shard.call(Shard.Kind.HEALTH, roundi(data.max_health * Stats.tier_health_multiplier(data.tier))),
+			shard.call(Shard.Kind.MIGHT, base.call(Stats.Stat.MIGHT)),
+			shard.call(Shard.Kind.INSIGHT, base.call(Stats.Stat.INSIGHT)),
+			shard.call(Shard.Kind.CELERITY, base.call(Stats.Stat.CELERITY)),
+			plain.call("Range %d" % data.attack_range_cells),
+			shard.call(Shard.Kind.MIGHT_WARD, base.call(Stats.Stat.MIGHT_WARD)),
+			shard.call(Shard.Kind.INSIGHT_WARD, base.call(Stats.Stat.INSIGHT_WARD)),
+			shard.call(Shard.Kind.CELERITY_WARD, base.call(Stats.Stat.CELERITY_WARD)),
+			plain.call("Charge %d / %d" % [roundi(data.starting_charge), roundi(data.max_charge)]),
+			plain.call("Regen %s" % str(data.health_regen)), "", ""]
+	var text := "[table=4]"
+	for cell in cells:
+		text += "[cell padding=0,0,16,0]%s[/cell]" % cell
+	return text + "[/table]"
+
+
+## Passives, then the Gambit.
+static func describe_abilities(data: UnitData) -> String:
 	var lines := PackedStringArray()
-	lines.append("[font_size=24][color=#%s]%s[/color][/font_size]" % [color.to_html(false), data.get_title()])
-	lines.append("[color=#%s]%s · Tier %d[/color]" % [LABEL_COLOR, faction, data.tier])
-	lines.append("")
-	lines.append("[b]Base stats[/b]")
-	var stat_line := func(stat: Stats.Stat) -> String:
-		return "%s %d" % [Stats.STAT_NAMES.get(stat, str(stat)), roundi(data.get_base_stat(stat) * Stats.tier_multiplier(stat, data.tier))]
-	lines.append("Health %d" % roundi(data.max_health * Stats.tier_health_multiplier(data.tier)))
-	lines.append("%s   %s   %s" % [stat_line.call(Stats.Stat.MIGHT), stat_line.call(Stats.Stat.INSIGHT), stat_line.call(Stats.Stat.CELERITY)])
-	lines.append("%s   %s   %s" % [stat_line.call(Stats.Stat.MIGHT_WARD), stat_line.call(Stats.Stat.INSIGHT_WARD), stat_line.call(Stats.Stat.CELERITY_WARD)])
-	lines.append("Attack range %d   Charge %d / %d   Regeneration %s" % [data.attack_range_cells, roundi(data.starting_charge), roundi(data.max_charge), str(data.health_regen)])
-	lines.append("")
 	for passive in data.passives:
 		if passive == null:
 			continue
@@ -1126,15 +1339,20 @@ static func describe(data: UnitData) -> String:
 	if data.gambit != null:
 		lines.append(MatchHud._ability_text("Gambit", UnitInfoPanel._ability_name(data.gambit, data.gambit.gambit_name, "Gambit"), data.gambit.description,
 				DescriptionContext.of(data.gambit).with_base_stats(data, 0, 0, true)))
+	return "\n".join(lines)
+
+
+## Upgrade path `i` (A, B...): its name, its upgrade, then each choice after it.
+static func describe_path(data: UnitData, i: int) -> String:
+	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(MatchRules.faction_of(data), OTHER_FACTION_COLOR)
 	var paths := ["A", "B"]
-	for i in data.upgrades.size():
-		var path_upgrade: Upgrade = data.upgrades[i]
-		var letter: String = paths[i] if i < paths.size() else str(i + 1)
-		lines.append("")
-		lines.append("[b][color=#%s]Path %s: %s[/color][/b]" % [color.to_html(false), letter, path_upgrade.upgrade_name])
-		lines.append(_upgrade_text(data, [i], path_upgrade))
-		for j in path_upgrade.next_choices.size():
-			lines.append("[b]%s%d[/b]  %s" % [letter, j + 1, _upgrade_text(data, [i, j], path_upgrade.next_choices[j])])
+	var path_upgrade: Upgrade = data.upgrades[i]
+	var letter: String = paths[i] if i < paths.size() else str(i + 1)
+	var lines := PackedStringArray()
+	lines.append("[b][color=#%s]Path %s: %s[/color][/b]" % [color.to_html(false), letter, path_upgrade.upgrade_name])
+	lines.append(_upgrade_text(data, [i], path_upgrade))
+	for j in path_upgrade.next_choices.size():
+		lines.append("[b]%s%d[/b]  %s" % [letter, j + 1, _upgrade_text(data, [i, j], path_upgrade.next_choices[j])])
 	return "\n".join(lines)
 
 

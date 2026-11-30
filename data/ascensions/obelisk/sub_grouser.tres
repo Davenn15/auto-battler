@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/sub_grouser_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/grouser/grouser.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="4"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+health_share = 0.5
+stat_share = 0.5
+effectiveness = 0.5
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Sub-Grouser"
+description = "At the start of combat, Grouser summons a Sub-Grouser next to him, with {health_share%} of his max health and {stat_share%} of his stats. Its Passive and Gambit are {effectiveness%} as strong as his."
+tier = 2
+affected_units = Array[ExtResource("4")]([ExtResource("3")])
+effect = SubResource("Effect")

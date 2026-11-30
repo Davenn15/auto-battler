@@ -1,8 +1,8 @@
 class_name RotorStatus
 extends Status
 ## On Glaive once his first rotor is out: his rotors (for the rest of combat) and their
-## speed-up. Casting again speeds them up for a while (see speed_up). It never
-## blocks Charge.
+## speed-up. Casting again speeds them up for a while (see speed_up). He gains no
+## Charge while a speed-up lasts.
 
 var rotors: Array = []   # GlaiveRotor nodes; untyped so freed ones can be dropped
 var speed_bonus := 0.0
@@ -35,7 +35,7 @@ func spread() -> void:
 
 
 func blocks_charge_gain(_unit: BattleUnit) -> bool:
-	return false
+	return boosted()
 
 
 func tick(_unit: BattleUnit, delta: float) -> void:

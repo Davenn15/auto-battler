@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/bottom_feeders_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/recycloid/recycloid.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/furnace/furnace.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+recycloid = ExtResource("3")
+furnace = ExtResource("4")
+range_cells = 2
+shield = 120.0
+shield_duration = 4.0
+might = 6.0
+insight = 6.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Bottom-Feeders"
+description = "Whenever a unit dies within {range_cells} cells of Recycloid or Furnace, they both gain a {shield|shield} Shield for {shield_duration|shieldtime} seconds, and {might} Might and {insight} Insight for the rest of combat."
+tier = 4
+affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+needs_all_affected = true
+effect = SubResource("Effect")

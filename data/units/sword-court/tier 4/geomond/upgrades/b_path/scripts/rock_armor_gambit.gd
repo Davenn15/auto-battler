@@ -5,7 +5,7 @@ extends Gambit
 ## Might Ward and Insight Ward, for Duration seconds. While the Shield holds, he pulses
 ## seismic waves every Pulse Interval seconds, hitting every enemy within Pulse Radius cells
 ## for Pulse Damage + Pulse Insight Scaling x Insight as Might damage (Gambit damage).
-##   B1: each wave hit saps Sap Per Hit Might Ward and Celerity Ward from the enemy for the
+##   B1: each wave hit saps Sap Per Hit Might Ward and Insight Ward from the enemy for the
 ##       rest of combat, up to Sap Cap of each.
 
 @export var duration: float = 8.0
@@ -18,7 +18,7 @@ extends Gambit
 @export var pulse_radius: int = 2
 @export var pulse_damage: float = 40.0
 @export var pulse_insight_scaling: float = 0.3
-## B1: Might Ward and Celerity Ward each wave hit takes away, and the most it can take from
+## B1: Might Ward and Insight Ward each wave hit takes away, and the most it can take from
 ## one enemy (each). 0 = no sap.
 @export var sap_per_hit: float = 0.0
 @export var sap_cap: float = 30.0
@@ -108,7 +108,7 @@ class RockArmorStatus extends Status:
 				SeismicSapStatus.sap(enemy, gambit.sap_per_hit, gambit.sap_cap)
 
 
-## B1: Might Ward and Celerity Ward taken from an enemy for the rest of combat, up to a cap.
+## B1: Might Ward and Insight Ward taken from an enemy for the rest of combat, up to a cap.
 class SeismicSapStatus extends Status:
 	var amount := 0.0
 
@@ -125,6 +125,6 @@ class SeismicSapStatus extends Status:
 		return false
 
 	func modify_stat(unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
-		if stat == Stats.Stat.MIGHT_WARD or stat == Stats.Stat.CELERITY_WARD:
+		if stat == Stats.Stat.MIGHT_WARD or stat == Stats.Stat.INSIGHT_WARD:
 			return value - amount * unit.debuff_strength()
 		return value

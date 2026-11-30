@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1")
 empowers = ExtResource("empowers_prev")
-ascension_name = "Obelisk Placeholder 3D"
-description = "PLACEHOLDER. All your units gain {insight_ward} Insight Ward and {celerity_ward} Celerity Ward."
+ascension_name = "Obelisk Shielding"
+description = "All your units gain {celerity_ward} Celerity Ward and {might_ward} Might Ward."
 tier = 3
-insight_ward = 20.0
+might_ward = 20.0
 celerity_ward = 20.0

@@ -29,6 +29,15 @@ func fire(_unit: BattleUnit) -> bool:
 	return false
 
 
+## Tells Column's statuses that a weapon fired `worth` attacks' worth (a timed weapon's shot
+## is 1; a Gatling shot is the share of an attack interval until its next shot). Statuses
+## that care define on_column_fired(unit, worth); Beams count through on_attack instead.
+static func report_fired(unit: BattleUnit, worth: float = 1.0) -> void:
+	for status in unit.statuses.duplicate():
+		if status.has_method(&"on_column_fired"):
+			status.on_column_fired(unit, worth)
+
+
 ## How much Column's attack speed stretches or shrinks a timer (0.5 = twice as fast).
 static func speed_scale(unit: BattleUnit) -> float:
 	return unit.get_attack_cooldown() / Stats.BASE_ATTACK_COOLDOWN
@@ -162,6 +171,7 @@ class TimerStatus extends Status:
 			_show()
 			return
 		if weapon.fire(unit):
+			ColumnWeapon.report_fired(unit)
 			_left = weapon.interval * ColumnWeapon.speed_scale(unit)
 			_full = maxf(_left, 0.01)
 			_waiting = false

@@ -47,6 +47,7 @@ class GatlingStatus extends Status:
 			return
 		_left = _gap * ColumnWeapon.speed_scale(unit)
 		_gap = maxf(_gap * (1.0 - weapon.spin_up), weapon.min_gap)
+		ColumnWeapon.report_fired(unit, _left / maxf(unit.get_attack_cooldown(), 0.01))
 		var shot := Projectile.new()
 		shot.is_attack = false
 		var amount := Stats.scaled(weapon.damage, weapon.celerity_scaling, unit.get_stat(Stats.Stat.CELERITY))

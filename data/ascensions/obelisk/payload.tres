@@ -14,14 +14,14 @@ stacks = 2
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Choose a unit: its Gambit damage gives {stacks} stack(s) of Mono-Virus (once per enemy each time it plays its Gambit)."
+description = "Its Gambit damage gives {stacks} stack(s) of Mono-Virus (once per enemy each time it plays its Gambit)."
 tier = 1
 target = 1
 effect = SubResource("Effect_tier1")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Choose a unit: its Gambit damage gives {stacks} stack(s) of Mono-Virus (once per enemy each time it plays its Gambit)."
+description = "Its Gambit damage gives {stacks} stack(s) of Mono-Virus (once per enemy each time it plays its Gambit)."
 tier = 3
 target = 1
 effect = SubResource("Effect_tier3")

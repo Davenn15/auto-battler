@@ -216,6 +216,11 @@ func faction_name() -> String:
 	return MatchRules.faction_name(path.get_slice("/", 0))
 
 
+## The "Pick a unit" line's colour: its faction's board colour (gold for a Neutral one).
+func pick_color() -> Color:
+	return BattleGrid.FACTION_BORDER_COLORS.get(faction_name(), Color("ffd24d"))
+
+
 ## True if `unit` may be picked for this (chosen-unit) Ascension.
 func can_pick(unit: ArmyUnit) -> bool:
 	if unit == null or unit.data == null:

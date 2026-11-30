@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 ascension_name = "Obelisk Overclock"
-description = "PLACEHOLDER. All your units gain {celerity} Celerity and {health} Health."
+description = "All your units gain {celerity} Celerity and {health} Health."
 tier = 1
 celerity = 10.0
 health = 50.0

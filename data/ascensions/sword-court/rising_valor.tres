@@ -6,19 +6,19 @@
 
 [sub_resource type="Resource" id="Effect_tier1"]
 script = ExtResource("3")
-might_per_play = 3.0
+might_per_play = 5.0
 
 [sub_resource type="Resource" id="Effect_tier2"]
 script = ExtResource("3")
-might_per_play = 6.0
+might_per_play = 10.0
 
 [sub_resource type="Resource" id="Effect_tier3"]
 script = ExtResource("3")
-might_per_play = 9.0
+might_per_play = 15.0
 
 [sub_resource type="Resource" id="Effect_tier4"]
 script = ExtResource("3")
-might_per_play = 12.0
+might_per_play = 20.0
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")

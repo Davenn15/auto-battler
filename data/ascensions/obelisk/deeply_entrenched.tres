@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/deeply_entrenched_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/barraj/barraj.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/firewall/firewall.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+barrage = ExtResource("3")
+firewall = ExtResource("4")
+shield_share = 0.25
+shield_duration = 4.0
+celerity = 40.0
+celerity_duration = 4.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Deeply Entrenched"
+description = "Whenever one of Barrage's missiles deals damage, Firewall gains {shield_share%} of it as Shield for {shield_duration|shieldtime} seconds. Whenever Firewall plays its Gambit, Barrage gains {celerity} Celerity for {celerity_duration} seconds."
+tier = 3
+affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+needs_all_affected = true
+effect = SubResource("Effect")

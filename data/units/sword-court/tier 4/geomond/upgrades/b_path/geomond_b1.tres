@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Each seismic wave saps {sap_per_hit} Might Ward and Celerity Ward from enemies hit for the rest of combat, up to {sap_cap} of each."
+description = "Each seismic wave saps {sap_per_hit} Might Ward and Insight Ward from enemies hit for the rest of combat, up to {sap_cap} of each."
 gambit_overrides = Dictionary[String, float]({
 "sap_per_hit": 5.0,
 "sap_cap": 30.0

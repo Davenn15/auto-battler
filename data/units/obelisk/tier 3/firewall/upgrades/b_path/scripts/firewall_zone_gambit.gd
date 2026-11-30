@@ -1,16 +1,21 @@
 class_name FirewallZoneGambit
 extends Gambit
-## Firewall B: creates a firewall zone for the rest of combat on the cell of the enemy that
+## Firewall B: creates a firewall zone lasting Duration seconds on the cell of the enemy that
 ## has dealt the most damage this combat (the nearest enemy if none has dealt any yet).
 ## Whenever an enemy standing in one of Firewall's zones deals damage, Firewall gains
 ## Shield Share of it as shield, lasting until it breaks. An enemy standing in two zones
 ## still feeds it only once.
 ##   B1: Zones 2: a second zone, on the second most damaging enemy.
-##   B2: zones reach Radius Cells around their cell, and Shield Share rises.
+##   B2: Permanent: zones last the rest of combat.
 
 @export var zones: int = 1
 @export var radius_cells: int = 0
-@export_range(0.0, 1.0, 0.05) var shield_share: float = 0.3
+@export_range(0.0, 1.0, 0.05) var shield_share: float = 0.5
+## Seconds a zone lasts. (Named `duration` so effects that lengthen a Gambit's duration
+## lengthen it.)
+@export var duration: float = 8.0
+## B2: zones last the rest of combat instead.
+@export var permanent: bool = false
 
 
 func can_use(caster: BattleUnit) -> bool:
@@ -30,6 +35,7 @@ func execute(caster: BattleUnit) -> void:
 		zone.grid = caster.grid
 		zone.center = ranked[i].cell
 		zone.radius_cells = radius_cells
+		zone.life = -1.0 if permanent else duration
 		zone.z_index = -1
 		caster.get_parent().add_child(zone)
 		zone.global_position = caster.grid.cell_to_world(zone.center)
@@ -155,11 +161,14 @@ class Listener extends Node:
 
 
 ## A firewall zone on the ground: its cells in a pale blue scanning grid, pulsing when it
-## feeds Firewall. Stays for the rest of combat, even if Firewall dies.
+## feeds Firewall. Lasts its life in seconds (or the rest of combat when that's negative),
+## even if Firewall dies, fading out over its last half second.
 class Zone extends Node2D:
+	const FADE := 0.5
 	var grid: BattleGrid
 	var center := Vector2i.ZERO
 	var radius_cells := 0
+	var life := -1.0
 	var _time := 0.0
 	var _pulse := 0.0
 	var _cells: Array = []
@@ -180,11 +189,17 @@ class Zone extends Node2D:
 		_pulse = maxf(_pulse - delta * 3.0, 0.0)
 		queue_redraw()
 
-	## Gone once the fight is over.
-	func _physics_process(_delta: float) -> void:
+	## Gone once its time is up or the fight is over.
+	func _physics_process(delta: float) -> void:
 		var manager := get_tree().get_first_node_in_group("battle_manager") as BattleManager
 		if manager == null or manager.phase != BattleManager.Phase.COMBAT:
 			queue_free()
+			return
+		if life >= 0.0:
+			life -= delta
+			modulate.a = clampf(life / FADE, 0.0, 1.0)
+			if life <= 0.0:
+				queue_free()
 
 	func _draw() -> void:
 		for cell in _cells:
