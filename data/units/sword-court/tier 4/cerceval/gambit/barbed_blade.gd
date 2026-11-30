@@ -77,7 +77,7 @@ func _hit_unit(enemy: BattleUnit) -> void:
 	_hits += 1
 	var shooter := instance_from_id(shooter_id) as BattleUnit
 	var dealt := enemy.take_damage(amount, wrack_level, damage_type, ignore_ward, shooter)
-	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 	if shooter != null:
 		if grants_charge and not _gave_charge and dealt > 0.0:
 			shooter.gain_charge_from_attack(dealt, enemy)

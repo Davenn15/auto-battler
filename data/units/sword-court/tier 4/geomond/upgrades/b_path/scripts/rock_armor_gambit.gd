@@ -32,7 +32,7 @@ func execute(caster: BattleUnit) -> void:
 			caster.remove_status(status)
 	var before := caster.statuses.duplicate()
 	var amount := Stats.scaled(caster.max_health * shield_share, shield_insight_scaling, caster.get_stat(Stats.Stat.INSIGHT))
-	caster.add_shield(amount, duration, caster.get_instance_id(), false, true)
+	caster.add_shield(amount, duration, caster.get_instance_id(), false, true, self)
 	var shield: ShieldStatus = null
 	for status in caster.statuses:
 		if status is ShieldStatus and not before.has(status):
@@ -85,6 +85,13 @@ class RockArmorStatus extends Status:
 
 	func _wave(unit: BattleUnit) -> void:
 		GeomondFx.quake(unit, (gambit.pulse_radius + 0.5) * unit.grid.cell_spacing())
+		# The wave's area, for effects that leave something there (Magmatic's Magma).
+		var area: Array[Vector2i] = []
+		for cell in unit.grid.all_cells():
+			if unit.grid.get_distance(unit.cell, cell) <= gambit.pulse_radius:
+				area.append(cell)
+		for status in unit.statuses.duplicate():
+			status.on_gambit_area(unit, area)
 		var hit := Stats.scaled(gambit.pulse_damage, gambit.pulse_insight_scaling, unit.get_stat(Stats.Stat.INSIGHT))
 		for node in unit.get_tree().get_nodes_in_group("units"):
 			var enemy := node as BattleUnit
@@ -96,7 +103,7 @@ class RockArmorStatus extends Status:
 			var dealt := enemy.take_damage(BattleUnit.damage_bonus(unit, enemy, amount), level, Stats.DamageType.MIGHT, false, unit, false)
 			enemy.add_running_damage("seismic", dealt, Stats.damage_color(Stats.DamageType.MIGHT, level), level)
 			BattleUnit.gambit_damage_dealt(unit, enemy, dealt)
-			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 			if dealt > 0.0 and enemy.alive and gambit.sap_per_hit > 0.0:
 				SeismicSapStatus.sap(enemy, gambit.sap_per_hit, gambit.sap_cap)
 

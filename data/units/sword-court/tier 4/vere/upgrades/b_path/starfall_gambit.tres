@@ -4,10 +4,12 @@
 
 [resource]
 script = ExtResource("1_rfu3o")
-radius_cells = 3
-strikes = 7
-strike_interval = 0.25
-max_extra_strikes = 9
-cast_time = 1.0
-description = "Leaps out of reach and rains {strikes} attacks on random enemies in a circle {radius_cells} cells wide, then lands inside it."
-metadata/_custom_type_script = "uid://cwymvpradqm06"
+cast_range_cells = 5
+radius_cells = 2
+channel_time = 3.0
+star_interval = 0.25
+drop_interval = 0.15
+ward_bonus = 60.0
+gambit_name = "Starfall"
+cast_time = 0.5
+description = "Gains {ward_bonus} Celerity Ward and Insight Ward and channels for {channel_time} seconds over the area with the most enemies, rooted. Every {star_interval} seconds a star appears over a random enemy there. When the channel ends, the stars fall one after another, each an Attack on its enemy."

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RelayEchoGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 2/relay/upgrades/b_path/scripts/relay_echo_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "Echo"
+cast_time = 0.3
+description = "Casts the last Gambit that was cast by a unit in your army. Waits with full Charge until an ally has cast one."

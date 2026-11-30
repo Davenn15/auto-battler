@@ -44,7 +44,7 @@ func _on_death(dead: BattleUnit) -> void:
 		return
 	var amount := dead.max_health * share
 	KeepsakeVfx.recycle_orb(dead.global_position, ally)
-	ally.heal(amount, me.get_instance_id())
+	ally.heal(amount, me.get_instance_id(), true, false, self)
 
 
 ## The most hurt ally near him (by share of health), or a random nearby one if all are full.

@@ -31,7 +31,7 @@ func modify_target_choice(unit: BattleUnit, choice: BattleUnit, exclude: BattleU
 
 func tick(unit: BattleUnit, delta: float) -> void:
 	if not is_instance_valid(marked) or not marked.alive:
-		unit.add_shield(shield_amount, shield_duration, unit.get_instance_id())
+		unit.add_shield(shield_amount, shield_duration, unit.get_instance_id(), false, false, self)
 		unit.show_float_text("Marked kill", Color(0.9, 0.1, 0.1))
 		unit.remove_status(self)
 		return

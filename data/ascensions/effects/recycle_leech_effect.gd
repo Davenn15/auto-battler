@@ -22,7 +22,7 @@ class LeechStatus extends Status:
 
 	func on_gambit_damage(unit: BattleUnit, _target: BattleUnit, amount: float) -> void:
 		if amount > 0.0 and unit.alive:
-			unit.heal(amount * share, unit.get_instance_id(), false)
+			unit.heal(amount * share, unit.get_instance_id(), false, false, self)
 
 	## His only summon is the Repurposed copy: it feeds him with every hit it lands.
 	func on_summoned(unit: BattleUnit, summon: BattleUnit) -> void:
@@ -43,4 +43,4 @@ class FeedStatus extends Status:
 	func on_damage_landed(_unit: BattleUnit, _target: BattleUnit, dealt: float) -> void:
 		var recycloid := instance_from_id(recycloid_id) as BattleUnit if is_instance_id_valid(recycloid_id) else null
 		if recycloid != null and recycloid.alive:
-			recycloid.heal(dealt * share, recycloid_id, false)
+			recycloid.heal(dealt * share, recycloid_id, false, false, self)

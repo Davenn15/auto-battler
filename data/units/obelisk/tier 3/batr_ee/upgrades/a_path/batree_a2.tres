@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://dhe70jirfys8x"]
 
-[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Volts Silence enemies hit for {silence_time|cc} seconds: they can't cast their Gambit or gain Charge."
+description = "The railgun fires a concentrated beam held on its target for {beam_duration} seconds instead, dealing {beam_bonus%} more damage in all. Battery is rooted and can't attack while it holds the beam; if the target dies, the beam jumps to the enemy in range with the highest Might."
 gambit_overrides = Dictionary[String, float]({
-"silence_time": 1.0
+"beam_duration": 2.0
 })

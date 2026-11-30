@@ -87,7 +87,7 @@ class LaserStatus extends Status:
 			var flat := Stats.scaled(weapon.damage_per_second, weapon.insight_scaling, unit.get_stat(Stats.Stat.INSIGHT))
 			var amount := (flat + enemy.max_health * weapon.share_per_second) * TICK
 			var dealt := enemy.take_damage(amount, 0, Stats.DamageType.INSIGHT, false, unit, false)
-			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 			enemy.add_running_damage("laser_%d" % get_instance_id(), dealt, Stats.damage_color(Stats.DamageType.INSIGHT))
 
 

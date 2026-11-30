@@ -1,12 +1,18 @@
-[gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://dbehdur7xh6lq"]
+[gd_resource type="Resource" script_class="Upgrade" format=3]
 
-[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1_gtst7"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2_426u1"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/supernova_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="3"]
+
+[sub_resource type="Resource" id="Supernova"]
+script = ExtResource("2")
+passive_name = "Supernova"
+duration = 3.5
+burst_share = 0.04
+burst_radius = 1
+description = "Vere's Starburn lasts {duration} seconds and keeps ramping up the whole time. Each one that runs its course also bursts for {burst_share%} of each enemy's max health within {burst_radius} cell as Pure Damage."
 
 [resource]
-script = ExtResource("1_gtst7")
-description = "Starfall always strikes the weakest enemy in the circle."
-gambit_overrides = Dictionary[String, float]({
-"target_lowest_health": 1.0
-})
-metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"
+script = ExtResource("1")
+description = "Vere's Starburn lasts {duration} seconds and keeps ramping up the whole time. When it pops, it also deals {burst_share%} of each enemy's max health within {burst_radius} cell of the target as Pure Damage."
+passives = Array[ExtResource("3")]([SubResource("Supernova")])

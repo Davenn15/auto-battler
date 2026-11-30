@@ -15,7 +15,7 @@ extends Passive
 func on_battle_start(unit: BattleUnit) -> void:
 	var amount := unit.max_health * shield_share
 	unit.set_health(unit.health - amount)
-	unit.add_shield(amount, INF, unit.get_instance_id())
+	unit.add_shield(amount, INF, unit.get_instance_id(), false, false, self)
 	var purity := PurityStatus.new()
 	purity.starting_shield = amount
 	purity.pure_bonus = pure_bonus

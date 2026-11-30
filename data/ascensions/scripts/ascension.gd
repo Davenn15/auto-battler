@@ -190,6 +190,19 @@ func is_chosen() -> bool:
 	return target == Target.CHOSEN_UNIT
 
 
+## True for a Hero Ascension: a faction one for particular units (a duo names both).
+func is_hero() -> bool:
+	return not affected_units.is_empty() and not is_neutral()
+
+
+## True if this and `other` are both Hero Ascensions for a unit in common: once a player
+## has one, the other is never offered (a duo counts as one for each of its units).
+func shares_hero_with(other: Ascension) -> bool:
+	if not is_hero() or not other.is_hero():
+		return false
+	return affected_units.any(func(u): return u != null and other.affected_units.has(u))
+
+
 ## True for an Ascension from the Neutral pool (otherwise it's from a faction's).
 func is_neutral() -> bool:
 	return (key if key != "" else resource_path).contains("/neutral/")

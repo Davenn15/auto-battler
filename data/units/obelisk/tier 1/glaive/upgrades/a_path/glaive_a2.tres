@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Rotor hits ignore {ward_pierce} of the enemy's Wards."
+description = "Every cast adds another rotor."
 gambit_overrides = Dictionary[String, float]({
-"ward_pierce": 30.0
+"rotor_per_cast": 1.0
 })

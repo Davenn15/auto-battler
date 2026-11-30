@@ -112,7 +112,7 @@ func _damage(enemy: BattleUnit, amount: float, wrack_level: int, ticking: bool =
 	BattleUnit.gambit_damage_dealt(caster_id, enemy, dealt)   # Gambit damage (see BattleUnit)
 	if ticking:
 		enemy.add_running_damage("ring_%d" % get_instance_id(), dealt, Stats.damage_color(damage_type, wrack_level), wrack_level, TICK_INTERVAL + 0.25)
-	get_tree().call_group("damage_tracker", "record_damage", caster_id, dealt)
+	get_tree().call_group("damage_tracker", "record_damage", caster_id, dealt, true, self)
 	return dealt
 
 

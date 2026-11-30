@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/passive/chip_passive.tres" id="4"]
 [ext_resource type="Resource" uid="uid://djt4l7a1sbv82" path="res://data/units/obelisk/tier 4/mother_chip/gambit/code_spiral_gambit.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://brt3xnf8g4xjj" path="res://assets/mother-chip.png" id="5_ba12d"]
-[ext_resource type="Resource" uid="uid://bunmf6q6uhfk2" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/a_path/mother_a.tres" id="6"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/a_path/mother_a.tres" id="6"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/b_path/mother_b.tres" id="7"]
 
 [resource]

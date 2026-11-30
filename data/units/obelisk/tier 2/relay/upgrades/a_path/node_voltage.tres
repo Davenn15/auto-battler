@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="NodeLinkPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 2/relay/upgrades/a_path/scripts/node_link_passives.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+voltage = 10.0
+passive_name = "Uplinked"
+description = "Whenever a Node plays its Gambit, it grants {voltage} Voltage to the nearest non-Construct ally."

@@ -5,10 +5,12 @@
 [resource]
 script = ExtResource("1")
 duration = 4.0
+speed_bonus = 0.75
+laps_per_second = 1.0
 radius_cells = 0.75
 damage = 30.0
-might_scaling = 0.2
+celerity_scaling = 0.2
 damage_type = 2
 gambit_name = "Rotor"
 cast_time = 0.6
-description = "Conjures an energy rotor that circles him for {duration} seconds, dealing {damage+might_scaling} damage to enemies it passes through. He can't gain Charge while it's out."
+description = "Conjures an energy rotor that circles him for the rest of combat, dealing {damage+celerity_scaling} damage to enemies it passes through. Further casts speed his rotors up by {speed_bonus%} for {duration} seconds."

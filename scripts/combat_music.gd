@@ -5,8 +5,10 @@ extends Node
 ##
 ## Changing what plays:
 ##   - Tracks are CombatTrack resources in data/music; add a .tres there to add a track.
-##   - CombatMusic.pick(faction) chooses one for a faction: a random one of that faction's
-##     own tracks, or, if it has none, one of the tracks for any faction.
+##   - CombatMusic.pick(faction) chooses one for a faction: one of that faction's own
+##     tracks, or, if it has none, one of the tracks for any faction. It favours tracks
+##     that haven't played for a while (the one that just played is never picked twice
+##     in a row when there's another).
 ##   - play(track) plays any CombatTrack, so callers can choose differently (by opponent,
 ##     by round, a fixed track...). MatchGame uses `music_faction` to decide.
 
@@ -25,6 +27,8 @@ var _buildup_started := false   # this fight's jump to the build-up has happened
 
 static var _tracks: Array[CombatTrack] = []
 static var _scanned := false
+## Every track started so far this session, oldest first (for pick() to avoid repeats).
+static var _played: Array[CombatTrack] = []
 
 
 ## Every combat track in data/music.
@@ -45,13 +49,32 @@ static func all_tracks() -> Array[CombatTrack]:
 	return _tracks
 
 
-## A track for `faction`'s fights: one of its own at random, else one for any faction.
-## Uses the global random numbers, never CombatRng, so music can't change a fight.
+## A track for `faction`'s fights: one of its own, else one for any faction. Picked at
+## random, weighted by how many tracks have played since each last played (one never
+## played counts as the longest ago), so the last one played is never picked again while
+## there's another. Uses the global random numbers, never CombatRng, so music can't
+## change a fight.
 static func pick(faction: String) -> CombatTrack:
 	var own: Array = all_tracks().filter(func(t): return t.factions.has(faction))
 	if own.is_empty():
 		own = all_tracks().filter(func(t): return t.factions.is_empty())
-	return own[randi() % own.size()] if not own.is_empty() else null
+	if own.size() <= 1:
+		return own[0] if not own.is_empty() else null
+	var weights: Array[float] = []
+	var total := 0.0
+	for track in own:
+		var last := _played.rfind(track)
+		var since := own.size() if last < 0 else mini(_played.size() - 1 - last, own.size())
+		weights.append(float(since))
+		total += since
+	if total <= 0.0:
+		return own[randi() % own.size()]
+	var roll := randf() * total
+	for i in own.size():
+		roll -= weights[i]
+		if roll < 0.0 and weights[i] > 0.0:
+			return own[i]
+	return own[weights.rfind(weights.max())]
 
 
 ## Starts `track` from the beginning (fading out whatever was playing).
@@ -61,6 +84,9 @@ func play(track: CombatTrack) -> void:
 		return
 	GameSettings.ensure_loaded()
 	current = track
+	_played.append(track)
+	if _played.size() > 32:
+		_played.pop_front()
 	_buildup_started = false
 	_player = AudioStreamPlayer.new()
 	_player.stream = _looping(track)

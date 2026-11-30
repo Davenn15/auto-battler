@@ -32,10 +32,10 @@ func execute(caster: BattleUnit) -> void:
 		ByteFx.ripple(target)
 		var dealt := target.take_damage(BattleUnit.damage_bonus(caster, target, hit), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, target, dealt)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 		if target.alive:
 			KnockUp.apply(target, knock_up * boost, caster)
-	caster.heal(caster.max_health * heal_share, caster.get_instance_id(), true, true)
+	caster.heal(caster.max_health * heal_share, caster.get_instance_id(), true, true, self)
 
 
 ## Its current target if it's alive, targetable and within its attack range.

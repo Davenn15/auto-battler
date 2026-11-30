@@ -168,7 +168,7 @@ class Pool extends Status:
 			if not as_hit:
 				unit.add_running_damage("bleed", dealt, Bleed.COLOR)
 			if source_id != 0:
-				unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt)
+				unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt, true, "Bleed")
 		if total <= 0.001:
 			total = 0.0
 			_by_source.clear()

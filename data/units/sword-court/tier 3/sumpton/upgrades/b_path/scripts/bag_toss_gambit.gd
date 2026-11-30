@@ -58,7 +58,7 @@ func execute(caster: BattleUnit) -> void:
 	var stun := landing_stun * caster.wrack_effect_multiplier(Stats.EffectKind.CONTROL) if landing_stun > 0.0 else 0.0
 	var bag := _find_bag(caster)
 	if bag != null:
-		bag.heal(bag.max_health * recast_heal_fraction, caster.get_instance_id(), true, true)
+		bag.heal(bag.max_health * recast_heal_fraction, caster.get_instance_id(), true, true, self)
 		await bag.dash_to(spot["cell"], flight_time)   # leap to the new spot
 	else:
 		var first_throw := not _has_thrown(caster)
@@ -106,7 +106,7 @@ func _land(bag, damage_amount: float, wrack: int, stun: float) -> void:
 			continue
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(bag.get_credit_id(), enemy, damage_amount), wrack, Stats.DamageType.MIGHT)
 		BattleUnit.gambit_damage_dealt(bag.get_credit_id(), enemy, dealt)   # Gambit damage, credited to Sumpton (see BattleUnit)
-		bag.get_tree().call_group("damage_tracker", "record_damage", bag.get_credit_id(), dealt)
+		bag.get_tree().call_group("damage_tracker", "record_damage", bag.get_credit_id(), dealt, true, self)
 		if stun > 0.0 and dealt > 0.0 and enemy.alive:
 			enemy.stun(stun)   # already wracked when thrown
 

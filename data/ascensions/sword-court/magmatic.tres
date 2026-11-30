@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/magmatic_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/geomond/geomond.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="4"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+damage = 20.0
+insight_scaling = 0.15
+duration = 3.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Magmatic"
+description = "The area Geomond's Gambit strikes (Rock Armor: its first wave) leaves a Magma pool for {duration} seconds, dealing {damage+insight_scaling} Insight damage per second to enemies in it."
+tier = 4
+affected_units = Array[ExtResource("4")]([ExtResource("3")])
+effect = SubResource("Effect")

@@ -16,7 +16,7 @@ func execute(caster: BattleUnit) -> void:
 	if not is_instance_valid(caster) or not caster.alive or not caster.is_inside_tree():
 		return
 	var insight := caster.get_stat(Stats.Stat.INSIGHT)
-	caster.add_shield(Stats.scaled(shield, shield_insight_scaling, insight), shield_duration, caster.get_credit_id(), true, true)
+	caster.add_shield(Stats.scaled(shield, shield_insight_scaling, insight), shield_duration, caster.get_credit_id(), true, true, self)
 	caster.add_status(BurstStatus.new(Stats.scaled(hit_damage, hit_insight_scaling, insight), duration, caster.get_credit_id()))
 	KeepsakeVfx.pulse_glow(caster, "VfxGatlingBurst", GateRules.COLOR, duration)
 	caster.show_float_text("Overdrive", GateRules.LIGHT)
@@ -53,4 +53,4 @@ class BurstHit extends HitEffect:
 		if not target.alive:
 			return
 		var dealt := target.take_damage(BattleUnit.damage_bonus(credit_id, target, amount), 0, Stats.DamageType.INSIGHT)
-		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

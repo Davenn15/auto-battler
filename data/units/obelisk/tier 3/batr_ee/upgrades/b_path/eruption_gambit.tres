@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EruptionGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 3/batr_ee/upgrades/b_path/scripts/eruption_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 100.0
+insight_scaling = 0.8
+range_cells = 2
+silence_time = 1.5
+gambit_name = "Eruption"
+cast_time = 0.5
+description = "Erupts with volatile electricity, dealing {damage+insight_scaling} Insight damage to every enemy within {range_cells} cells and Silencing them for {silence_time|cc} seconds."

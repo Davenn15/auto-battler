@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/quaking_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/geomond/geomond.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="4"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+attacks = 3
+length_cells = 3
+ward_change = 20.0
+duration = 4.0
+range_bonus = 1
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Quaking"
+description = "After Geomond plays his Gambit, his next {attacks} attacks have +{range_bonus} range and each send a surging quake {length_cells} cells forward: enemies it passes have {ward_change} less of each Ward, and allies {ward_change} more, for {duration} seconds."
+tier = 4
+affected_units = Array[ExtResource("4")]([ExtResource("3")])
+effect = SubResource("Effect")

@@ -45,4 +45,4 @@ class RegenShieldStatus extends Status:
 		if best == null:
 			return
 		best.shield += amount
-		unit.get_tree().call_group("damage_tracker", "record_shielding", unit.get_instance_id(), amount)
+		unit.get_tree().call_group("damage_tracker", "record_shielding", unit.get_instance_id(), amount, self)

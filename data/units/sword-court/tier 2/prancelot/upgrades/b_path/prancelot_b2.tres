@@ -1,12 +1,18 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://csoqrwn86cfnh"]
 
 [ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1_vdg5c"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2_l0u3y"]
+[ext_resource type="Script" path="res://data/units/sword-court/tier 2/prancelot/upgrades/b_path/scripts/lulling_note_passive.gd" id="2"]
+[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="3"]
+
+[sub_resource type="Resource" id="Note"]
+script = ExtResource("2")
+passive_name = "Lulling Note"
+every = 3
+sleep_time = 3.0
+wake_share = 0.15
+description = "Every {every} attacks, plays a Lulling note to the enemy within his attack range that the fewest allies are targeting: it Sleeps for {sleep_time|cc} seconds, or until it takes {wake_share%} of its max health in damage."
 
 [resource]
 script = ExtResource("1_vdg5c")
-description = "Sleeping enemies have {ward_cut%} lower Wards."
-gambit_overrides = Dictionary[String, float]({
-"ward_cut": 0.3
-})
-metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"
+description = "Every {every} attacks, plays a Lulling note to the enemy within his attack range that the fewest allies are targeting, putting it to Sleep for {sleep_time|cc} seconds."
+passives = Array[ExtResource("3")]([SubResource("Note")])

@@ -5,8 +5,10 @@ extends Passive
 ## Share of her attack. With her B path (MotherBeamPassive) her attacks are a beam, and the
 ## Chips beam her target alongside her instead (see MotherBeamStatus).
 
-const COLOR := Color(0.45, 0.42, 1.0)   # bluish purple
-const LIGHT := Color(0.72, 0.7, 1.0)
+## Mother-Chip's cold blue-violet, from her sprite (its deep indigo, 311b92, is too dark to
+## read as a glow), and a pale lavender from it for the bright parts. All her effects use these.
+const COLOR := Color("705bcf")
+const LIGHT := Color("b8adec")
 
 @export var chips: int = 2
 ## Share of her attack damage each Chip's shot deals (0.25 = 25%).

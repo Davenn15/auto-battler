@@ -2,11 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/batr_ee/upgrades/b_path/charged_grid.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "If the railgun shot kills its target, Battery gets {kill_charge_share%} of its Charge back and {kill_voltage} Voltage."
-gambit_overrides = Dictionary[String, float]({
-"kill_charge_share": 0.5,
-"kill_voltage": 20.0
-})
+description = "Whenever an ally in its aura casts its Gambit, Battery gains Voltage equal to {cast_voltage_share%} of that ally's max Charge."
+passives = Array[ExtResource("2")]([ExtResource("3")])

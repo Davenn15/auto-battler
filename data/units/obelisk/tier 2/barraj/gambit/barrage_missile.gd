@@ -95,7 +95,7 @@ func _explode() -> void:
 			var amount := damage if unit == main else damage * SPLASH_SHARE
 			var dealt := unit.take_damage(amount, wrack_level, damage_type, false, attacker)
 			BattleUnit.gambit_damage_dealt(shooter, unit, dealt)   # Gambit damage (see BattleUnit)
-			get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+			get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 	KeepsakeVfx.missile_blast(get_parent(), target_point, blast_radius, COLOR)
 	queue_free()
 

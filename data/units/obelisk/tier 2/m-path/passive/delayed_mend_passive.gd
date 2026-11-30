@@ -146,7 +146,7 @@ class HealOrb extends Node2D:
 		queue_redraw()
 		if t >= 1.0:
 			if heals:
-				target.heal(amount, from_id, true)
+				target.heal(amount, from_id, true, false, "Recompile")
 			queue_free()
 
 	func _draw() -> void:

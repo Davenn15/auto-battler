@@ -15,7 +15,7 @@ func on_battle_start(unit: BattleUnit) -> void:
 	if manager != null and manager.combat_time > 0.0:
 		return   # a summon arriving mid-fight: only the start of combat counts
 	if in_front_rows(unit, rows):
-		unit.add_shield(unit.max_health * share, duration, unit.get_instance_id())
+		unit.add_shield(unit.max_health * share, duration, unit.get_instance_id(), false, false, self)
 
 
 ## True if `unit` stands within `count` rows of the middle of the board, on its own half.

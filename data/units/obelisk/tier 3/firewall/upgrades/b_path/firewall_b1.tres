@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = "Second Wall"
+description = "Creates a second firewall zone, on the second most damaging enemy."
+gambit_bonuses = Dictionary[String, float]({
+"zones": 1.0
+})

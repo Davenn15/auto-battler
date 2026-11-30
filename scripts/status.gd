@@ -6,6 +6,9 @@ extends RefCounted
 
 ## Set automatically by the unit when an Action attaches this status.
 var from_gambit: bool = false
+## What added it (an ability's name), for the damage meter. Set by add_status from
+## BattleUnit.origin when empty. See DamageSource.
+var source_name: String = ""
 
 ## Script -> {method name: true} for the hooks that script (or a parent below Status)
 ## overrides. See BattleUnit._with.
@@ -205,6 +208,11 @@ func on_gambit_target(_unit: BattleUnit, _target: BattleUnit) -> void:
 func on_summoned(_unit: BattleUnit, _summon: BattleUnit) -> void:
 	pass
 
+
+## This unit's Gambit just struck an area (`cells`): Geomond's slam line, each Rock Armor
+## wave. For effects that leave something there (Magmatic's Magma).
+func on_gambit_area(_unit: BattleUnit, _cells: Array[Vector2i]) -> void:
+	pass
 
 ## This unit's Gambit (or something its Gambit made: a missile, a lingering pool...) dealt
 ## `amount` damage to `target`. See BattleUnit.gambit_damage_dealt.
@@ -432,6 +440,12 @@ func get_permanent_stat_gains() -> Dictionary:
 	return {}
 
 
+## Called on the unit when `source` damages it: hits that name their dealer (attacks, many
+## Hit Effects) and Gambit damage (from BattleUnit.gambit_damage_dealt). `dealt` > 0.
+func on_damaged_by(_unit: BattleUnit, _source: BattleUnit, _dealt: float) -> void:
+	pass
+
+
 ## Called when an enemy's attack reaches the unit, hit or dodged. `dealt` is what it dealt
 ## (0 if dodged).
 func on_attacked(_unit: BattleUnit, _attacker: BattleUnit, _dealt: float) -> void:
@@ -475,10 +489,6 @@ func on_charge_gained(_unit: BattleUnit, _amount: float) -> void:
 func lets_wrack(_unit: BattleUnit, _kind: Stats.EffectKind) -> bool:
 	return false
 
-
-## Extra wrack damage for Gambit damage that could already wrack on its own.
-func gambit_wrack_bonus(_unit: BattleUnit) -> float:
-	return 0.0
 
 
 ## The colour of the unit's melee sword swing. Purely visual.

@@ -72,7 +72,7 @@ func _recast_heal(caster: BattleUnit, link: PathLink) -> void:
 	var amount := Stats.scaled(recast_heal, recast_heal_insight_scaling, caster.get_stat(Stats.Stat.INSIGHT))
 	for unit in [link.source, link.ally]:
 		if PathLink._alive(unit) and amount > 0.0:
-			unit.heal(amount, caster.get_instance_id(), true, true)
+			unit.heal(amount, caster.get_instance_id(), true, true, self)
 			BattleUnit.gambit_affected(caster, unit)
 			PathLink.heal_ring(unit)
 

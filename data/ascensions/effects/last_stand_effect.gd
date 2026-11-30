@@ -29,7 +29,7 @@ class SaveStatus extends Status:
 			return false
 		used = true
 		unit.health = maxf(unit.health, 1.0)
-		unit.add_shield(unit.max_health * effect.shield_share, effect.shield_duration, unit.get_instance_id())
+		unit.add_shield(unit.max_health * effect.shield_share, effect.shield_duration, unit.get_instance_id(), false, false, self)
 		unit.show_float_text("Failsafe", LastStandEffect.COLOR)
 		KeepsakeVfx.burst(unit, LastStandEffect.COLOR)
 		return true

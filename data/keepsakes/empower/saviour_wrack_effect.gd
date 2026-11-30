@@ -30,5 +30,5 @@ class Grace extends Status:
 		if is_shield:
 			target.add_status(TimedStatStatus.new(Stats.Stat.CELERITY, effect.celerity, effect.celerity_duration))
 		else:
-			target.add_shield(amount * effect.shield_share, effect.shield_duration, unit.get_instance_id())
+			target.add_shield(amount * effect.shield_share, effect.shield_duration, unit.get_instance_id(), false, false, self)
 		_giving = false

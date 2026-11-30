@@ -57,7 +57,7 @@ class EchoStatus extends Status:
 		if status is ShieldStatus:
 			var amount: float = status.shield * passive.share
 			if amount > 0.0:
-				_holder.add_shield(amount, passive.duration, _holder.get_instance_id())
+				_holder.add_shield(amount, passive.duration, _holder.get_instance_id(), false, false, self)
 				copied = true
 		else:
 			for ward in WARDS:

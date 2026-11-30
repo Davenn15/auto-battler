@@ -150,7 +150,7 @@ class CodeSpiral extends Node2D:
 			unit.add_running_damage("code_spiral", dealt, Stats.damage_color(Stats.DamageType.INSIGHT, level), level)
 			if caster != null:
 				BattleUnit.gambit_damage_dealt(caster, unit, dealt)
-			get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+			get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 
 	func _process(delta: float) -> void:
 		_time += delta

@@ -34,6 +34,6 @@ class SwapStatus extends Status:
 		SegFx.blink(unit.global_position, unit.get_parent())
 		if unit.grid.can_place(cell):
 			unit.place_at(cell)
-		unit.add_shield(left * passive.shield_share, passive.shield_duration, unit.get_instance_id())
+		unit.add_shield(left * passive.shield_share, passive.shield_duration, unit.get_instance_id(), false, false, self)
 		unit.show_float_text("Fault swap", SegFx.LIGHT)
 		return true

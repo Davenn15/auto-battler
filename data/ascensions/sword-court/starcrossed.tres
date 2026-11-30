@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/starcrossed_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/bremes/bremes.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/vere/vere.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+striker = ExtResource("3")
+star = ExtResource("4")
+burn_share = 0.4
+burn_duration = 2.5
+insight_per_enemy = 15.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Starcrossed"
+description = "Bremes' attacks and Gambit damage inflict Starburn: a burn that deals {burn_share%} of the damage again over {burn_duration} seconds. The first time each enemy is inflicted with Starburn, Vere gains {insight_per_enemy} Insight for the rest of combat."
+tier = 4
+affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+needs_all_affected = true
+effect = SubResource("Effect")

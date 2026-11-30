@@ -56,7 +56,7 @@ class PoolStatus extends Status:
 		var regen := unit.get_health_regen()
 		_measuring = false
 		if regen > 0.0:
-			target.heal(regen * delta, unit.get_instance_id(), false)
+			target.heal(regen * delta, unit.get_instance_id(), false, false, self)
 			CurrentMark.feed(target)
 
 	## The living, fighting ally of `unit` (itself included) with the lowest health % below

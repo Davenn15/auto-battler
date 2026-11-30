@@ -22,6 +22,6 @@ func tick(unit: BattleUnit, delta: float) -> void:
 	time_left -= delta
 	var dealt := unit.take_warded_damage(BattleUnit.damage_bonus(source_id, unit, damage_per_second * step), false, Stats.DamageType.PURE)
 	unit.add_running_damage("bleed", dealt, Stats.damage_color(Stats.DamageType.PURE))
-	unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt)
+	unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt, true, self)
 	if time_left <= 0.0:
 		unit.remove_status(self)

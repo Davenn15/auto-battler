@@ -86,7 +86,7 @@ static func on_drone_returned(unit: BattleUnit) -> void:
 		return
 	for status in unit.statuses:
 		if status is DroneShieldStatus:
-			unit.add_shield(status.shield, status.duration, unit.get_instance_id())
+			unit.add_shield(status.shield, status.duration, unit.get_instance_id(), false, false, status)
 
 
 static func _launch_bore(unit: BattleUnit, target: BattleUnit, swarm: SwarmStatus) -> void:
@@ -185,7 +185,7 @@ class BoreDrone extends Node2D:
 			return
 		var dealt: float = victim.take_damage(damage, 0, home.get_attack_damage_type(), false, home, false)
 		BattleUnit.gambit_damage_dealt(home, victim, dealt)   # Gambit damage (see BattleUnit)
-		home.get_tree().call_group("damage_tracker", "record_damage", home.get_credit_id(), dealt)
+		home.get_tree().call_group("damage_tracker", "record_damage", home.get_credit_id(), dealt, true, self)
 		victim.add_running_damage("bore_%d" % get_instance_id(), dealt,
 				Stats.damage_color(home.get_attack_damage_type()), 0)
 		if victim.alive and steal > 0.0:
@@ -272,7 +272,7 @@ class SiphonDrone extends Node2D:
 			Stage.BACK:
 				if _fly_to(home.global_position + HOVER, delta):
 					if drained > 0.0:
-						home.heal(drained, home.get_instance_id())
+						home.heal(drained, home.get_instance_id(), true, false, self)
 						if KeepsakeVfx.enabled():
 							KeepsakeVfx.heal_flash(home)
 					returned.emit(self)

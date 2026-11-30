@@ -85,7 +85,7 @@ func hit(caster, credit_id: int, unit: BattleUnit, amount: float) -> void:
 		hit_amount *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
 	var dealt := unit.take_damage(BattleUnit.damage_bonus(credit_id, unit, hit_amount), wrack, Stats.DamageType.INSIGHT)
 	BattleUnit.gambit_damage_dealt(credit_id, unit, dealt)
-	unit.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+	unit.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 
 
 ## The giant ion orb: travels to `end`, hitting each enemy it passes once. It's a
@@ -158,7 +158,7 @@ class CannonOrb extends Projectile:
 				CannonMark.mark(unit, group, gambit.mark_share, gambit.mark_duration)
 			return
 		var dealt := unit.take_damage(BattleUnit.damage_bonus(credit_id, unit, amount * Stats.wrack_multiplier(wrack_level, 0.3)), wrack_level, damage_type)
-		get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 
 	## Sent back by `by`: it turns around (or heads straight for `to`, when given: Wesper B1)
 	## and flies on to the board's edge, now on `by`'s side. It rolls for wrack at

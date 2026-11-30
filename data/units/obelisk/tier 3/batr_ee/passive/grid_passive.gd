@@ -2,11 +2,9 @@ class_name GridPassive
 extends Passive
 ## Battery's passive (Power Grid). Allies within Range Cells of it, Battery included,
 ## build Voltage (see VoltageStatus) at Voltage Per Second. Units keep their Voltage when
-## they leave the aura; casting their Gambit clears it. While Battery charges its B path
-## railgun, it builds its own Voltage faster (RailgunGambit.charge_voltage_multiplier).
+## they leave the aura; casting their Gambit clears it.
 ## Upgrades change it through GridBoostPassive:
-##   A: Battery gains Voltage whenever a unit in its aura casts its Gambit.
-##   A1: Battery's Voltage gives it Wrack Chance.
+##   B2: Battery gains Voltage whenever a unit in its aura casts its Gambit.
 
 ## How far allies can be from Battery to build Voltage, in hex cells.
 @export var range_cells: int = 2
@@ -74,18 +72,9 @@ class GridStatus extends Status:
 				_listening[ally.get_instance_id()] = true
 				ally.gambit_cast.connect(_on_ally_cast)
 			if ally.active and in_range(unit, ally, reach):
-				var rate := passive.voltage_per_second
-				if ally == unit:
-					rate *= _charge_multiplier(unit)
-				VoltageStatus.ensure(ally).add(rate * delta)
+				VoltageStatus.ensure(ally).add(passive.voltage_per_second * delta)
 
-	## B: while Battery is charging its railgun (casting it), its own Voltage builds faster.
-	func _charge_multiplier(unit: BattleUnit) -> float:
-		if unit._casting and unit.gambit is RailgunGambit:
-			return unit.gambit.charge_voltage_multiplier
-		return 1.0
-
-	## A: a unit in the aura cast its Gambit: Battery gains a share of its max Charge.
+	## B2: a unit in the aura cast its Gambit: Battery gains a share of its max Charge.
 	func _on_ally_cast(ally: BattleUnit) -> void:
 		if not is_instance_valid(_holder) or not _holder.alive or not _holder.active:
 			return

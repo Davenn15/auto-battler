@@ -1,13 +1,13 @@
 class_name OrbitingKnifeGambit
 extends Gambit
-## Sends one of the caster's knives to orbit its fastest allies. While it orbits, each of
-## their attacks that lands is followed by a knife strike, credited to the caster.
+## Sends the caster's knives to orbit itself and its fastest allies. While one orbits, each
+## attack of its holder that lands is followed by a knife strike, credited to the caster.
 
 @export var duration: float = 6.0
 @export var knife_damage: float = 20.0
 ## Extra knife damage per point of the caster's Might.
 @export var might_scaling: float = 0.3
-## How many allies get a knife, highest Celerity first.
+## How many allies get a knife (besides the caster, who always does), highest Celerity first.
 @export var ally_count: int = 1
 ## Insight Ward the knife grants while it orbits. 0 = none.
 @export var insight_ward_bonus: float = 0.0
@@ -27,14 +27,14 @@ func execute(caster: BattleUnit) -> void:
 		ally.add_status(OrbitingKnifeStatus.new(caster, damage, wrack_multiplier, duration, insight_ward_bonus))
 
 
-## The `ally_count` allies with the highest Celerity. Falls back to the caster if alone.
+## The caster, then the `ally_count` allies with the highest Celerity.
 func _pick_allies(caster: BattleUnit) -> Array[BattleUnit]:
 	var allies: Array[BattleUnit] = []
 	for node in caster.get_tree().get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit != null and unit.alive and unit.team == caster.team and unit != caster:
 			allies.append(unit)
-	if allies.is_empty():
-		allies.append(caster)
 	allies.sort_custom(func(a, b): return a.get_stat(Stats.Stat.CELERITY) > b.get_stat(Stats.Stat.CELERITY))
-	return allies.slice(0, ally_count)
+	var picked: Array[BattleUnit] = [caster]
+	picked.append_array(allies.slice(0, ally_count))
+	return picked

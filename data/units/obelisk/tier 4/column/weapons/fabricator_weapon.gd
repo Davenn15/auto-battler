@@ -22,7 +22,7 @@ func fire(unit: BattleUnit) -> bool:
 			ally.show_float_text(made.get_display_name(), ColumnWeapon.LIGHT)
 			KeepsakeVfx.gift_icon(unit.global_position, ally, made)
 			KeepsakeForge.created_item(unit, made)
-	ally.add_shield(shield, shield_duration, unit.get_instance_id())
+	ally.add_shield(shield, shield_duration, unit.get_instance_id(), false, false, self)
 	return true
 
 

@@ -51,7 +51,7 @@ class ShieldHit extends HitEffect:
 		shield.shield += gained
 		shield.time_left = effect.duration
 		if gained > 0.0:
-			attacker.get_tree().call_group("damage_tracker", "record_shielding", attacker.get_instance_id(), gained)
+			attacker.get_tree().call_group("damage_tracker", "record_shielding", attacker.get_instance_id(), gained, self)
 
 
 ## The Shield those hits keep topping up.

@@ -5,7 +5,9 @@
 [resource]
 script = ExtResource("1")
 damage = 120.0
-might_scaling = 0.6
-gambit_name = "Bladehook"
+might_scaling = 0.5
+range_cells = 4
+pull_cells = 1
+gambit_name = "Crook and Yank"
 cast_time = 0.5
-description = "Throws his bladehook at the farthest enemy within {range_cells} cells, dealing {damage+might_scaling} damage, dragging it {pull_cells} cells closer and stunning it for {stun_duration|cc} seconds."
+description = "Tosses his crookblade at the farthest enemy within {range_cells} cells, dealing {damage+might_scaling} damage, then yanks it {pull_cells} cell(s) closer."

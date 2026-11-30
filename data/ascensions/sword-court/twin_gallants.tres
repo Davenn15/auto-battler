@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/twin_gallants_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/brogaine/brogaine.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/wesper/wesper.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+guardian = ExtResource("3")
+duelist = ExtResource("4")
+health_threshold = 0.5
+celerity = 30.0
+vampirism = 0.15
+kills_needed = 3
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Twin Gallants"
+description = "The first time Brogaine falls below {health_threshold%} health in combat, Wesper gains {celerity} Celerity and {vampirism%} Vampirism for the rest of combat. The first time Wesper kills {kills_needed} enemies in combat, Brogaine gains Glory."
+tier = 3
+affected_units = Array[ExtResource("5")]([ExtResource("4"), ExtResource("3")])
+needs_all_affected = true
+effect = SubResource("Effect")

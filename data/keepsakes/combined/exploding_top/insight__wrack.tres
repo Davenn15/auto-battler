@@ -34,6 +34,6 @@ insight = 20.0
 wrack_chance = 0.15
 wrack_damage = 0.15
 effect = ExtResource("2_effect")
-description = "Your Gambit damage can Wrack. If it already could, gain an additional {gambit_bonus%} Wrack Damage."
+description = "Gain Spellwrack."
 empowerments = Array[ExtResource("2_ww075")]([SubResource("Resource_j0hpg"), SubResource("Resource_tfbwq")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

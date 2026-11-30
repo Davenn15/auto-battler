@@ -13,9 +13,5 @@ extends Resource
 @export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
 ## On: the damage goes straight through wards.
 @export var ignore_wards: bool = true
-## On: when the carrier dies, its stacks jump to its nearest living ally.
-@export var transfers_on_death: bool = true
-## Share of the stacks that jump (1.0 = all of them). Rounded down, but at least 1.
-@export_range(0.0, 1.0, 0.05) var transfer_share: float = 1.0
 ## The colour of the glow, damage numbers, jump orb and Injector trail.
 @export var color: Color = Color(0.75, 0.35, 1.0)

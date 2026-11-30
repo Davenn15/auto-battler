@@ -24,4 +24,4 @@ class BoneBreakerStatus extends Status:
 		if not target.alive:
 			return
 		var dealt := target.take_damage(unit.max_health * effect.share, 0, unit.get_attack_damage_type(), false, unit)
-		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)

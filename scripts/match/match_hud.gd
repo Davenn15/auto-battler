@@ -28,6 +28,7 @@ var _shop_shards: HBoxContainer
 var _reroll: Button
 var _shop_keepsake: HBoxContainer   # the discounted full Keepsake, from round 5
 var _lock: Button
+var _sink: Button   # the Aura sink, once all Aura has been granted
 var _bench_box: PanelContainer
 var _bench: HFlowContainer
 var _inventory: HFlowContainer
@@ -52,6 +53,9 @@ var _encounter: PanelContainer
 var _encounter_title: Label
 var _encounter_reserve: RichTextLabel   # "You have X Reserve", for the rerolls
 var _encounter_cards: HBoxContainer
+## The minimized Encounter: a tab under the board that brings the cards back (see
+## MatchGame.view_board_in_encounter).
+var _encounter_tab: Button
 var _unit_pick: PanelContainer
 var _unit_pick_text: RichTextLabel
 var _unit_pick_bench: HBoxContainer
@@ -182,12 +186,29 @@ var _tip_owner: Control
 func _show_tip(button: Control, bbcode: String) -> void:
 	_unit_tip_text.text = bbcode
 	_unit_tip.visible = true
+	_show_tip_keywords(bbcode)
 	_tip_owner = button
 	if not button.tree_exiting.is_connected(_on_tip_owner_gone.bind(button)):
 		button.tree_exiting.connect(_on_tip_owner_gone.bind(button))
 	_fit_font(_unit_tip, [_unit_tip_text], [13, 12, 11, 10, 9])
 	var top := clampf(button.global_position.y, 40.0, size.y - _unit_tip.size.y - 8.0)
 	_unit_tip.position = Vector2(_side.global_position.x - _unit_tip.size.x - 8.0, top)
+	if _tip_keywords != null:
+		_tip_keywords.reset_size()
+		var keywords_top := clampf(top, 40.0, maxf(size.y - _tip_keywords.size.y - 8.0, 40.0))
+		_tip_keywords.position = Vector2(_unit_tip.position.x - _tip_keywords.size.x - 6.0, keywords_top)
+
+
+## The popup's keyword boxes (see KeywordBook), in a column to its left. Rebuilt per popup.
+var _tip_keywords: VBoxContainer
+
+
+func _show_tip_keywords(bbcode: String) -> void:
+	if _tip_keywords != null:
+		_tip_keywords.queue_free()
+	_tip_keywords = KeywordBook.column_for(bbcode)
+	if _tip_keywords != null:
+		add_child(_tip_keywords)
 
 
 func _on_tip_owner_gone(button: Control) -> void:
@@ -221,6 +242,9 @@ func _fit_font(panel: Control, labels: Array, sizes: Array) -> void:
 
 
 func hide_unit_tip() -> void:
+	if _tip_keywords != null:
+		_tip_keywords.queue_free()
+		_tip_keywords = null
 	_unit_tip.visible = false
 	_tip_owner = null
 
@@ -436,6 +460,11 @@ func _build_side() -> void:
 	_lock.tooltip_text = "Keep this shop for your next planning phase instead of a fresh one.\nUnlocks itself once that phase starts."
 	_lock.pressed.connect(func(): game.toggle_shop_lock())
 	rerolls.add_child(_lock)
+	_sink = Button.new()
+	_sink.visible = false
+	_sink.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sink.pressed.connect(func(): game.sink_aura())
+	rerolls.add_child(_sink)
 	column.add_child(HSeparator.new())
 
 	# Bench
@@ -555,9 +584,10 @@ func announce(title: String, body: String) -> void:
 
 
 ## The Round Announcement, at the start of each round's planning: the round number, then
-## what's new this round: the Aura and Reserve just received and any new Empowered
-## Keepsake slots (`empower_total` is the new limit; the first one unlocks Empowering).
-func announce_round(round_shown: int, aura: int, reserve: int, empower_gain: int, empower_total: int) -> void:
+## what's new this round: the Aura and Reserve just received, any new Empowered Keepsake
+## slots (`empower_total` is the new limit; the first one unlocks Empowering) and the unit
+## tiers that just became available in the shop (`new_tiers`).
+func announce_round(round_shown: int, aura: int, reserve: int, empower_gain: int, empower_total: int, new_tiers: Array[int] = []) -> void:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.08, 0.07, 0.05, 0.92)
@@ -586,6 +616,8 @@ func announce_round(round_shown: int, aura: int, reserve: int, empower_gain: int
 			lines.append("[font_size=13][color=#c8c4b8]Put a Keepsake and one of its Shards on the ritual table to empower it.[/color][/font_size]")
 		else:
 			lines.append("[color=#%s]+%d Empowered Keepsake slot%s[/color] (%d in all)" % [EMPOWER_GOLD.to_html(false), empower_gain, "" if empower_gain == 1 else "s", empower_total])
+	for tier in new_tiers:
+		lines.append("[color=#%s]Tier %d units[/color] now in the shop" % [EMPOWER_GOLD.to_html(false), tier])
 	for line in lines:
 		var text := RichTextLabel.new()
 		text.bbcode_enabled = true
@@ -856,9 +888,30 @@ func _build_encounter() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	_encounter.add_child(column)
+	# The title, centred, with the minimize button in the corner (a spacer of its width on
+	# the left keeps the title in the middle).
+	var title_row := HBoxContainer.new()
+	column.add_child(title_row)
+	var minimize := Button.new()
+	minimize.text = "—  View board"
+	minimize.focus_mode = Control.FOCUS_NONE
+	minimize.tooltip_text = "Hide the cards to look at your board (and your opponent's last army). Click a unit to see its details."
+	minimize.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	minimize.pressed.connect(func(): game.view_board_in_encounter(true))
+	var balance := Control.new()
+	balance.custom_minimum_size.x = minimize.get_combined_minimum_size().x
+	title_row.add_child(balance)
 	_encounter_title = _label("", 18)
 	_encounter_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_encounter_title)
+	_encounter_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(_encounter_title)
+	title_row.add_child(minimize)
+	_encounter_tab = Button.new()
+	_encounter_tab.focus_mode = Control.FOCUS_NONE
+	_encounter_tab.visible = false
+	_encounter_tab.add_theme_font_size_override("font_size", 14)
+	_encounter_tab.pressed.connect(func(): game.view_board_in_encounter(false))
+	add_child(_encounter_tab)
 	var hint := _label("Choose one. It lasts for the rest of the match.", 11, Color(0.7, 0.7, 0.76))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF   # wrapping at no width would make the panel huge
@@ -881,6 +934,7 @@ const ENCOUNTER_CARD := Vector2(190, 130)
 
 ## Shows the Encounter pick for the player's ascension_offers, or hides it when there are none.
 func show_encounter(title: String) -> void:
+	_encounter_tab.visible = false
 	for child in _encounter_cards.get_children():
 		_encounter_cards.remove_child(child)   # now, so the last Encounter's cards don't count toward the size
 		child.queue_free()
@@ -896,14 +950,14 @@ func show_encounter(title: String) -> void:
 		var card := Button.new()
 		card.custom_minimum_size = ENCOUNTER_CARD
 		card.pressed.connect(func(): game.choose_ascension(slot))
-		var text := RichTextLabel.new()
+		_tier_outline(card, ascension)
+		var text := KeywordLabel.new()   # keywords show their box on hover
 		text.bbcode_enabled = true
-		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		text.offset_left = 8
-		text.offset_top = 8
-		text.offset_right = -8
-		text.offset_bottom = -8
+		text.mouse_filter = Control.MOUSE_FILTER_PASS   # hovers reach its keywords; clicks still reach the card
+		text.scroll_active = false   # never scrolls: the cards grow to fit (see _place_encounter)
+		text.fit_content = true
+		text.position = Vector2(8, 17)   # below the tier chip
+		text.size = Vector2(ENCOUNTER_CARD.x - 16, 0)
 		text.add_theme_font_size_override("normal_font_size", 12)
 		text.add_theme_font_size_override("bold_font_size", 14)
 		var for_text := ""
@@ -913,12 +967,14 @@ func show_encounter(title: String) -> void:
 			for_text = "  [color=#c8b46e]For Beams[/color]"
 		elif not ascension.affected_units.is_empty():
 			for_text = "  [color=#c8b46e]For %s[/color]" % ascension.affected_names()
-		var for_units := "[center][color=#9a9aa5]Tier %s[/color]%s[/center]" % [ascension.tier_text(), for_text]
+		var for_units := "[center][color=#%s]Tier %d[/color]%s[/center]" % [AscensionTierLook.color_of(ascension).to_html(false), AscensionTierLook.tier_of(ascension), for_text]
 		text.text = "[center][b]%s[/b][/center]%s\n%s" % [ascension.get_display_name(), for_units, Keyphrases.format(ascension.description, ascension.description_context())]
 		card.add_child(text)
-		# The card, with its own reroll button under it (all share one rising price).
+		# The card, with its own reroll button above it (all share one rising price), so the
+		# buttons stay level however tall the cards grow.
 		var stack := VBoxContainer.new()
 		stack.add_theme_constant_override("separation", 4)
+		stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # a taller card beside it doesn't stretch it
 		stack.add_child(card)
 		if not game._dev_encounter:
 			var reroll := Button.new()
@@ -929,8 +985,25 @@ func show_encounter(title: String) -> void:
 			reroll.pressed.connect(func(): game.reroll_ascension(slot))
 			_set_rich_text(reroll, "Reroll   " + reserve_text(game.player.ascension_reroll_cost, 13), 13)
 			stack.add_child(reroll)
+			stack.move_child(reroll, 0)
 		_encounter_cards.add_child(stack)
 	_place_encounter.call_deferred()
+
+
+## Gives an Encounter card its tier look (AscensionTierLook): a 1px outline in the tier's
+## colour (brighter on hover) and the tier chip in its corner.
+func _tier_outline(card: Button, ascension: Ascension) -> void:
+	var color := AscensionTierLook.color_of(ascension)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.16, 0.16, 0.2) if state == "normal" or state == "focus" else Color(0.21, 0.21, 0.26)
+		style.border_color = color.lightened(0.25) if state == "hover" else color
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(4)
+		if state == "focus":
+			style.draw_center = false
+		card.add_theme_stylebox_override(state, style)
+	AscensionTierLook.add_chip(card, ascension)
 
 
 ## Size of the faction emblem peeking over a faction Ascension's badge, in pixels, and how
@@ -952,14 +1025,55 @@ class FactionEmblem extends Control:
 		RoundTrack.draw_icon(self, RoundTrack.Kind.FACTION, faction, size / 2.0, size.x, color)
 
 
-## Centres the Encounter panel on the board once its cards are laid out.
+## Grows each Encounter card that needs it so it shows all its text (never shorter than
+## ENCOUNTER_CARD; the others keep that size), then centres the panel on the board. Waits
+## a couple of frames for the texts to know their height.
 func _place_encounter() -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if not _encounter.visible:
+		return
+	for stack in _encounter_cards.get_children():
+		if stack.is_queued_for_deletion() or stack.get_child_count() == 0:
+			continue
+		var card := stack.get_child(stack.get_child_count() - 1) as Button   # under its reroll button
+		if card == null:
+			continue
+		var height := ENCOUNTER_CARD.y
+		for child in card.get_children():
+			if child is RichTextLabel:
+				height = maxf(height, child.get_content_height() + 17.0 + 8.0)
+		card.custom_minimum_size.y = height
 	_encounter.reset_size()
 	_encounter.position = MatchGame.board_screen_center - _encounter.size / 2.0
 
 
 func hide_encounter() -> void:
 	_encounter.visible = false
+	_encounter_tab.visible = false
+
+
+## Minimizes the Encounter: the cards go and a tab under the board brings them back.
+func minimize_encounter(choices: int) -> void:
+	_encounter.visible = false
+	_encounter_tab.text = "Encounter (%d choice%s)    Show ▲" % [choices, "" if choices == 1 else "s"]
+	_encounter_tab.visible = true
+	_place_encounter_tab.call_deferred()
+
+
+## Puts the minimized Encounter's tab under the board, centred on it: below your health bar
+## and the Ascension badges under it.
+func _place_encounter_tab() -> void:
+	if not _encounter_tab.visible:
+		return
+	_encounter_tab.reset_size()
+	var board := _board_screen_rect()
+	var below := maxf(board.end.y, _health_bars.bar_center(true).y + MatchHealthBars.BAR_SIZE.y / 2.0)
+	if _ascension_strip.visible:
+		below = maxf(below, _ascension_strip.get_global_rect().end.y)
+	var x := board.get_center().x - _encounter_tab.size.x / 2.0
+	var y := minf(below + 6.0, size.y - _encounter_tab.size.y - 6.0)
+	_encounter_tab.position = Vector2(x, y)
 
 
 ## The banner while picking the unit for a chosen-unit Ascension: what it is, any eligible
@@ -1080,18 +1194,10 @@ func _refresh_ascensions() -> void:
 	_enemy_ascension_strip.visible = _enemy_ascension_strip.get_child_count() > 0
 
 
-## The tier an Ascension was picked at. A player takes one per Encounter, in order, so the
-## `index`-th in their list came from Encounter index + 1; kept within the tiers the
-## Ascension can be offered at (a unit Ascension spans two).
-static func _picked_tier(ascension: Ascension, index: int) -> int:
-	var tiers := ascension.encounter_tiers()
-	return clampi(MatchRules.encounter_tier(index + 1), int(tiers.min()), int(tiers.max()))
-
-
-## A small square showing the Ascension's tier, tinted by its main stat; its tooltip has
-## the rest.
-func _ascension_badge(ascension: Ascension, index: int, holder: ArmyUnit = null) -> Button:
-	var tier := _picked_tier(ascension, index)
+## A small square showing the Ascension's tier, outlined and tinted in its tier's colour
+## (AscensionTierLook); its tooltip has the rest.
+func _ascension_badge(ascension: Ascension, _index: int, holder: ArmyUnit = null) -> Button:
+	var tier := AscensionTierLook.tier_of(ascension)
 	var badge := RichTooltipButton.new()
 	badge.bbcode_tooltip = true
 	badge.focus_mode = Control.FOCUS_NONE
@@ -1099,8 +1205,9 @@ func _ascension_badge(ascension: Ascension, index: int, holder: ArmyUnit = null)
 	badge.text = Ascension.NUMERALS[clampi(tier, 0, 4)]
 	badge.add_theme_font_size_override("font_size", 11)
 	var style := StyleBoxFlat.new()
-	style.bg_color = _ascension_tint(ascension).darkened(0.35)
-	style.border_color = Color(1, 1, 1, 0.5) if ascension.family != null or ascension.empowers != null else Color(1, 1, 1, 0.25)
+	var tier_color := AscensionTierLook.color_of(ascension)
+	style.bg_color = Color(0.13, 0.13, 0.16).lerp(tier_color, 0.33)
+	style.border_color = tier_color
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(4)
 	for state in ["normal", "hover", "pressed"]:
@@ -1123,23 +1230,6 @@ func _ascension_badge(ascension: Ascension, index: int, holder: ArmyUnit = null)
 		emblem.position = Vector2((BADGE.x - EMBLEM_SIZE) / 2.0, -EMBLEM_SIZE / 2.0 - EMBLEM_RISE)
 		badge.add_child(emblem)
 	return badge
-
-
-## The colour of the stat an Ascension gives most of (grey if it gives none).
-static func _ascension_tint(ascension: Ascension) -> Color:
-	var best := 0.0
-	var tint := Color(0.5, 0.5, 0.55)
-	var kinds := {Stats.Stat.MIGHT: Shard.Kind.MIGHT, Stats.Stat.MIGHT_WARD: Shard.Kind.MIGHT_WARD,
-			Stats.Stat.CELERITY: Shard.Kind.CELERITY, Stats.Stat.CELERITY_WARD: Shard.Kind.CELERITY_WARD,
-			Stats.Stat.INSIGHT: Shard.Kind.INSIGHT, Stats.Stat.INSIGHT_WARD: Shard.Kind.INSIGHT_WARD}
-	var bonuses := ascension.get_stat_bonuses()
-	for stat in kinds:
-		if bonuses.get(stat, 0.0) > best:
-			best = bonuses[stat]
-			tint = Keyphrases.color_of(kinds[stat])
-	if ascension.health / 10.0 > best:   # Health comes in bigger numbers
-		tint = Keyphrases.color_of(Shard.Kind.HEALTH)
-	return tint
 
 
 ## Shows the pop-up with `text` and one button per [label, callable].
@@ -1279,11 +1369,11 @@ func _upgrade_card(unit: ArmyUnit, choice: Dictionary, short: bool) -> PanelCont
 	style.set_corner_radius_all(5)
 	style.set_content_margin_all(7)
 	card.add_theme_stylebox_override("panel", style)
-	var text := RichTextLabel.new()
+	var text := KeywordLabel.new()   # keywords show their box on hover
 	text.bbcode_enabled = true
 	text.fit_content = true
 	text.scroll_active = false
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.mouse_filter = Control.MOUSE_FILTER_PASS   # hovers reach its keywords; clicks still reach the card
 	text.custom_minimum_size = Vector2(UPGRADE_CARD_WIDTH - 14, 0)   # wraps at this width, not at 0
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("normal_font_size", 11)
@@ -1544,6 +1634,12 @@ func _refresh_shop() -> void:
 	_set_rich_text(_reroll, "Reroll   " + reserve_text(p.reroll_cost, 14), 15)
 	_lock.set_pressed_no_signal(p.shop_locked)
 	_lock.text = "Locked" if p.shop_locked else "Lock"
+	_sink.visible = MatchRules.aura_sink_open(p)
+	_sink.disabled = not MatchRules.can_sink_aura(p)
+	_set_rich_text(_sink, "Boost  " + aura_text(p.aura, 14), 15)
+	_sink.tooltip_text = ("All your Aura has been granted. Sink your remaining Aura into your whole army: "
+			+ "+%d%% Might, Insight, Celerity and max health per Aura, for the rest of the match.\n"
+			+ "Your army's boost now: +%d%%.") % [roundi(MatchRules.AURA_SINK_SHARE * 100.0), roundi(MatchRules.army_boost(p) * 100.0)]
 
 
 func _refresh_bench() -> void:
@@ -1716,16 +1812,33 @@ func _intro_side(player_name: String, picks: Array[Ascension], color: Color) -> 
 	for ascension in picks:
 		var faction := ascension.faction_name()
 		var tint: Color = RoundTrack.FACTION_COLORS.get(faction, RoundTrack.NEUTRAL_COLOR)
-		side.add_child(_label(ascension.get_display_name(), 14, tint))
-		var text := RichTextLabel.new()
+		var box := PanelContainer.new()   # outlined in its tier's colour, with the tier chip
+		var box_style := StyleBoxFlat.new()
+		box_style.bg_color = Color(0, 0, 0, 0)
+		box_style.border_color = AscensionTierLook.color_of(ascension)
+		box_style.set_border_width_all(1)
+		box_style.set_corner_radius_all(4)
+		box_style.set_content_margin_all(3)
+		box_style.content_margin_left = 5
+		box_style.content_margin_right = 18
+		box.add_theme_stylebox_override("panel", box_style)
+		box.mouse_filter = Control.MOUSE_FILTER_PASS
+		AscensionTierLook.add_chip(box, ascension)
+		side.add_child(box)
+		var entry := VBoxContainer.new()
+		entry.add_theme_constant_override("separation", 1)
+		entry.mouse_filter = Control.MOUSE_FILTER_PASS
+		box.add_child(entry)
+		entry.add_child(_label(ascension.get_display_name(), 14, tint))
+		var text := KeywordLabel.new()   # keywords show their box on hover
 		text.bbcode_enabled = true
 		text.fit_content = true
 		text.scroll_active = false
-		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		text.mouse_filter = Control.MOUSE_FILTER_PASS   # hovers reach its keywords; clicks still reach the card
 		text.custom_minimum_size = Vector2(230, 0)
 		text.add_theme_font_size_override("normal_font_size", 11)
 		text.text = Keyphrases.format(ascension.description, ascension.description_context())
-		side.add_child(text)
+		entry.add_child(text)
 	return side
 
 

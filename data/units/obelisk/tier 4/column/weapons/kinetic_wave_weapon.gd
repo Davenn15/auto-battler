@@ -21,7 +21,7 @@ func fire(unit: BattleUnit) -> bool:
 	hit *= unit.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
 	for enemy in ColumnWeapon.enemies_on_line(unit, dir, length_cells, width_cells):
 		var dealt := enemy.take_damage(hit, level, Stats.DamageType.MIGHT, false, unit)
-		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 		if enemy.alive:
 			enemy.stun(stun_time, unit)
 	_show(unit, dir)

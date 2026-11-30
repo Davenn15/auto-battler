@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/relay/upgrades/a_path/node_beam.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = "Signal Beam"
+description = "Node attacks become Beams with Hit Effect: Deal {hit_damage+hit_might_scaling:might} additional Might damage."
+passives = Array[ExtResource("2")]([ExtResource("3")])

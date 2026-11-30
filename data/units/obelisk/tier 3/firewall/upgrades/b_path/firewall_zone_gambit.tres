@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FirewallZoneGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 3/firewall/upgrades/b_path/scripts/firewall_zone_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "Firewall Zone"
+cast_time = 0.3
+description = "Creates a firewall zone for the rest of combat on the space of the enemy that has dealt the most damage this combat. Whenever an enemy in a firewall zone deals any damage, Firewall gains {shield_share%} of it as Shield."

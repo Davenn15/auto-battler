@@ -168,7 +168,7 @@ func _ready() -> void:
 
 
 func _rich(font_size: int) -> RichTextLabel:
-	var label := RichTextLabel.new()
+	var label := KeywordLabel.new()   # keywords show their box on hover (where the mouse can reach)
 	label.bbcode_enabled = true
 	label.fit_content = true
 	label.scroll_active = false
@@ -410,6 +410,10 @@ func _build_hover_tip() -> void:
 ## While the mouse is over one of the selected unit's big overhead Keepsake icons, shows that
 ## Keepsake's effect beside the mouse. Read from the mouse position each frame rather than
 ## from the icons themselves, so the board still gets every click (dragging a Shard off).
+## The Keepsake popup's keyword boxes (see KeywordBook), beside it.
+var _hover_keywords: VBoxContainer
+
+
 func _update_hover_tip() -> void:
 	var index := -1
 	if is_instance_valid(_unit) and _unit.keepsakes_focused:
@@ -421,6 +425,13 @@ func _update_hover_tip() -> void:
 		_hover_index = index
 		_hover_text.text = ItemToolbox.describe_rich(_unit.keepsakes[index], "", _unit)
 		_hover_tip.size = Vector2.ZERO   # shrink to the new text
+		if _hover_keywords != null:
+			_hover_keywords.queue_free()
+		_hover_keywords = KeywordBook.column_for(_hover_text.text)
+		if _hover_keywords != null:
+			_hover_keywords.top_level = true
+			_hover_keywords.z_index = 100
+			add_child(_hover_keywords)
 	_hover_tip.show()
 	var mouse := get_global_mouse_position()
 	var screen := get_viewport_rect().size / get_canvas_transform().get_scale()
@@ -428,9 +439,19 @@ func _update_hover_tip() -> void:
 	at.x = minf(at.x, screen.x - _hover_tip.size.x - 4.0)
 	at.y = minf(at.y, screen.y - _hover_tip.size.y - 4.0)
 	_hover_tip.global_position = at
+	if _hover_keywords != null:
+		# Beside the popup: to its right, or its left when there's no room.
+		_hover_keywords.reset_size()
+		var side := at.x + _hover_tip.size.x + 6.0
+		if side + _hover_keywords.size.x > screen.x - 4.0:
+			side = at.x - _hover_keywords.size.x - 6.0
+		_hover_keywords.global_position = Vector2(side, minf(at.y, screen.y - _hover_keywords.size.y - 4.0))
 
 
 func _hide_hover_tip() -> void:
+	if _hover_keywords != null:
+		_hover_keywords.queue_free()
+		_hover_keywords = null
 	_hover_index = -1
 	if _hover_tip != null:
 		_hover_tip.hide()

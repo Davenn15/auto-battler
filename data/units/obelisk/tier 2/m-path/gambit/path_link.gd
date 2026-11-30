@@ -66,7 +66,7 @@ func sacrifice() -> float:
 	source.set_health(source.health - amount)
 	source.show_float_text("-%d" % roundi(amount), COLOR)
 	ally.show_float_text("Sacrifice", COLOR)
-	ally.heal(amount, source.get_instance_id(), true, true)
+	ally.heal(amount, source.get_instance_id(), true, true, self)
 	return amount
 
 

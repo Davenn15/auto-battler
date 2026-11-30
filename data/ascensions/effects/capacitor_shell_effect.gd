@@ -26,4 +26,4 @@ class CapacitorStatus extends Status:
 
 	func on_voltage_spent(unit: BattleUnit, amount: float) -> void:
 		if unit.alive and amount > 0.0:
-			unit.add_shield(amount * effect.shield_per_voltage, effect.shield_duration, unit.get_instance_id())
+			unit.add_shield(amount * effect.shield_per_voltage, effect.shield_duration, unit.get_instance_id(), false, false, self)

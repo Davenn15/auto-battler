@@ -17,6 +17,6 @@ class Vigor extends Status:
 
 	func on_charge_gained(unit: BattleUnit, amount: float) -> void:
 		var before := unit.health
-		unit.heal(amount * multiplier, unit.get_instance_id())
+		unit.heal(amount * multiplier, unit.get_instance_id(), true, false, self)
 		if unit.health > before:
 			KeepsakeVfx.heal_flash(unit)

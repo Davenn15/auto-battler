@@ -69,7 +69,7 @@ func land(caster: BattleUnit, target: BattleUnit, hit: float) -> void:
 	var dealt := target.take_damage(BattleUnit.damage_bonus(caster, target, hit), wrack, damage_type)
 	if is_instance_valid(caster):
 		BattleUnit.gambit_damage_dealt(caster, target, dealt)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 	if target.alive:
 		target.stun(stun_time, caster if is_instance_valid(caster) else null)
 	if apply_hit_effects and is_instance_valid(caster) and caster.alive and dealt > 0.0:

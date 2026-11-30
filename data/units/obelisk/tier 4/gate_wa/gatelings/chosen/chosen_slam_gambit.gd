@@ -22,7 +22,7 @@ func execute(caster: BattleUnit) -> void:
 	if not is_instance_valid(caster) or not caster.alive or not caster.is_inside_tree():
 		return
 	var insight := caster.get_stat(Stats.Stat.INSIGHT)
-	caster.add_shield(Stats.scaled(shield, shield_insight_scaling, insight), shield_duration, caster.get_credit_id(), true, true)
+	caster.add_shield(Stats.scaled(shield, shield_insight_scaling, insight), shield_duration, caster.get_credit_id(), true, true, self)
 	var lifted := _enemies_near(caster)
 	for enemy in lifted:
 		enemy.stun(lift_time, caster)
@@ -36,7 +36,7 @@ func execute(caster: BattleUnit) -> void:
 			continue
 		var dealt := enemy.take_damage(enemy.max_health * max_health_share, 0, Stats.DamageType.MIGHT, false, caster)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 		KeepsakeVfx.missile_blast(enemy.get_parent(), enemy.global_position, 26.0, GateRules.COLOR)
 
 

@@ -1,8 +1,9 @@
 class_name RampingBurnStatus
 extends Status
-## Starlight burning on a unit: deals `total` damage over `duration` seconds, slowly at
-## first and faster toward the end. Each hit adds its own, so they stack. The hit it came
-## from already went through wards, so the burn skips them.
+## Starburn (the keyword): starlight burning on a unit. It deals `total` Insight damage
+## (reduced by the unit's Insight Ward) over `duration` seconds, slowly at first and faster
+## toward the end, then pops for Pop Share of `total` more as Pure Damage. Each hit adds its
+## own, so they stack.
 ## Looks: a pale blue star around the unit that brightens as its burns ramp up, and pops
 ## each time one finishes (see StarburnStar).
 
@@ -14,6 +15,8 @@ var ramp_time: float  # the ramp's length: dealt so far = total x (time / ramp_t
 ## max health, as Insight damage, within Burst Radius cells. 0 = no burst.
 var burst_share: float = 0.0
 var burst_radius: int = 1
+## The pop when it finishes: this share of `total`, as Pure Damage, on the burning unit.
+var pop_share: float = 0.25
 var _elapsed: float = 0.0
 
 const BURST_COLOR := Color(0.75, 0.85, 1.0)
@@ -47,20 +50,23 @@ func tick(unit: BattleUnit, delta: float) -> void:
 	# Damage dealt so far grows with the square of the time passed, so the rate keeps
 	# climbing: a quarter of the total lands in the first half, three quarters in the second.
 	var amount := total * (_elapsed * _elapsed - before * before) / (ramp_time * ramp_time)
-	var dealt := unit.take_warded_damage(BattleUnit.damage_bonus(source_id, unit, amount), false, Stats.DamageType.PURE)
+	var dealt := unit.take_damage(BattleUnit.damage_bonus(source_id, unit, amount), 0, Stats.DamageType.INSIGHT, false, null, false)
 	unit.add_running_damage("starburn", dealt, StarburnStar.COLOR)
-	unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt)
+	unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt, true, self)
 	if _elapsed >= duration:
 		unit.remove_status(self)
 		var star := unit.get_node_or_null(StarburnStar.KEY) as StarburnStar
 		if star != null:
 			star.pop()
+		if pop_share > 0.0 and unit.alive:
+			var popped := unit.take_damage(BattleUnit.damage_bonus(source_id, unit, total * pop_share), 0, Stats.DamageType.PURE)
+			unit.get_tree().call_group("damage_tracker", "record_damage", source_id, popped, true, self)
 		if burst_share > 0.0:
 			_burst(unit)
 
 
-## Supernova's burst: max-health damage to every enemy of the burner within the radius,
-## the burning unit included.
+## Supernova's burst (Vere B1): max-health Pure Damage to every enemy of the burner within
+## the radius, the burning unit included.
 func _burst(unit: BattleUnit) -> void:
 	var source = instance_from_id(source_id) if source_id != 0 else null
 	var attacker: BattleUnit = source if is_instance_valid(source) and source is BattleUnit else null
@@ -73,8 +79,8 @@ func _burst(unit: BattleUnit) -> void:
 		var amount := other.max_health * burst_share
 		if attacker == null:   # Vere is gone: still credited, just without her bonuses
 			amount = BattleUnit.damage_bonus(source_id, other, amount)
-		var dealt := other.take_damage(amount, 0, Stats.DamageType.INSIGHT, false, attacker)
-		unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt)
+		var dealt := other.take_damage(amount, 0, Stats.DamageType.PURE, true, attacker)
+		unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt, true, self)
 
 
 ## A pale blue four-pointed star around a burning unit. One per unit, however many burns

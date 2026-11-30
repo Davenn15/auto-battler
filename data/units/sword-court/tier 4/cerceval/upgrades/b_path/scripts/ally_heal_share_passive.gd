@@ -26,4 +26,4 @@ class AllyHealShareStatus extends Status:
 
 	func on_ally_healed(unit: BattleUnit, ally: BattleUnit, amount: float) -> void:
 		if unit.active and unit.grid.get_distance(unit.cell, ally.cell) <= passive.radius_cells:
-			unit.heal(amount * passive.share, unit.get_instance_id(), false)
+			unit.heal(amount * passive.share, unit.get_instance_id(), false, false, self)

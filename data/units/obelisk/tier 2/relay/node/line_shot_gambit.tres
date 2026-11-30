@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LineShotGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 2/relay/node/line_shot_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "Line Shot"
+cast_time = 0.2
+description = "Fires a line of data through its target, {length_cells} cells long, dealing {damage+insight_scaling} Insight damage to every enemy on it."

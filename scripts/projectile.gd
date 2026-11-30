@@ -31,6 +31,7 @@ var hit_effects: Array[HitEffect] = []
 var credit_id: int    # who the damage meter credits; the summoner for summons
 var ignore_ward: bool = false   # the hit skips the target's wards
 var grants_charge: bool = true   # false for extra shots that shouldn't build attack charge
+var source = null   # what fired it, for the damage meter (DamageSource); attacks fall back to "Attacks"
 var is_attack: bool = true   # false for shots that aren't attacks (no charge, no on-hit, no retaliation)
 var team: int = 0   # the shooter's team, so areas like BUBL(R)'s Warding bubble can slow enemy shots
 var speed: float = SPEED   # pixels/sec at full speed (Prancelot's notes are slower)
@@ -125,7 +126,7 @@ func _hit() -> void:
 	if target.try_reflect(self):
 		return   # it's now flying back at whoever fired it
 	var dealt := target.take_damage(damage, wrack_level, damage_type, ignore_ward, instance_from_id(shooter_id) as BattleUnit)
-	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, _source_label())
 	if is_attack:
 		var shooter := instance_from_id(shooter_id) as BattleUnit
 		if shooter != null:
@@ -179,3 +180,12 @@ func reflect(by: BattleUnit, wrack_chance: float, to: BattleUnit = null) -> bool
 	hit_effects = []
 	color = BattleUnit.team_color(by.team)
 	return true
+
+
+func _source_label():
+	if source != null:
+		return source
+	if is_attack:
+		var shooter := instance_from_id(shooter_id) as BattleUnit
+		return shooter.attack_source() if shooter != null else DamageSource.ATTACKS
+	return "Shot"

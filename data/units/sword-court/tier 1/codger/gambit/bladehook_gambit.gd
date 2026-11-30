@@ -1,21 +1,22 @@
 class_name BladehookGambit
 extends Gambit
-## Codger throws his bladehook at the farthest enemy in reach: it takes Damage + Might
-## Scaling x Might, is dragged up to Pull Cells closer to him, then is stunned.
-##   A: more reach and pull.  A1: enemies the hook passes are stunned too.
-##   A2: more reach again.
+## Codger tosses his crookblade at the farthest enemy in reach: it takes Damage + Might
+## Scaling x Might (his passive then stuns it), then he yanks it up to Pull Cells closer.
+##   A: the yank drags farther.  A1: no range limit.
+##   A2: the crookblade stays in for Embed Time seconds before the yank, taking Embed
+##       Celerity off the enemy meanwhile.
 
-@export var damage: float = 140.0
-@export var might_scaling: float = 1.0
+@export var damage: float = 120.0
+@export var might_scaling: float = 0.5
 @export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
-## How far the hook reaches, in hex cells.
+## How far the crookblade reaches, in hex cells (A1 sets it past the board's size).
 @export var range_cells: int = 4
-## How many cells the target is dragged toward him.
-@export var pull_cells: int = 2
-## Seconds the target is stunned once it lands.
-@export var stun_duration: float = 1.25
-## A1: 1 = enemies the hook passes on its way are stunned too (for Stun Duration).
-@export var stun_path: float = 0.0
+## How many cells the target is yanked toward him.
+@export var pull_cells: int = 1
+## A2: seconds the crookblade stays embedded before the yank (0 = yanks at once).
+@export var embed_time: float = 0.0
+## A2: Celerity the enemy loses while the crookblade is embedded.
+@export var embed_celerity: float = 0.0
 
 const FLIGHT_TIME := 0.18
 const PULL_TIME := 0.2
@@ -32,33 +33,43 @@ func execute(caster: BattleUnit) -> void:
 	if target == null:
 		refund(caster)   # its target died or left reach during the wind-up
 		return
-	var start := caster.global_position
 	var hook := CodgerFx.throw_hook(caster, target.global_position, FLIGHT_TIME)
 	await caster.get_tree().create_timer(FLIGHT_TIME, true, true).timeout
 	if not _alive(caster) or not _alive(target):
 		CodgerFx.reel_in(hook, null, 0.05)
 		return
-	# A1: everyone the hook passed on the way is stunned too.
-	if stun_path > 0.0:
-		for enemy in _enemies_on_path(caster, start, target):
-			enemy.stun(stun_duration, caster)
 	var hit := Stats.scaled(damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT))
 	var wrack := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	hit *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
 	var dealt := target.take_damage(BattleUnit.damage_bonus(caster, target, hit), wrack, damage_type)
 	BattleUnit.gambit_damage_dealt(caster, target, dealt)
-	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt)
+	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
 	if not target.alive:
 		CodgerFx.reel_in(hook, null, 0.1)
 		return
-	# Drag it in (held still meanwhile), then stun it where it lands.
+	# A2: the crookblade stays in a while, slowing the enemy, before the yank.
+	if embed_time > 0.0:
+		var slow := EmbedSlow.new(embed_celerity)
+		target.add_status(slow)
+		CodgerMark.note(target, caster, embed_time)
+		var ring := CodgerFx.embed_ring(target, embed_time)
+		if hook != null:
+			hook.follow = target
+		await caster.get_tree().create_timer(embed_time, true, true).timeout
+		if is_instance_valid(target):
+			target.remove_status(slow)
+		if is_instance_valid(ring):
+			ring.queue_free()
+		if not _alive(caster) or not _alive(target):
+			CodgerFx.reel_in(hook, null, 0.05)
+			return
+	# The yank: drag it in (held still meanwhile).
 	var dest := _pull_destination(caster, target)
+	CodgerFx.rip(target)
 	CodgerFx.reel_in(hook, target, PULL_TIME)
 	if dest != target.cell:
 		target.lock_for(PULL_TIME)
 		await target.force_move(dest, PULL_TIME)
-	if _alive(target):
-		target.stun(stun_duration, caster)
 
 
 ## The farthest targetable enemy in reach.
@@ -79,7 +90,7 @@ func _pick_target(caster: BattleUnit) -> BattleUnit:
 	return best
 
 
-## Where the pull leaves `target`: up to pull_cells steps toward Codger, each into the free
+## Where the yank leaves `target`: up to pull_cells steps toward Codger, each into the free
 ## neighbouring cell nearest him (it must be nearer than the last), never his own. Stops
 ## early when the way is blocked. Units immune to crowd control, or that can't move, stay put.
 func _pull_destination(caster: BattleUnit, target: BattleUnit) -> Vector2i:
@@ -109,21 +120,6 @@ func _pull_destination(caster: BattleUnit, target: BattleUnit) -> Vector2i:
 const HEX_NEIGHBOURS := [Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)]
 
 
-## Living enemies (other than `target`) within half a cell of the hook's line.
-func _enemies_on_path(caster: BattleUnit, from: Vector2, target: BattleUnit) -> Array[BattleUnit]:
-	var result: Array[BattleUnit] = []
-	var to := target.global_position
-	var width := caster.grid.cell_spacing() * 0.5
-	for node in caster.get_tree().get_nodes_in_group("units"):
-		var enemy := node as BattleUnit
-		if enemy == null or enemy == target or not caster._is_valid_target(enemy):
-			continue
-		var p := Geometry2D.get_closest_point_to_segment(enemy.global_position, from, to)
-		if p.distance_to(enemy.global_position) <= width:
-			result.append(enemy)
-	return result
-
-
 ## Gives Codger his Charge back when a cast found no legal target once its wind-up ended
 ## (can_use checked at the start, but the enemy may have died, moved or hidden since), so
 ## he casts again as soon as one is in reach instead of wasting it.
@@ -134,3 +130,14 @@ static func refund(caster: BattleUnit) -> void:
 
 func _alive(unit) -> bool:
 	return is_instance_valid(unit) and unit.alive
+
+
+## A2: Celerity lost while the crookblade is embedded (the Gambit takes it off at the yank).
+class EmbedSlow extends Status:
+	var amount: float
+
+	func _init(p_amount: float) -> void:
+		amount = p_amount
+
+	func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
+		return value - amount if stat == Stats.Stat.CELERITY else value

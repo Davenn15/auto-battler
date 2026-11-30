@@ -33,7 +33,7 @@ func execute(caster: BattleUnit) -> void:
 	var plant := PlantStatus.new(self, amount)
 	caster.add_status(plant)
 	caster.place_own_shield(plant)
-	caster.get_tree().call_group("damage_tracker", "record_shielding", caster.get_instance_id(), amount)
+	caster.get_tree().call_group("damage_tracker", "record_shielding", caster.get_instance_id(), amount, self)
 	caster.show_float_text("Planted", BalmedeFx.COLOR)
 
 

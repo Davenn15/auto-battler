@@ -1,7 +1,9 @@
 class_name LullabyGambit
 extends Gambit
-## Strums a lulling wave forward along the line that catches the most enemies. Every
-## enemy in it falls asleep for a while, waking early if it takes enough damage.
+## Prancelot B: plays Lulling Notes to every enemy in a rectangle in front of him, aimed
+## along the line that catches the most. Each note puts its enemy to Sleep for a while
+## (waking early if it takes enough damage; see LullingNoteStatus). The area shows as a
+## see-through rectangle sweeping forward to its full length.
 
 const WAVE_COLOR := Color(0.786, 0.318, 0.572, 1.0)   # soft moonlight
 
@@ -29,19 +31,13 @@ func execute(caster: BattleUnit) -> void:
 		return
 	var dir: Vector2 = aim["dir"]
 	_play_wave(caster, dir)
-	# An item can let control effects wrack: one roll lengthens every sleep and its ward cut.
+	# An item can let control effects wrack: one roll lengthens every sleep.
 	var control := caster.wrack_effect_multiplier(Stats.EffectKind.CONTROL)
+	var note := LullingNoteStatus.new(1, sleep_time, wake_share)
+	note.ward_cut = ward_cut
 	for enemy in _enemies(caster):
-		if not SlamGambit.in_rectangle(enemy.global_position, caster.global_position, dir, _length(caster), _half_width(caster)):
-			continue
-		if enemy.is_cc_immune():
-			enemy.show_float_text("Immune", Color(0.8, 0.8, 0.8))
-			continue
-		for old in enemy.statuses.duplicate():
-			if old is SleepStatus:
-				enemy.remove_status(old)   # a new lullaby restarts the sleep
-		enemy.add_status(SleepStatus.new(sleep_time * control, enemy.max_health * wake_share,
-				minf(ward_cut * control, 0.95)))
+		if SlamGambit.in_rectangle(enemy.global_position, caster.global_position, dir, _length(caster), _half_width(caster)):
+			note._send(caster, enemy, control * NoteStatus.potency(caster))
 
 
 ## The direction, toward some enemy, whose wave catches the most enemies.
@@ -79,18 +75,23 @@ func _half_width(caster: BattleUnit) -> float:
 	return width_cells * caster.grid.cell_spacing() * 0.5
 
 
-## A soft rectangle along the wave that fades out.
+## A see-through rectangle that quickly sweeps forward to the area's full length, then fades.
 func _play_wave(caster: BattleUnit, dir: Vector2) -> void:
+	if not KeepsakeVfx.enabled():
+		return
 	var length := _length(caster)
 	var half := _half_width(caster)
 	var rect := Polygon2D.new()
-	rect.polygon = PackedVector2Array([Vector2(0, -half), Vector2(length, -half),
-			Vector2(length, half), Vector2(0, half)])
-	rect.color = Color(WAVE_COLOR, 0.45)
+	rect.color = Color(WAVE_COLOR, 0.3)
 	rect.rotation = dir.angle()
 	rect.z_index = 10
 	caster.get_tree().current_scene.add_child(rect)
 	rect.global_position = caster.global_position
+	var grow := func(k: float):
+		if is_instance_valid(rect):
+			rect.polygon = PackedVector2Array([Vector2(0, -half), Vector2(length * k, -half),
+					Vector2(length * k, half), Vector2(0, half)])
 	var tween := rect.create_tween()
-	tween.tween_property(rect, "modulate:a", 0.0, 0.5)
+	tween.tween_method(grow, 0.05, 1.0, 0.2)
+	tween.tween_property(rect, "modulate:a", 0.0, 0.35)
 	tween.tween_callback(rect.queue_free)

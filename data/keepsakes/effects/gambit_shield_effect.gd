@@ -18,4 +18,4 @@ class Watcher extends Status:
 		effect = p_effect
 
 	func on_gambit(unit: BattleUnit) -> void:
-		unit.add_shield(unit.max_charge * effect.charge_multiplier, effect.duration, unit.get_instance_id())
+		unit.add_shield(unit.max_charge * effect.charge_multiplier, effect.duration, unit.get_instance_id(), false, false, self)

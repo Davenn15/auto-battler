@@ -42,6 +42,6 @@ func _fire_tick(unit: BattleUnit, enemy: BattleUnit, share: float) -> void:
 	var base := Stats.attack_damage(unit.get_stat(Stats.Stat.MIGHT)) * damage_multiplier(unit, enemy)
 	var hit := base * share * chips.passive.chip_share * chips.chips
 	var dealt := enemy.take_damage(hit, 0, unit.get_attack_damage_type(), unit.ignores_wards(), unit, false)
-	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 	_dealt += dealt
 	enemy.add_running_damage("beam_%d" % unit.get_instance_id(), dealt, Stats.damage_color(unit.get_attack_damage_type()))   # one number with her beam

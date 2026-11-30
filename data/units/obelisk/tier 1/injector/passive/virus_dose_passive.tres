@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="VirusDosePassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 1/injector/passive/virus_dose_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Dosage"
+description = "Its Gambit damage gives {stacks_per_hit} stack of Mono-Virus."

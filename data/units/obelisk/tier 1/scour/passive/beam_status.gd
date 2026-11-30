@@ -139,7 +139,7 @@ func _fire_tick(unit: BattleUnit, enemy: BattleUnit, share: float) -> void:
 	base *= damage_multiplier(unit, enemy)
 	var hit := base * share * Stats.wrack_multiplier(wrack_level, unit.get_wrack_damage_against(enemy))
 	var dealt := enemy.take_damage(hit, wrack_level, unit.get_attack_damage_type(), unit.ignores_wards(), unit, false)
-	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self if source_name != "" else unit.attack_source())
 	enemy.add_running_damage("beam_%d" % unit.get_instance_id(), dealt, Stats.damage_color(unit.get_attack_damage_type(), wrack_level), wrack_level)
 	if from_gambit:   # a Gambit's beam (Focus Beam): Gambit damage
 		BattleUnit.gambit_damage_dealt(unit, enemy, dealt)

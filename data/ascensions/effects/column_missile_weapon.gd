@@ -116,7 +116,7 @@ class Swarm extends Node2D:
 	func _hit(target: BattleUnit) -> void:
 		var source := instance_from_id(source_id) as BattleUnit if is_instance_id_valid(source_id) else null
 		var dealt := target.take_damage(BattleUnit.damage_bonus(credit_id, target, hit), 0, damage_type, false, source)
-		get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 
 	func _process(_delta: float) -> void:
 		queue_redraw()

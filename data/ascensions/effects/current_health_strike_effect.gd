@@ -28,7 +28,7 @@ class CrushStatus extends Status:
 			return
 		var bonus := BattleUnit.damage_bonus(unit.get_credit_id(), target, target.health * effect.gambit_share)
 		var dealt := target.take_damage(bonus, 0, unit.get_attack_damage_type())
-		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 
 
 ## The attack's bonus: a share of the target's health when the attack lands.
@@ -47,4 +47,4 @@ class CrushHit extends HitEffect:
 			return
 		var amount := BattleUnit.damage_bonus(credit_id, target, target.health * share)
 		var dealt := target.take_damage(amount, wrack_level, damage_type)
-		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

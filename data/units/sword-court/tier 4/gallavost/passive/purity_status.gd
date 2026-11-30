@@ -16,5 +16,5 @@ func on_direct_damage_dealt(unit: BattleUnit, target: BattleUnit, amount: float)
 		return
 	_adding = true
 	var dealt := target.take_damage(amount * pure_bonus, 0, Stats.DamageType.PURE)
-	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 	_adding = false

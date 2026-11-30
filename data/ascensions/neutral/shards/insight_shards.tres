@@ -11,7 +11,9 @@ insight = 10.0
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Each Insight Shard your units hold, alone or as part of a Keepsake, also gives {insight} Insight. You get an Insight Shard."
+description = "Your Insight Shards grant {insight} additional Insight.
+
+Gain 1 Insight Shard."
 tier = 1
 granted_shards = 1
 shard_kind = 4
@@ -19,7 +21,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Each Insight Shard your units hold, alone or as part of a Keepsake, also gives {insight} Insight. You get two Insight Shards."
+description = "Your Insight Shards grant {insight} additional Insight.
+
+Gain 2 Insight Shards."
 tier = 2
 granted_shards = 2
 shard_kind = 4
@@ -27,7 +31,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Each Insight Shard your units hold, alone or as part of a Keepsake, also gives {insight} Insight. You get three Insight Shards."
+description = "Your Insight Shards grant {insight} additional Insight.
+
+Gain 3 Insight Shards."
 tier = 3
 granted_shards = 3
 shard_kind = 4
@@ -35,7 +41,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Each Insight Shard your units hold, alone or as part of a Keepsake, also gives {insight} Insight. You get four Insight Shards."
+description = "Your Insight Shards grant {insight} additional Insight.
+
+Gain 4 Insight Shards."
 tier = 4
 granted_shards = 4
 shard_kind = 4

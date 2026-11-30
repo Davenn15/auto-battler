@@ -100,7 +100,7 @@ func _shield(ally: BattleUnit, caster_id: int, team: int, damage: float) -> void
 			held.pop_damage = maxf(held.pop_damage, damage)
 		held.time_left = maxf(held.time_left, duration)
 		held.pop_stun = maxf(held.pop_stun, pop_stun)
-		ally.get_tree().call_group("damage_tracker", "record_shielding", caster_id, amount)
+		ally.get_tree().call_group("damage_tracker", "record_shielding", caster_id, amount, self)
 		return
 	var bubble := BubbleShieldStatus.new(amount, duration)
 	bubble.caster_id = caster_id
@@ -110,4 +110,4 @@ func _shield(ally: BattleUnit, caster_id: int, team: int, damage: float) -> void
 	bubble.pop_stun = pop_stun
 	bubble.damage_type = damage_type
 	ally.add_status(bubble)
-	ally.get_tree().call_group("damage_tracker", "record_shielding", caster_id, amount)
+	ally.get_tree().call_group("damage_tracker", "record_shielding", caster_id, amount, self)

@@ -11,7 +11,9 @@ immovability = 5.0
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Each Health Shard your units hold, alone or as part of a Keepsake, also gives {immovability} Immovability. You get a Health Shard."
+description = "Your Health Shards grant {immovability} additional Immovability.
+
+Gain 1 Health Shard."
 tier = 1
 granted_shards = 1
 shard_kind = 6
@@ -19,7 +21,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Each Health Shard your units hold, alone or as part of a Keepsake, also gives {immovability} Immovability. You get two Health Shards."
+description = "Your Health Shards grant {immovability} additional Immovability.
+
+Gain 2 Health Shards."
 tier = 2
 granted_shards = 2
 shard_kind = 6
@@ -27,7 +31,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Each Health Shard your units hold, alone or as part of a Keepsake, also gives {immovability} Immovability. You get three Health Shards."
+description = "Your Health Shards grant {immovability} additional Immovability.
+
+Gain 3 Health Shards."
 tier = 3
 granted_shards = 3
 shard_kind = 6
@@ -35,7 +41,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Each Health Shard your units hold, alone or as part of a Keepsake, also gives {immovability} Immovability. You get four Health Shards."
+description = "Your Health Shards grant {immovability} additional Immovability.
+
+Gain 4 Health Shards."
 tier = 4
 granted_shards = 4
 shard_kind = 6

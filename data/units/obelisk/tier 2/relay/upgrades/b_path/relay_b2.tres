@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = "Loopback"
+description = "Every {double_every}rd Gambit it casts plays twice."
+gambit_overrides = Dictionary[String, float]({
+"double_every": 3.0
+})

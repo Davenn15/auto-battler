@@ -13,7 +13,9 @@ celerity = 5.0
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Each Wrack Shard your units hold, alone or as part of a Keepsake, also gives {might} Might, Insight and Celerity. You get a Wrack Shard."
+description = "Your Wrack Shards grant {might} additional Might, Insight and Celerity.
+
+Gain 1 Wrack Shard."
 tier = 1
 granted_shards = 1
 shard_kind = 7
@@ -21,7 +23,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Each Wrack Shard your units hold, alone or as part of a Keepsake, also gives {might} Might, Insight and Celerity. You get two Wrack Shards."
+description = "Your Wrack Shards grant {might} additional Might, Insight and Celerity.
+
+Gain 2 Wrack Shards."
 tier = 2
 granted_shards = 2
 shard_kind = 7
@@ -29,7 +33,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Each Wrack Shard your units hold, alone or as part of a Keepsake, also gives {might} Might, Insight and Celerity. You get three Wrack Shards."
+description = "Your Wrack Shards grant {might} additional Might, Insight and Celerity.
+
+Gain 3 Wrack Shards."
 tier = 3
 granted_shards = 3
 shard_kind = 7
@@ -37,7 +43,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Each Wrack Shard your units hold, alone or as part of a Keepsake, also gives {might} Might, Insight and Celerity. You get four Wrack Shards."
+description = "Your Wrack Shards grant {might} additional Might, Insight and Celerity.
+
+Gain 4 Wrack Shards."
 tier = 4
 granted_shards = 4
 shard_kind = 7

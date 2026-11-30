@@ -34,7 +34,7 @@ class VolatileStatus extends Status:
 					or unit.grid.get_distance(unit.cell, enemy.cell) > effect.radius_cells:
 				continue
 			var dealt := enemy.take_damage(BattleUnit.damage_bonus(unit, enemy, damage), 0, Stats.DamageType.INSIGHT)
-			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 			if enemy.alive:
 				enemy.stun(effect.stun, unit)
 		KeepsakeVfx.missile_blast(unit.get_parent(), unit.global_position, 30.0 + 40.0 * effect.radius_cells, VolatileShellsEffect.COLOR)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = "Wide Area Network"
+description = "Firewall zones reach {radius_cells} cell around their space, and it gains {shield_share%} of in-zone enemy damage as Shield."
+gambit_bonuses = Dictionary[String, float]({
+"radius_cells": 1.0,
+"shield_share": 0.15
+})

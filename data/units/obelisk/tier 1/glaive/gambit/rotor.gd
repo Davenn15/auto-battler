@@ -1,20 +1,15 @@
 class_name GlaiveRotor
 extends Node2D
-## One of Glaive's energy rotors: a blade circling him for its duration, damaging each enemy
-## it sweeps through (each enemy at most once per lap). It follows Glaive around and
-## vanishes if he dies.
-##
-## While any rotor is out Glaive can't gain Charge, unless the rotor is "cycling" (his A
-## upgrade), which also lets him have several out at once (see RotorStatus).
+## One of Glaive's energy rotors: a blade circling him for the rest of combat, damaging each
+## enemy it sweeps through (each enemy at most once per lap). It follows Glaive around and
+## vanishes if he dies. Its speed comes from his RotorStatus (faster during a speed-up, when
+## its trail also grows longer and brighter); its damage and A1's Shield from the Gambit.
 
 var caster: BattleUnit
-var time_left: float
+var status: RotorStatus
+var gambit: RotorGambit
 var radius: float            # pixels from his centre to the blade's middle
 var blade_half: float        # half the blade's length, in pixels
-var laps_per_second: float
-var damage: float
-var damage_type: int
-var ward_pierce: float       # A2: wards ignored by its hits
 var angle := 0.0
 var _last_hit := {}          # enemy instance id -> time (seconds) of its last hit
 var _time := 0.0
@@ -25,14 +20,11 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(caster) or not caster.alive or not caster.is_inside_tree():
 		queue_free()
 		return
-	time_left -= delta
-	if time_left <= 0.0:
-		queue_free()
-		return
 	_time += delta
-	angle = wrapf(angle + TAU * laps_per_second * delta, 0.0, TAU)
+	var laps := gambit.laps_per_second * (status.speed() if status != null else 1.0)
+	angle = wrapf(angle + TAU * laps * delta, 0.0, TAU)
 	global_position = caster.global_position
-	var lap := 1.0 / laps_per_second
+	var lap := 1.0 / laps
 	var blade := Vector2.from_angle(angle)
 	for node in get_tree().get_nodes_in_group("units"):
 		var enemy := node as BattleUnit
@@ -50,29 +42,30 @@ func _physics_process(delta: float) -> void:
 
 
 func _hit(enemy: BattleUnit) -> void:
-	var amount := damage
-	var ignore := false
-	if ward_pierce > 0.0:
-		var ward := enemy.get_stat(Stats.ward_stat_for(damage_type))
-		amount *= Stats.ward_multiplier(maxf(ward - ward_pierce, 0.0))
-		ignore = true   # the wards were already counted, less the pierce
 	var credit := caster.get_credit_id()   # before the hit, in case it changes anything
-	var dealt := enemy.take_damage(amount, 0, damage_type, ignore, caster)
+	var dealt := enemy.take_damage(gambit.hit_damage(caster), 0, gambit.damage_type, false, caster)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-	get_tree().call_group("damage_tracker", "record_damage", credit, dealt)
+	get_tree().call_group("damage_tracker", "record_damage", credit, dealt, true, self)
+	var shield := gambit.hit_shield(caster)   # A1
+	if dealt > 0.0 and shield > 0.0 and caster.alive:
+		caster.add_shield(shield, gambit.shield_duration, caster.get_instance_id(), false, true, self)
 
 
 func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## A glowing blade at the end of a faint arm, with a short fading trail behind it.
+## A glowing blade at the end of a faint arm, with a short fading trail behind it (longer
+## and brighter while sped up).
 func _draw() -> void:
-	var fade := clampf(time_left / 0.3, 0.0, 1.0)
-	for i in 6:
+	var fade := 1.0
+	var boosted := status != null and status.boosted()
+	var steps := 12 if boosted else 6
+	var brightness := 0.6 if boosted else 0.35
+	for i in steps:
 		var a := angle - i * 0.12
 		var trail := Vector2.from_angle(a)
-		var alpha := (1.0 - i / 6.0) * 0.35 * fade
+		var alpha := (1.0 - float(i) / steps) * brightness * fade
 		draw_line(trail * (radius - blade_half), trail * (radius + blade_half), Color(ROTOR_COLOR, alpha), 6.0, true)
 	var dir := Vector2.from_angle(angle)
 	draw_line(Vector2.ZERO, dir * (radius - blade_half), Color(ROTOR_COLOR, 0.15 * fade), 1.5, true)

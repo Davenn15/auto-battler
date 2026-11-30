@@ -323,7 +323,7 @@ func _on_unit_died(unit: BattleUnit) -> void:
 
 # ---------- What the units report (same calls the DamageTracker receives) ----------
 
-func record_damage(unit_id: int, amount: float, _lifesteal: bool = true) -> void:
+func record_damage(unit_id: int, amount: float, _lifesteal: bool = true, _source = null) -> void:
 	# Units report damage before their statuses (including --damage-scale) change it, so
 	# scale the report to match. Close, not exact: a killing blow's overkill is scaled too.
 	amount *= damage_scale
@@ -383,11 +383,11 @@ func _count_faced() -> void:
 				_faced[key] = _faced.get(key, 0) + 1
 
 
-func record_healing(unit_id: int, amount: float) -> void:
+func record_healing(unit_id: int, amount: float, _source = null) -> void:
 	_add(unit_id, "healing", amount)
 
 
-func record_shielding(unit_id: int, amount: float) -> void:
+func record_shielding(unit_id: int, amount: float, _source = null) -> void:
 	_add(unit_id, "shielding", amount)
 
 

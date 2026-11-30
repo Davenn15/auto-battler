@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
-[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/a_path/charge_feed.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/a_path/execute.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-upgrade_name = "Data Feed"
-description = "Your team gains {charge_per_stack} Charge per second for each Mono-Virus stack on enemies."
+upgrade_name = "Garbage Collection"
+description = "Her Gambit damage executes enemies it leaves at {health_threshold%} health or less."
 passives = Array[ExtResource("2")]([ExtResource("3")])

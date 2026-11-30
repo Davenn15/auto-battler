@@ -11,7 +11,9 @@ dodge_chance = 0.03
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Each Insight Ward Shard your units hold, alone or as part of a Keepsake, also gives {dodge_chance%} dodge chance. You get an Insight Ward Shard."
+description = "Your Insight Ward Shards grant {dodge_chance%} additional dodge chance.
+
+Gain 1 Insight Ward Shard."
 tier = 1
 granted_shards = 1
 shard_kind = 5
@@ -19,7 +21,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Each Insight Ward Shard your units hold, alone or as part of a Keepsake, also gives {dodge_chance%} dodge chance. You get two Insight Ward Shards."
+description = "Your Insight Ward Shards grant {dodge_chance%} additional dodge chance.
+
+Gain 2 Insight Ward Shards."
 tier = 2
 granted_shards = 2
 shard_kind = 5
@@ -27,7 +31,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Each Insight Ward Shard your units hold, alone or as part of a Keepsake, also gives {dodge_chance%} dodge chance. You get three Insight Ward Shards."
+description = "Your Insight Ward Shards grant {dodge_chance%} additional dodge chance.
+
+Gain 3 Insight Ward Shards."
 tier = 3
 granted_shards = 3
 shard_kind = 5
@@ -35,7 +41,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Each Insight Ward Shard your units hold, alone or as part of a Keepsake, also gives {dodge_chance%} dodge chance. You get four Insight Ward Shards."
+description = "Your Insight Ward Shards grant {dodge_chance%} additional dodge chance.
+
+Gain 4 Insight Ward Shards."
 tier = 4
 granted_shards = 4
 shard_kind = 5

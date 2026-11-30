@@ -20,6 +20,9 @@ const OLD_MAX_AURA_RECEIVED := 48
 const NEW_AURA_INCOME: Array[int] = [4, 6, 8, 9, 11, 12, 14, 16]
 ## Loss damage from survivors is their Aura divided by this, rounded down.
 const NEW_SURVIVOR_DIVISOR := 5.0
+## Win streaks: flat damage added to the round part of a loss, by the winner's wins in a
+## row before this one (1 = their 2nd win in a row). Past the end, the last entry holds.
+const WIN_STREAK_DAMAGE: Array[int] = [0, 2, 4, 7]
 const OLD_SURVIVOR_DIVISOR := 3.0
 
 
@@ -29,6 +32,46 @@ static func start_aura() -> int:
 
 static func max_aura_received() -> int:
 	return NEW_MAX_AURA_RECEIVED if Economy.tier_rework else OLD_MAX_AURA_RECEIVED
+
+
+# ---------- The Aura sink ----------
+
+## Each Aura sunk raises every unit's attributes and max health by this much (0.02 = 2%).
+const AURA_SINK_SHARE := 0.02
+
+
+## True once all Aura has been granted: leftover Aura can then go into the army-wide boost.
+static func aura_sink_open(player: PlayerState) -> bool:
+	return player.aura_received >= max_aura_received()
+
+
+static func can_sink_aura(player: PlayerState) -> bool:
+	return aura_sink_open(player) and player.aura > 0
+
+
+## The army-wide boost `player` has: a share of attributes and max health (0.1 = +10%).
+static func army_boost(player: PlayerState) -> float:
+	return player.sunk_aura * AURA_SINK_SHARE
+
+
+## Sinks all of `player`'s Aura into the army-wide boost (for the rest of the match, on
+## every unit they have or buy later). False if they can't.
+static func sink_aura(player: PlayerState) -> bool:
+	if not can_sink_aura(player):
+		return false
+	var amount := player.aura
+	player.sunk_aura += amount
+	player.aura = 0
+	sync_army_boost(player)
+	player.spent(amount, 0)
+	return true
+
+
+## Copies `player`'s boost onto each of their units, so it goes wherever the army goes.
+static func sync_army_boost(player: PlayerState) -> void:
+	var boost := army_boost(player)
+	for unit in player.units:
+		unit.army_boost = boost
 
 const UNIT_OFFERS := 3
 const SHARD_OFFERS := 3
@@ -168,8 +211,9 @@ static func pay_income(player: PlayerState, round_number: int) -> Dictionary:
 ## Damage to the loser of a player combat in round `round_number`, when the winner has
 ## `surviving_aura` Aura of units left (upgrades count; summons and keepsakes don't):
 ## the round part plus the survivor part.
-static func loss_damage(round_number: int, surviving_aura: int) -> int:
-	return round_damage(round_number) + survivor_damage(surviving_aura)
+## `win_streak`: the winner's wins in a row before this one (see round_damage).
+static func loss_damage(round_number: int, surviving_aura: int, win_streak := 0) -> int:
+	return round_damage(round_number, win_streak) + survivor_damage(surviving_aura)
 
 
 ## The part of a loss that comes from the winner's surviving units: their Aura divided by
@@ -180,8 +224,21 @@ static func survivor_damage(surviving_aura: int) -> int:
 
 ## The part of a loss that comes from the round: starts higher and grows half as fast
 ## as the paced round (4 for the first combat, 5 for the second, 6 for the third, ...).
-static func round_damage(round_number: int) -> int:
-	return ROUND_DAMAGE_BASE + floori(paced_round(round_number) / 2.0)
+## A winner on a streak (`win_streak` wins in a row before this one) adds streak_bonus.
+static func round_damage(round_number: int, win_streak := 0) -> int:
+	return ROUND_DAMAGE_BASE + floori(paced_round(round_number) / 2.0) + streak_bonus(win_streak)
+
+
+## Extra loss damage for a winner with `win_streak` wins in a row before this one:
+## +2 on a 2nd win in a row, +4 on a 3rd, +7 on a 4th and every one after.
+static func streak_bonus(win_streak: int) -> int:
+	return WIN_STREAK_DAMAGE[clampi(win_streak, 0, WIN_STREAK_DAMAGE.size() - 1)]
+
+
+## After a decided combat: the winner's streak grows, the loser's ends.
+static func record_win(winner: PlayerState, loser: PlayerState) -> void:
+	winner.win_streak += 1
+	loser.win_streak = 0
 
 
 ## Draws: each player takes half of what they'd take for losing, rounded down.
@@ -276,6 +333,7 @@ static func buy_unit_offer(player: PlayerState, slot: int, _choice: int = -1) ->
 	match info["kind"]:
 		"buy":
 			player.units.append(ArmyUnit.new(data))
+			player.units[-1].army_boost = army_boost(player)
 		"buff":
 			player.find_unit(data).buffs += 1
 	player.aura -= info["aura"]
@@ -420,13 +478,14 @@ static func _weighted_pick(weights: Array) -> int:
 
 
 ## Every Ascension the Encounter of `round_number` could offer `player`: its tier, none
-## they own a version of, none they can't benefit from or pick a unit for.
+## they own a version of, none they can't benefit from or pick a unit for, and no Hero
+## Ascension for a unit they already have one for (see Ascension.shares_hero_with).
 static func _offerable(player: PlayerState, round_number: int) -> Array[Ascension]:
 	var number := encounter_number(round_number)
 	var kind := encounter_kind(number)
 	var tier := encounter_tier(number)
 	var pool := ascension_pool(player.faction if kind == EncounterKind.FACTION else "")
-	pool = pool.filter(func(a): return a.offered_at(tier) and not player.ascensions.any(func(owned): return a.same_family(owned)) \
+	pool = pool.filter(func(a): return a.offered_at(tier) and not player.ascensions.any(func(owned): return a.same_family(owned) or a.shares_hero_with(owned)) \
 			and (not a.is_chosen() or player.units.any(func(u): return a.can_pick(u))))
 	pool = pool.filter(func(a): return ascension_weight(player, a) > 0.0)   # never one they can't use
 	var result: Array[Ascension] = []
@@ -462,12 +521,20 @@ static func reroll_ascension(player: PlayerState, round_number: int, slot: int) 
 ## they'd have to buy one they can still afford, 0 if neither. A pair (needs all): 3x
 ## with both owned, 1x with one, 1/3x with none, 0 if the missing ones can't be afforded.
 ## Shard Ascensions: SHARD_ASCENSION_REPEAT_WEIGHT as likely for each one already owned.
+## Hero Ascensions: HERO_ASCENSION_REPEAT_WEIGHT as likely for each Hero one already owned.
 static func ascension_weight(player: PlayerState, ascension: Ascension) -> float:
 	var weight := _unit_weight(player, ascension)
 	if ascension.granted_shards > 0:
 		var owned := player.ascensions.filter(func(a): return a.granted_shards > 0).size()
 		weight *= pow(SHARD_ASCENSION_REPEAT_WEIGHT, owned)
+	if ascension.is_hero():
+		var heroes := player.ascensions.filter(func(a): return a.is_hero()).size()
+		weight *= pow(HERO_ASCENSION_REPEAT_WEIGHT, heroes)
 	return weight
+
+
+## Each Hero Ascension a player owns makes every other Hero Ascension this much as likely.
+const HERO_ASCENSION_REPEAT_WEIGHT := 0.75
 
 
 ## Each Shard Ascension a player owns makes every other one this much as likely (1/3 each).

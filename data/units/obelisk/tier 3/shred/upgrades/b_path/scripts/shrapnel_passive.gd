@@ -54,4 +54,4 @@ class ShrapnelHit extends HitEffect:
 		var victim: BattleUnit = CombatRng.pick(options)
 		ShredFx.shrapnel(target.global_position, victim)
 		var dealt := victim.take_damage(BattleUnit.damage_bonus(credit_id, victim, amount), 0, Stats.DamageType.MIGHT)
-		victim.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		victim.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

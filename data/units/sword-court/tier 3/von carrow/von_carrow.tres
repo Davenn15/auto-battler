@@ -11,6 +11,7 @@
 
 [resource]
 script = ExtResource("2_snjjq")
+insight_ward = 25.0
 display_name = "von carrow"
 tier = 3
 upgrades = Array[ExtResource("3_xlp4v")]([ExtResource("7_0x5b2"), ExtResource("8_p10ub")])
@@ -24,6 +25,6 @@ sprite = ExtResource("5_0x5b2")
 might = 115.0
 insight = 80.0
 celerity = 105.0
-might_ward = 30.0
-celerity_ward = 40.0
+might_ward = 35.0
+celerity_ward = 30.0
 metadata/_custom_type_script = "uid://cj6m3iw6d33sq"

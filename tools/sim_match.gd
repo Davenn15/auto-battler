@@ -82,8 +82,12 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 		players[1].reserve += ArmySpawner.reserve_from(r["gains"], 2)
 		var damage := [0, 0]
 		match r["winner"]:
-			1: damage[1] = MatchRules.loss_damage(round_number, r["bottom_aura"])
-			2: damage[0] = MatchRules.loss_damage(round_number, r["top_aura"])
+			1:
+				damage[1] = MatchRules.loss_damage(round_number, r["bottom_aura"], players[0].win_streak)
+				MatchRules.record_win(players[0], players[1])
+			2:
+				damage[0] = MatchRules.loss_damage(round_number, r["top_aura"], players[1].win_streak)
+				MatchRules.record_win(players[1], players[0])
 			_:
 				damage[0] = MatchRules.draw_damage(round_number, r["top_aura"])
 				damage[1] = MatchRules.draw_damage(round_number, r["bottom_aura"])

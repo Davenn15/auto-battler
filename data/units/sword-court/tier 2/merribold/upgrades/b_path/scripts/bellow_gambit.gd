@@ -42,7 +42,7 @@ func execute(caster: BattleUnit) -> void:
 		else:
 			var dealt := unit.take_damage(BattleUnit.damage_bonus(caster, unit, hit_damage), wrack, damage_type)
 			BattleUnit.gambit_damage_dealt(caster, unit, dealt)   # Gambit damage (see BattleUnit)
-			caster.get_tree().call_group("damage_tracker", "record_damage", id, dealt)
+			caster.get_tree().call_group("damage_tracker", "record_damage", id, dealt, true, self)
 			if unit.alive:   # the hit may have killed it
 				_apply(unit, BellowedStatus.new(id, -might_cut, 0.0, duration))
 

@@ -6,11 +6,12 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 1/codger/passive/codger_passive.tres" id="4"]
 [ext_resource type="Resource" uid="uid://dapdd07s3itku" path="res://data/units/sword-court/tier 1/codger/gambit/codger_gambit.tres" id="5"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 1/codger/upgrades/a_path/codger_a.tres" id="6"]
-[ext_resource type="Resource" uid="uid://cmdc5d0co88d7" path="res://data/units/sword-court/tier 1/codger/upgrades/b_path/codger_b.tres" id="7"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/codger/upgrades/b_path/codger_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://c2700smwj27iy" path="res://assets/codger.png" id="8"]
 
 [resource]
 script = ExtResource("1")
+might = 90.0
 display_name = "codger"
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])
 max_health = 950.0
@@ -18,7 +19,7 @@ attack_range_cells = 2
 placement = 1
 passives = Array[ExtResource("2")]([ExtResource("4")])
 gambit = ExtResource("5")
-max_charge = 75.0
+max_charge = 80.0
 starting_charge = 20.0
 sprite = ExtResource("8")
 insight = 90.0

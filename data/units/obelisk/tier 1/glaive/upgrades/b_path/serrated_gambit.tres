@@ -5,7 +5,10 @@
 [resource]
 script = ExtResource("1")
 duration = 3.5
-celerity_scaling = 0.1
+tick_time = 0.25
+damage = 15.0
+might_scaling = 0.15
+damage_type = 2
 gambit_name = "Serrated"
 cast_time = 0.6
-description = "Spins like a sawblade for {duration} seconds, dealing {damage+celerity_scaling} damage to every enemy next to him every {tick_time} seconds. He can't attack or gain Charge while spinning, but can still move."
+description = "Spins like a sawblade for {duration} seconds, dealing {damage+might_scaling} damage to every enemy next to him every {tick_time} seconds. He can't attack or gain Charge while spinning, but can still move."

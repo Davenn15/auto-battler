@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="InjectorDartGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 1/injector/gambit/injector_dart_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "Injector Dart"
+cast_time = 0.3
+description = "Conjures an injector dart that seeks out and injects its target, dealing {damage+insight_scaling} Might damage."

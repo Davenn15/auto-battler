@@ -42,4 +42,4 @@ class BiggestHit extends HitEffect:
 		var by: BattleUnit = attacker if is_instance_valid(attacker) else null
 		var amount := target.max_health * share
 		var hit := target.take_damage(amount, wrack_level, Stats.DamageType.MIGHT, false, by)
-		target.get_tree().call_group("damage_tracker", "record_damage", attacker_id, hit)
+		target.get_tree().call_group("damage_tracker", "record_damage", attacker_id, hit, true, self)

@@ -97,7 +97,7 @@ class GhostBolt extends Node2D:
 		var step := SPEED * delta
 		if SpriteEdge.homing_hit(target, global_position, step) != null:   # stops at the sprite's edge
 			var dealt: float = target.take_damage(BattleUnit.damage_bonus(credit_id, target, damage), 0, Stats.DamageType.INSIGHT)
-			target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+			target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 			queue_free()
 			return
 		_trail.push_front(global_position)

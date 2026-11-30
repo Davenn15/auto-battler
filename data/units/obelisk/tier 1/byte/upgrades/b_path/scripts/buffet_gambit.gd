@@ -58,7 +58,7 @@ func execute(caster: BattleUnit) -> void:
 		hit *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, hit), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 		if not enemy.alive:
 			continue
 		MightCut.apply(enemy, might_cut, might_cut_duration)
@@ -149,7 +149,7 @@ func _splash(caster: BattleUnit) -> void:
 	if best == null:
 		return
 	ByteFx.splash(caster.global_position, best)
-	best.heal(Stats.scaled(splash_heal, splash_insight_scaling, caster.get_stat(Stats.Stat.INSIGHT)), caster.get_credit_id(), true, true)
+	best.heal(Stats.scaled(splash_heal, splash_insight_scaling, caster.get_stat(Stats.Stat.INSIGHT)), caster.get_credit_id(), true, true, self)
 	BattleUnit.gambit_affected(caster, best)
 
 

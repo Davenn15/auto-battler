@@ -36,7 +36,7 @@ func can_use(caster: BattleUnit) -> bool:
 func execute(caster: BattleUnit) -> void:
 	if not _alive(caster):
 		return
-	caster.add_shield(caster.max_health * shield_share, max_windup + 1.0, caster.get_instance_id(), true, true)
+	caster.add_shield(caster.max_health * shield_share, max_windup + 1.0, caster.get_instance_id(), true, true, self)
 	var shield: ShieldStatus = null
 	if not caster.statuses.is_empty() and caster.statuses.back() is ShieldStatus:
 		shield = caster.statuses.back()

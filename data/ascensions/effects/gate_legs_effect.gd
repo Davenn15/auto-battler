@@ -74,7 +74,7 @@ class DropHit extends HitEffect:
 			return
 		var amount := BattleUnit.damage_bonus(credit_id, target, target.max_health * share)
 		var dealt := target.take_damage(amount, wrack_level, damage_type)
-		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 		if target.alive:
 			var source := instance_from_id(source_id) as BattleUnit if is_instance_id_valid(source_id) else null
 			target.stun(stun, source)

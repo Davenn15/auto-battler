@@ -49,7 +49,7 @@ func strike(target: BattleUnit, wrack_level: int) -> void:
 		return
 	var amount := damage * pow(wrack_multiplier, wrack_level)
 	var dealt := target.take_damage(BattleUnit.damage_bonus(silt_id, target, amount), wrack_level, damage_type)
-	target.get_tree().call_group("damage_tracker", "record_damage", silt_id, dealt)
+	target.get_tree().call_group("damage_tracker", "record_damage", silt_id, dealt, true, self)
 
 
 ## The thrown knife: flies straight at the target (following it if it moves), spinning

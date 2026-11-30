@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="VolatilePassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 3/batr_ee/upgrades/b_path/scripts/volatile_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+shield = 5.0
+shield_insight_scaling = 0.05
+shield_duration = 4.0
+passive_name = "Volatile Core"
+description = "Whenever Battery expends Voltage, it gains a Shield of {shield+shield_insight_scaling} per Voltage expended for {shield_duration|shieldtime} seconds."

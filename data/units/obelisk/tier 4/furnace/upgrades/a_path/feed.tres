@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FurnaceFeedPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 4/furnace/upgrades/a_path/scripts/furnace_feed_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Scrap Feed"
+description = "Whenever a unit dies within {range_cells} cells of Furnace, it heals for {heal_share%} of that unit's max health, or {wrapped_share%} if it was wrapped."

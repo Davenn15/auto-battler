@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="NodeSummonGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 2/relay/gambit/node_summon_gambit.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/relay/node/node.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+node_profile = ExtResource("2")
+gambit_name = "Deploy Node"
+cast_time = 0.4
+description = "Summons a Node: a Construct with range 2 that attacks with Might, whose Gambit deals {node_profile.gambit.damage} + {node_profile.gambit.insight_scaling%} of its Insight as Insight damage in a line through its target. With {max_nodes} Nodes out, gives all of them max Charge instead."

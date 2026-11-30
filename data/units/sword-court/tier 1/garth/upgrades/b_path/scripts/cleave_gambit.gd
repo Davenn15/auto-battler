@@ -39,12 +39,12 @@ func execute(caster: BattleUnit) -> void:
 	for enemy in enemies:
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, hit_damage), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
 		if dealt <= 0.0:
 			continue   # dodged: no shield, no stun
 		hits += 1
 		enemy.stun(stun_duration, caster)
-	caster.add_shield(shield_per_enemy * hits, shield_duration, caster.get_instance_id(), true, true)
+	caster.add_shield(shield_per_enemy * hits, shield_duration, caster.get_instance_id(), true, true, self)
 
 
 func _enemies_in_range(caster: BattleUnit) -> Array[BattleUnit]:

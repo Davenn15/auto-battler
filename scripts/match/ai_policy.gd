@@ -264,6 +264,9 @@ func make_plan(p: PlayerState, combat_number: int, variant: int) -> Dictionary:
 	if variant == 0 or randf() < g["layout_rate"]:
 		lay_out(p, g)
 	MatchRules.auto_place_bench(p)
+	# Once all Aura has been granted, whatever it didn't spend goes into the army-wide boost.
+	if MatchRules.can_sink_aura(p):
+		MatchRules.sink_aura(p)
 	return stats
 
 

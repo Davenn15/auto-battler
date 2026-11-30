@@ -46,7 +46,7 @@ class ShielderStatus extends Status:
 	func _on_cast(unit: BattleUnit) -> void:
 		var partner := PartnerSupportEffect.ally_of(unit, effect.partner)
 		if partner != null:
-			partner.add_shield(effect.shield, effect.shield_duration, unit.get_instance_id())
+			partner.add_shield(effect.shield, effect.shield_duration, unit.get_instance_id(), false, false, self)
 
 
 ## On the Partner: each kill gives the Shielder Charge.

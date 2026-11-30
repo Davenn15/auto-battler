@@ -103,7 +103,7 @@ func _landing_cell(caster: BattleUnit, ally: BattleUnit) -> Vector2i:
 ## The Shield and Wards he gives `unit` (himself or the ally).
 func _support(caster: BattleUnit, unit: BattleUnit) -> void:
 	var share := shield_share + shield_per_insight * caster.get_stat(Stats.Stat.INSIGHT)
-	unit.add_shield(unit.max_health * share, support_duration, caster.get_instance_id(), false, true)
+	unit.add_shield(unit.max_health * share, support_duration, caster.get_instance_id(), false, true, self)
 	var wards := Stats.scaled(ward_amount, ward_might_scaling, caster.get_stat(Stats.Stat.MIGHT))
 	for ward in [Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]:
 		unit.add_status(TimedStatStatus.new(ward, wards, support_duration))
@@ -116,6 +116,13 @@ func _slam(caster: BattleUnit) -> void:
 	var enemies := _living_enemies(caster)
 	var aim := _best_aim(caster, origin, enemies)
 	GeomondFx.slam_line(caster, origin, aim["dir"], _length(caster), _half_width(caster))
+	# The slam's area, for effects that leave something there (Magmatic's Magma).
+	var area: Array[Vector2i] = []
+	for cell in caster.grid.all_cells():
+		if in_rectangle(caster.grid.cell_to_world(cell), origin, aim["dir"], _length(caster), _half_width(caster)):
+			area.append(cell)
+	for status in caster.statuses.duplicate():
+		status.on_gambit_area(caster, area)
 	var hit: Array[BattleUnit] = []
 	for enemy in enemies:
 		if enemy.alive and _is_in_slam(caster, origin, enemy, aim["dir"]):
@@ -133,7 +140,7 @@ func _slam(caster: BattleUnit) -> void:
 				* (1.0 + low_health_bonus * missing) * wrack_multiplier
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 		if dealt > 0.0 and enemy.alive and stun_time > 0.0:
 			enemy.stun(stun_time, caster)
 

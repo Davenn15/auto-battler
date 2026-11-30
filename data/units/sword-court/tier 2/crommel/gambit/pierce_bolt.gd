@@ -76,7 +76,7 @@ func _strike(unit: BattleUnit) -> void:
 	var dealt := unit.take_damage(BattleUnit.damage_bonus(shooter_id, unit, amount), wrack_level, damage_type)
 	if not _reflected:
 		BattleUnit.gambit_damage_dealt(shooter_id, unit, dealt)   # Gambit damage (see BattleUnit)
-	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 
 
 ## Sent back by `by`: turns around (or heads straight for `to`, when given: Wesper B1),

@@ -8,6 +8,12 @@ extends Control
 ## Hovering a unit lights a bar in its faction's colour under its portrait; clicking it opens
 ## a details panel on the right (base stats, passive, Gambit and every upgrade), and the
 ## faction lists shrink to make room.
+## A third tab, Ascensions, has a button per pool (Neutral, then each faction) and that
+## pool's Ascensions as cards by tier (a family version in each tier it's offered at), hero
+## Ascensions last with their unit's portrait; clicking one shows it in the details panel.
+## A second tab, Keepsakes, has a row per Shard: the Shard, then the Keepsake it makes with
+## each Shard (icons only, names in tooltips). Clicking one shows its recipe, stats, effect
+## and Empowers in the same details panel.
 
 const SHADE := Color(0, 0, 0, 0.6)
 const WINDOW_COLOR := Color(0.09, 0.09, 0.11, 0.98)
@@ -34,6 +40,30 @@ var _detail: PanelContainer
 var _detail_text: RichTextLabel
 var _detail_picture: TextureRect
 var _selected: UnitData = null
+## The Keepsakes tab: a row per Shard (the Shard, then every Keepsake it makes).
+var _keepsakes_scroll: ScrollContainer
+var _selected_keepsake: Keepsake = null
+## Every Keepsake tile's hover bar, as [keepsake, bar], so a pick lights all its copies
+## (each Keepsake shows in both of its Shards' rows).
+var _keepsake_glows: Array = []
+var _tab_buttons := {}   # "units" / "keepsakes" / "ascensions" -> Button
+## The Ascensions tab: a sub-tab per pool (Neutral and each faction), then that pool's
+## Ascensions as cards, by tier (a family version in each tier it's offered at), hero
+## Ascensions last.
+var _ascensions_panel: HBoxContainer
+var _ascension_cards: VBoxContainer
+var _ascension_pool := ""   # "" = Neutral, else a faction name
+var _tab := "units"
+## The balance editor (developer only, see BalanceStore): the details panel's Balance mode
+## (numbers become links) and the Balance tab.
+var _balance_on := false
+var _balance_links: Array = []
+var _balance_button: Button
+var _balance_save: Button
+var _balance_revert: Button
+var _balance_sheet: BalanceSheet
+var _selected_ascension: Ascension = null
+var _ascension_card_styles: Array = []   # [ascension, StyleBoxFlat], to mark the pick
 
 ## Called when the window closes.
 var on_back: Callable
@@ -84,8 +114,30 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "Glossary"
 	title.add_theme_font_size_override("font_size", 30)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	# The tabs, just right of the title.
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(24, 0)
+	header.add_child(gap)
+	var tab_group := ButtonGroup.new()
+	var tabs := [["units", "Units"], ["keepsakes", "Keepsakes"], ["ascensions", "Ascensions"]]
+	if BalanceStore.enabled():
+		tabs.append(["balance", "Balance"])   # running from the project only, never for players
+	for tab in tabs:
+		var button := Button.new()
+		button.text = tab[1]
+		button.toggle_mode = true
+		button.button_group = tab_group
+		button.custom_minimum_size = Vector2(120, 36)
+		button.add_theme_font_size_override("font_size", 17)
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var key: String = tab[0]
+		button.pressed.connect(func(): _show_tab(key))
+		header.add_child(button)
+		_tab_buttons[key] = button
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(fill)
 	var close := Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(110, 40)
@@ -107,15 +159,53 @@ func _ready() -> void:
 	_factions_box.add_theme_constant_override("separation", 16)
 	_factions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_factions_box)
+	_keepsakes_scroll = ScrollContainer.new()
+	_keepsakes_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_keepsakes_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_keepsakes_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_keepsakes_scroll.visible = false
+	body.add_child(_keepsakes_scroll)
+	_keepsakes_scroll.add_child(_keepsake_panel())
+	# Opens on the tab (and Ascension pool) last open, even from an earlier session.
+	_tab = GameSettings.glossary_tab()
+	if not _tab in ["units", "keepsakes", "ascensions"] and not (_tab == "balance" and BalanceStore.enabled()):
+		_tab = "units"
+	_ascension_pool = GameSettings.glossary_pool()
+	if _ascension_pool != "" and not MatchRules.factions().has(_ascension_pool):
+		_ascension_pool = ""   # a faction that no longer exists
+	_ascensions_panel = _build_ascensions_panel()
+	_ascensions_panel.visible = false
+	body.add_child(_ascensions_panel)
+	if BalanceStore.enabled():
+		_balance_sheet = BalanceSheet.new()
+		_balance_sheet.visible = false
+		_balance_sheet.on_change = func(): _refresh_selection()
+		body.add_child(_balance_sheet)
 	_build_detail(body)
 	_rebuild_factions()
+	_tab_buttons[_tab].set_pressed_no_signal(true)
+	_show_tab(_tab)
+
+
+## Switches between the Units, Keepsakes and Ascensions tabs (closing the details panel).
+func _show_tab(tab: String) -> void:
+	_tab = tab
+	GameSettings.set_glossary_view(_tab, _ascension_pool)
+	_hide_detail()
+	_factions_scroll.visible = tab == "units"
+	_keepsakes_scroll.visible = tab == "keepsakes"
+	_ascensions_panel.visible = tab == "ascensions"
+	if _balance_sheet != null:
+		_balance_sheet.visible = tab == "balance"
+		if tab == "balance":
+			_balance_sheet.refresh()
 
 
 ## (Re)builds the faction panels: full-size tiles, or compact ones while the details panel
 ## is open.
 func _rebuild_factions() -> void:
 	# With the details open, the lists take only the room they need and the panel the rest.
-	_factions_scroll.size_flags_horizontal = Control.SIZE_FILL if _selected != null else Control.SIZE_EXPAND_FILL
+	_factions_scroll.size_flags_horizontal = Control.SIZE_FILL if _detail.visible else Control.SIZE_EXPAND_FILL
 	for child in _factions_box.get_children():
 		_factions_box.remove_child(child)   # now, so the old panels don't count toward the size
 		child.queue_free()
@@ -160,10 +250,10 @@ func _faction_panel(faction: String) -> Control:
 ## "T1" and that tier's units, each as its sprite over its name.
 func _tier_row(tier: int, units: Array) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4 if _selected != null else 6)
+	row.add_theme_constant_override("separation", 4 if _detail.visible else 6)
 	var label := Label.new()
 	label.text = "T%d" % tier
-	label.custom_minimum_size = Vector2(26 if _selected != null else 32, 0)
+	label.custom_minimum_size = Vector2(26 if _detail.visible else 32, 0)
 	label.add_theme_color_override("font_color", TIER_COLOR)
 	label.add_theme_font_size_override("font_size", 16)
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -177,7 +267,7 @@ func _tier_row(tier: int, units: Array) -> Control:
 ## portrait (it stays lit while the unit is shown in the details panel); clicking it shows
 ## the unit's details.
 func _unit_tile(data: UnitData) -> Control:
-	var compact := _selected != null
+	var compact := _detail.visible   # compact tiles while the details panel is open
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(MatchRules.faction_of(data), OTHER_FACTION_COLOR)
 	var tile := VBoxContainer.new()
 	tile.custom_minimum_size = Vector2(COMPACT_TILE_WIDTH if compact else TILE_WIDTH, 0)
@@ -218,6 +308,706 @@ func _unit_tile(data: UnitData) -> Control:
 	return tile
 
 
+# ---------- The Keepsakes tab ----------
+
+const KEEPSAKE_ICON_SIZE := 40
+const SHARD_LABEL_WIDTH := 120
+## The hover bar under a Keepsake's icon (lit while it's shown in the details panel).
+const KEEPSAKE_GLOW := Color(0.85, 0.85, 0.9)
+
+
+## A panel with a row per Shard: the Shard's icon and name, then the Keepsake it makes with
+## each Shard (every Shard in the same order, so the rows line up as columns).
+func _keepsake_panel() -> Control:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_COLOR
+	style.border_color = WINDOW_BORDER
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(14)
+	panel.add_theme_stylebox_override("panel", style)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	panel.add_child(rows)
+	var shard_of := {}
+	for shard in MatchRules.shards():
+		shard_of[(shard as Keepsake).first_shard] = shard
+	var kinds: Array = Shard.Kind.values()
+	for kind in kinds:
+		if not shard_of.has(kind):
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		rows.add_child(row)
+		row.add_child(_keepsake_tile(shard_of[kind]))
+		var name_label := Label.new()
+		name_label.text = Shard.NAMES[kind]
+		name_label.custom_minimum_size = Vector2(SHARD_LABEL_WIDTH, 0)
+		name_label.add_theme_color_override("font_color", Keyphrases.color_of(kind))
+		name_label.add_theme_font_size_override("font_size", 16)
+		name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(name_label)
+		for other in kinds:
+			var made := MatchRules.combine_result(shard_of[kind], shard_of.get(other))
+			if made != null:
+				row.add_child(_keepsake_tile(made))
+	return panel
+
+
+## A Keepsake's (or Shard's) icon. Hovering it lights a bar under it; clicking it shows the
+## Keepsake in the details panel. Its name is in the tooltip.
+func _keepsake_tile(keepsake: Keepsake) -> Control:
+	var tile := VBoxContainer.new()
+	tile.add_theme_constant_override("separation", 3)
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = keepsake.get_display_name()
+	var picture := TextureRect.new()
+	picture.texture = keepsake.get_icon()
+	picture.custom_minimum_size = Vector2(KEEPSAKE_ICON_SIZE, KEEPSAKE_ICON_SIZE)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(picture)
+	var glow := ColorRect.new()
+	glow.color = KEEPSAKE_GLOW
+	glow.custom_minimum_size = Vector2(0, GLOW_HEIGHT)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.modulate.a = 0.0
+	tile.add_child(glow)
+	_keepsake_glows.append([keepsake, glow])
+	tile.mouse_entered.connect(func(): glow.modulate.a = 1.0)
+	tile.mouse_exited.connect(func(): glow.modulate.a = 1.0 if keepsake == _selected_keepsake else 0.0)
+	tile.gui_input.connect(func(event: InputEvent):
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_show_keepsake(keepsake))
+	return tile
+
+
+func _show_keepsake(keepsake: Keepsake) -> void:
+	_selected_keepsake = keepsake
+	_selected_ascension = null   # one pick at a time (the details panel shows the last)
+	_selected = null
+	_detail_picture.visible = true
+	_detail_picture.texture = keepsake.get_icon()
+	_detail_text.text = describe_keepsake(keepsake)
+	Keyphrases.style_label(_detail_text, 14)
+	_detail.visible = true
+	if _factions_scroll.visible:
+		_rebuild_factions()   # compact tiles beside the panel
+	_light_keepsakes()
+	_apply_balance_view()
+
+
+## Lights the bar under every copy of the picked Keepsake, and only those.
+func _light_keepsakes() -> void:
+	for pair in _keepsake_glows:
+		(pair[1] as ColorRect).modulate.a = 1.0 if pair[0] == _selected_keepsake else 0.0
+
+
+## What the details panel shows about a Keepsake or Shard, as BBCode: its name, its recipe
+## (a Keepsake's two Shards), then its stats, effect and each Empower (the same text as
+## the in-match popups).
+static func describe_keepsake(keepsake: Keepsake) -> String:
+	var lines := PackedStringArray()
+	lines.append("[font_size=24]%s[/font_size]" % keepsake.get_display_name())
+	if keepsake.is_shard:
+		lines.append("[color=#%s]Shard[/color]" % LABEL_COLOR)
+	else:
+		lines.append("[color=#%s]Keepsake · %s + %s[/color]" % [LABEL_COLOR, Shard.NAMES[keepsake.first_shard], Shard.NAMES[keepsake.second_shard]])
+	lines.append("")
+	# describe_rich starts with the name, already shown above.
+	var rich := ItemToolbox.describe_rich(keepsake)
+	var cut := rich.find("\n")
+	lines.append(rich.substr(cut + 1) if cut >= 0 else "")
+	return "\n".join(lines)
+
+
+# ---------- The Ascensions tab ----------
+
+const ASCENSION_CARD_WIDTH := 150.0   # the least a card shrinks to (cards share each row's width)
+const ASCENSION_COLUMNS := 4
+const ASCENSION_COLUMNS_BESIDE_DETAIL := 2   # with the details panel open beside them
+
+
+func _ascension_columns() -> int:
+	return ASCENSION_COLUMNS_BESIDE_DETAIL if _detail != null and _detail.visible else ASCENSION_COLUMNS
+const ASCENSION_CARD_COLOR := Color(0.16, 0.16, 0.2)
+const ASCENSION_CARD_BORDER := Color(0.3, 0.3, 0.36)
+const ASCENSION_PICKED := Color(1.0, 0.82, 0.29)   # the picked card's border
+const HERO_PORTRAIT := 28
+const NEUTRAL_COLOR := Color(0.75, 0.75, 0.8)
+
+
+## The tab: a sidebar on the left (each pool, its groups, and a chip per tier to jump to;
+## see _build_ascension_sidebar), then the chosen pool's cards, scrolling.
+func _build_ascensions_panel() -> HBoxContainer:
+	var panel := HBoxContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_theme_constant_override("separation", 12)
+	var side_scroll := ScrollContainer.new()
+	side_scroll.custom_minimum_size = Vector2(SIDEBAR_WIDTH, 0)
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(side_scroll)
+	_ascension_sidebar = VBoxContainer.new()
+	_ascension_sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ascension_sidebar.add_theme_constant_override("separation", 2)
+	side_scroll.add_child(_ascension_sidebar)
+	panel.add_child(VSeparator.new())
+	_ascension_scroll = ScrollContainer.new()
+	_ascension_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_ascension_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ascension_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_ascension_scroll.get_v_scroll_bar().value_changed.connect(func(_v): _light_sidebar())
+	panel.add_child(_ascension_scroll)
+	_ascension_cards = VBoxContainer.new()
+	_ascension_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ascension_cards.add_theme_constant_override("separation", 6)
+	_ascension_scroll.add_child(_ascension_cards)
+	_build_ascension_sidebar()
+	_fill_ascension_cards()
+	return panel
+
+
+const SIDEBAR_WIDTH := 150.0
+const SIDEBAR_LIT := Color(1.0, 0.82, 0.29)   # the group you're looking at
+
+var _ascension_sidebar: VBoxContainer
+var _ascension_scroll: ScrollContainer
+## Where each section starts in the cards: "group|tier" -> its heading (tier 0 = the group's
+## own heading), for the sidebar's jumps and its highlight.
+var _ascension_anchors := {}
+## The sidebar's group names: "pool|group" -> [button, its normal colour].
+var _sidebar_groups := {}
+
+
+## How a pool's cards are laid out: [[group name, shows a heading?, [[tier, [Ascensions]], ...]], ...].
+## Neutral: Stats, Keepsake Buffs, Other; a faction: its own (no heading), then Hero.
+## The cards and the sidebar both follow it.
+func _ascension_layout(pool: String) -> Array:
+	var heroes: Array = []
+	var general: Array = []
+	for ascension in MatchRules.ascension_pool(pool):
+		if not ascension.affected_units.is_empty():
+			heroes.append(ascension)
+		else:
+			general.append(ascension)
+	var by_name := func(a, b): return a.get_display_name().to_lower() < b.get_display_name().to_lower()
+	var layout: Array = []
+	if pool == "":
+		for category in NEUTRAL_CATEGORIES:
+			var members := general.filter(func(x): return neutral_category(x) == category)
+			if not members.is_empty():
+				layout.append([category, true, _by_tier(members, by_name)])
+	elif not general.is_empty():
+		layout.append(["Ascensions", false, _by_tier(general, by_name)])
+	if not heroes.is_empty():
+		# A section per unit tier, each by the hero's name, then the Ascension's. A duo shows
+		# under each of its units (as [Ascension, that unit]), keeping its own tier's look.
+		var entries: Array = []
+		for ascension in heroes:
+			for data in ascension.affected_units:
+				if data != null:
+					entries.append([ascension, data])
+		var by_hero := func(a, b):
+			var ha: String = a[1].get_title().to_lower()
+			var hb: String = b[1].get_title().to_lower()
+			return ha < hb if ha != hb else by_name.call(a[0], b[0])
+		var tiers: Array = []
+		for tier in [1, 2, 3, 4]:
+			var members := entries.filter(func(x): return x[1].tier == tier)
+			if not members.is_empty():
+				members.sort_custom(by_hero)
+				tiers.append([tier, members])
+		layout.append(["Hero", true, tiers])
+	return layout
+
+
+## `list` as [[tier, [Ascensions]], ...]: each tier it has Ascensions in (one offered in
+## several tiers is in each), sorted by `order`.
+static func _by_tier(list: Array, order: Callable) -> Array:
+	var result: Array = []
+	for tier in [1, 2, 3, 4]:
+		var members := list.filter(func(a): return a.encounter_tiers().has(tier))
+		if not members.is_empty():
+			members.sort_custom(order)
+			result.append([tier, members])
+	return result
+
+
+## The sidebar: each pool's name (click: its cards, from the top), then each group's name
+## (click: jump to it) with a chip per tier in that tier's colour (click: jump to that tier).
+func _build_ascension_sidebar() -> void:
+	_sidebar_groups.clear()
+	var keys: Array = [""]
+	keys.append_array(Array(MatchRules.factions()))
+	for pool in keys:
+		var pool_button := _sidebar_button("Neutral" if pool == "" else pool, 17, _pool_color(pool))
+		pool_button.pressed.connect(func(): _jump_to(pool, "", 0))
+		if not _ascension_sidebar.get_children().is_empty():
+			var gap := Control.new()
+			gap.custom_minimum_size = Vector2(0, 8)
+			_ascension_sidebar.add_child(gap)
+		_ascension_sidebar.add_child(pool_button)
+		for group in _ascension_layout(pool):
+			var group_name: String = group[0]
+			var name_button := _sidebar_button(group_name, 14, NAME_COLOR)
+			name_button.pressed.connect(func(): _jump_to(pool, group_name, 0))
+			_ascension_sidebar.add_child(name_button)
+			_sidebar_groups["%s|%s" % [pool, group_name]] = [name_button, NAME_COLOR]
+			var chips := HBoxContainer.new()
+			chips.add_theme_constant_override("separation", 3)
+			_ascension_sidebar.add_child(chips)
+			var indent := Control.new()
+			indent.custom_minimum_size = Vector2(8, 0)
+			chips.add_child(indent)
+			for entry in group[2]:
+				var tier: int = entry[0]
+				var chip := Button.new()
+				chip.text = Ascension.NUMERALS[tier]
+				chip.focus_mode = Control.FOCUS_NONE
+				chip.custom_minimum_size = Vector2(30, 20)
+				chip.add_theme_font_size_override("font_size", 11)
+				for state in ["normal", "hover", "pressed"]:
+					var style := StyleBoxFlat.new()
+					style.bg_color = AscensionTierLook.COLORS[tier].lightened(0.2 if state == "hover" else 0.0)
+					style.set_corner_radius_all(3)
+					chip.add_theme_stylebox_override(state, style)
+				for color_name in ["font_color", "font_hover_color", "font_pressed_color"]:
+					chip.add_theme_color_override(color_name, AscensionTierLook.CHIP_INK)
+				chip.pressed.connect(func(): _jump_to(pool, group_name, tier))
+				chips.add_child(chip)
+
+
+func _sidebar_button(text: String, font_size: int, color: Color) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_color_override("font_color", color)
+	button.add_theme_color_override("font_hover_color", color.lightened(0.3))
+	return button
+
+
+## Shows `pool`'s cards (if it isn't showing) and scrolls to `group`'s tier `tier` (0 = the
+## group's start; group "" = the top).
+func _jump_to(pool: String, group: String, tier: int) -> void:
+	if pool != _ascension_pool:
+		_show_ascension_pool(pool)
+		await get_tree().process_frame   # the new cards need laying out before they have places
+		await get_tree().process_frame
+	var anchor: Control = _ascension_anchors.get("%s|%d" % [group, tier]) if group != "" else null
+	if anchor == null and group != "":
+		anchor = _ascension_anchors.get("%s|0" % group)
+	_ascension_scroll.scroll_vertical = int(anchor.position.y) if is_instance_valid(anchor) else 0
+	_light_sidebar()
+
+
+## Lights the sidebar's name of the group you're looking at (the last one starting above
+## the top of the view).
+func _light_sidebar() -> void:
+	var top := float(_ascension_scroll.scroll_vertical) + 8.0
+	var current := ""
+	var best := -INF
+	for key in _ascension_anchors:
+		var anchor: Control = _ascension_anchors[key]
+		if is_instance_valid(anchor) and anchor.position.y <= top and anchor.position.y > best:
+			best = anchor.position.y
+			current = String(key).get_slice("|", 0)
+	if current == "" and not _ascension_anchors.is_empty():
+		current = String(_ascension_anchors.keys()[0]).get_slice("|", 0)
+	for key in _sidebar_groups:
+		var entry: Array = _sidebar_groups[key]
+		var lit: bool = key == "%s|%s" % [_ascension_pool, current]
+		(entry[0] as Button).add_theme_color_override("font_color", SIDEBAR_LIT if lit else entry[1])
+
+
+func _pool_color(pool: String) -> Color:
+	return NEUTRAL_COLOR if pool == "" else BattleGrid.FACTION_BORDER_COLORS.get(pool, OTHER_FACTION_COLOR)
+
+
+func _show_ascension_pool(pool: String) -> void:
+	_ascension_pool = pool
+	GameSettings.set_glossary_view(_tab, _ascension_pool)
+	_hide_detail()
+	_fill_ascension_cards()
+	_ascension_scroll.scroll_vertical = 0
+
+
+## The chosen pool's cards: a heading and a wrapping row of cards for each tier, then the
+## hero Ascensions (a section per tier of the unit they're for, by the hero's name).
+func _fill_ascension_cards() -> void:
+	for child in _ascension_cards.get_children():
+		_ascension_cards.remove_child(child)
+		child.queue_free()
+	_ascension_card_styles.clear()
+	_ascension_anchors.clear()
+	for group in _ascension_layout(_ascension_pool):
+		var group_name: String = group[0]
+		if group[1]:
+			_ascension_anchors["%s|0" % group_name] = _ascension_heading(group_name)
+		for entry in group[2]:
+			var tier: int = entry[0]
+			var label := _ascension_section("Tier %s" % Ascension.NUMERALS[tier], entry[1])
+			_ascension_anchors["%s|%d" % [group_name, tier]] = label
+			if not _ascension_anchors.has("%s|0" % group_name):
+				_ascension_anchors["%s|0" % group_name] = label
+	_light_ascensions()
+	if _ascension_scroll != null:
+		_light_sidebar.call_deferred()
+
+
+const NEUTRAL_CATEGORIES := ["Stats", "Keepsake Buffs", "Other"]
+
+
+## A Neutral Ascension's group in the Glossary: Keepsake Buffs (Shard boosts, Shards or
+## Keepsakes given), Stats (stats and nothing else), or Other. Spare Slot's extra Keepsake
+## slot puts it in Other, Shards and all.
+static func neutral_category(ascension: Ascension) -> String:
+	if ascension.keepsake_slots > 0:
+		return "Other"
+	if ascension.effect is ShardBoostEffect or ascension.granted_shards > 0 or ascension.random_shards > 0 \
+			or ascension.granted_keepsakes > 0 or ascension.empowered_keepsakes > 0:
+		return "Keepsake Buffs"
+	if ascension.effect == null and not ascension.grants_other_final_upgrade:
+		return "Stats"
+	return "Other"
+
+
+## A group's heading (Neutral's Stats, Keepsake Buffs, Other; Hero): bigger than the tier
+## headings. Returns it (the sidebar jumps to it).
+func _ascension_heading(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", NAME_COLOR)
+	label.add_theme_font_size_override("font_size", 21)
+	_ascension_cards.add_child(label)
+	return label
+
+
+## The tier of the unit a hero Ascension is for (a duo's highest).
+static func _hero_tier(ascension: Ascension) -> int:
+	var tier := 0
+	for data in ascension.affected_units:
+		if data != null:
+			tier = maxi(tier, data.tier)
+	return tier
+
+
+## A tier's heading and its wrapping row of cards. Returns the heading (the sidebar jumps to it).
+func _ascension_section(heading: String, list: Array) -> Label:
+	var label := Label.new()
+	label.text = heading
+	label.add_theme_color_override("font_color", TIER_COLOR)
+	label.add_theme_font_size_override("font_size", 17)
+	_ascension_cards.add_child(label)
+	var row := GridContainer.new()   # cards a row (see _ascension_columns), sharing the width
+	row.columns = _ascension_columns()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
+	_ascension_cards.add_child(row)
+	for ascension in list:
+		# An entry is an Ascension, or [Ascension, the hero it's shown under] for Hero ones.
+		if ascension is Array:
+			row.add_child(_ascension_card(ascension[0], ascension[1]))
+		else:
+			row.add_child(_ascension_card(ascension))
+	return label
+
+
+## One card: (a hero Ascension's unit portrait: `shown_for`'s, for a duo shown under each unit,)
+## its name, who it's for, and its text. Clicking it opens it in the details panel.
+func _ascension_card(ascension: Ascension, shown_for: UnitData = null) -> Control:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(ASCENSION_CARD_WIDTH, 0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var style := StyleBoxFlat.new()
+	style.bg_color = ASCENSION_CARD_COLOR
+	style.border_color = AscensionTierLook.color_of(ascension)   # its tier's colour (gold when picked)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(8)
+	style.content_margin_right = 22   # room for the tier chip
+	card.add_theme_stylebox_override("panel", style)
+	AscensionTierLook.add_chip(card, ascension)
+	_ascension_card_styles.append([ascension, style])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	var hero: UnitData = shown_for if shown_for != null else (ascension.affected_units[0] if not ascension.affected_units.is_empty() else null)
+	if hero != null and hero.sprite != null:
+		var picture := TextureRect.new()
+		picture.texture = hero.sprite
+		picture.custom_minimum_size = Vector2(HERO_PORTRAIT, HERO_PORTRAIT)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		picture.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(picture)
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.fit_content = true
+	text.scroll_active = false
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clicks reach the card
+	text.add_theme_font_size_override("normal_font_size", 12)
+	text.add_theme_font_size_override("bold_font_size", 14)
+	Keyphrases.style_label(text, 12)
+	text.text = "[b]%s[/b]%s\n%s" % [ascension.get_display_name(), _ascension_for(ascension),
+			Keyphrases.format(ascension.description, ascension.description_context())]
+	row.add_child(text)
+	card.mouse_entered.connect(func(): style.border_color = ASCENSION_PICKED.darkened(0.3) if ascension != _selected_ascension else ASCENSION_PICKED)
+	card.mouse_exited.connect(func(): style.border_color = ASCENSION_PICKED if ascension == _selected_ascension else AscensionTierLook.color_of(ascension))
+	card.gui_input.connect(func(event: InputEvent):
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_show_ascension(ascension))
+	return card
+
+
+## "  For Glaive" / "  Pick a unit" / "  For Beams", as on the Encounter cards; "" if for the army.
+func _ascension_for(ascension: Ascension) -> String:
+	if ascension.is_chosen():
+		return "  [color=#ffd24d]Pick a unit[/color]"
+	if ascension.favors_beams:
+		return "  [color=#c8b46e]For Beams[/color]"
+	if not ascension.affected_units.is_empty():
+		return "  [color=#c8b46e]For %s[/color]" % ascension.affected_names()
+	return ""
+
+
+func _show_ascension(ascension: Ascension) -> void:
+	_selected_ascension = ascension
+	_selected_keepsake = null   # one pick at a time
+	_light_keepsakes()
+	_selected = null
+	var hero: UnitData = ascension.affected_units[0] if not ascension.affected_units.is_empty() else null
+	_detail_picture.texture = hero.sprite if hero != null else null
+	_detail_picture.visible = hero != null
+	_detail_text.text = describe_ascension(ascension, _ascension_pool)
+	Keyphrases.style_label(_detail_text, 14)
+	_detail.visible = true
+	if _factions_scroll.visible:
+		_rebuild_factions()   # compact tiles beside the panel
+	_light_ascensions()
+	_apply_balance_view()
+
+
+## Marks the picked card with a gold border, and only that one (and sets the rows' card
+## count for whether the details panel is open).
+func _light_ascensions() -> void:
+	if _ascension_cards != null:
+		for child in _ascension_cards.get_children():
+			if child is GridContainer:
+				child.columns = _ascension_columns()
+	for pair in _ascension_card_styles:
+		(pair[1] as StyleBoxFlat).border_color = ASCENSION_PICKED if pair[0] == _selected_ascension else AscensionTierLook.color_of(pair[0])
+
+
+## What the details panel shows about an Ascension, as BBCode: its name, its pool and the
+## tiers it's offered at, who it's for, its text, and (a family version) every version.
+static func describe_ascension(ascension: Ascension, pool: String) -> String:
+	var lines := PackedStringArray()
+	lines.append("[font_size=24]%s[/font_size]" % ascension.get_display_name())
+	var for_text := ""
+	if ascension.is_chosen():
+		for_text = " · Pick a unit"
+	elif ascension.favors_beams:
+		for_text = " · For Beams"
+	elif not ascension.affected_units.is_empty():
+		for_text = " · For %s" % ascension.affected_names()
+	lines.append("[color=#%s]%s Ascension · Tier %s%s[/color]" % [LABEL_COLOR, "Neutral" if pool == "" else pool, ascension.tier_text(), for_text])
+	lines.append("")
+	lines.append(Keyphrases.format(ascension.description, ascension.description_context()))
+	if ascension.family != null and ascension.family.versions.size() > 1:
+		lines.append("")
+		lines.append("[b]Every version[/b]")
+		for version in ascension.family.versions:
+			if version == null:
+				continue
+			var mark := "[color=#%s]Tier %s[/color]" % [ASCENSION_PICKED.to_html(false) if version == ascension else LABEL_COLOR, version.tier_text()]
+			lines.append("%s  [color=#cccccc]%s[/color]" % [mark, Keyphrases.format(version.description, version.description_context())])
+	return "\n".join(lines)
+
+
+# ---------- Balance mode (developer only) ----------
+
+## In Balance mode, swaps the details text for the editable version of whatever is shown.
+func _apply_balance_view() -> void:
+	if _balance_save == null:
+		return
+	var pending := BalanceStore.pending()
+	_balance_save.text = "Save (%d)" % pending if pending > 0 else "Save"
+	_balance_save.visible = _balance_on
+	_balance_revert.visible = _balance_on
+	_balance_save.disabled = pending == 0
+	_balance_revert.disabled = pending == 0
+	if not _balance_on:
+		return
+	_balance_links.clear()
+	var text := ""
+	if _selected != null:
+		text = _balance_unit(_selected)
+	elif _selected_keepsake != null:
+		text = _balance_keepsake(_selected_keepsake)
+	elif _selected_ascension != null:
+		text = _balance_ascension(_selected_ascension)
+	_detail_text.text = text
+	Keyphrases.style_label(_detail_text, 14)
+
+
+## Shows the current pick again (after an edit, save, revert, or switching Balance mode).
+func _refresh_selection() -> void:
+	if _selected != null:
+		_show_detail(_selected)
+	elif _selected_keepsake != null:
+		_show_keepsake(_selected_keepsake)
+	elif _selected_ascension != null:
+		_show_ascension(_selected_ascension)
+	if _balance_sheet != null and _balance_sheet.visible:
+		_balance_sheet.refresh()
+
+
+func _on_balance_link(meta: Variant) -> void:
+	var text := str(meta)
+	if not text.begins_with("bal:"):
+		return
+	var index := int(text.substr(4))
+	if index < 0 or index >= _balance_links.size():
+		return
+	BalanceStore.open_editor(_detail_text, _balance_links[index], func(): _refresh_selection())
+
+
+func _save_balance() -> void:
+	var problems := BalanceStore.save()
+	if not problems.is_empty():
+		push_warning("Balance not saved: " + "; ".join(problems))
+	_refresh_selection()
+
+
+## A section: a heading, the description with its numbers as links, then the numbers it
+## doesn't mention (and any Dictionary entries of `dicts`).
+func _balance_section(heading: String, text: String, spec: Dictionary, objects: Array) -> String:
+	var lines := PackedStringArray()
+	lines.append("[b]%s[/b]" % heading)
+	if text != "":
+		lines.append(BalanceText.render(text, spec, _balance_links))
+	var extra := BalanceText.fields(objects, _balance_links)
+	for pair in spec.get("dicts", []):
+		var dict: Variant = pair[0].get(pair[1])
+		if dict is Dictionary:
+			for key in dict:
+				var target := BalanceStore.make_target(pair[0], pair[1], key)
+				var seen := _balance_links.any(func(t): return BalanceStore._id(t) == BalanceStore._id(target))
+				if not seen:
+					extra += ("\n" if extra != "" else "") + "[color=#9a9aa8]%s ·[/color] %s %s" % [str(pair[1]).capitalize(), str(key).capitalize(),
+							BalanceText.link(target, Keyphrases._number(float(dict[key])), _balance_links)]
+	if extra != "":
+		lines.append("[font_size=12]%s[/font_size]" % extra)
+	return "\n".join(lines)
+
+
+func _balance_heading(title: String, note: String) -> String:
+	return "[font_size=24]%s[/font_size]\n[color=#ffd04a]Balance mode[/color] [color=#%s]· %s. Click a gold number to change it.[/color]\n" % [title, LABEL_COLOR, note]
+
+
+func _balance_unit(data: UnitData) -> String:
+	var parts := PackedStringArray()
+	parts.append(_balance_heading(data.get_title(), "stored values (base stats before tier scaling)"))
+	parts.append(_balance_section("Base stats", "", {}, [data]))
+	for passive in data.passives:
+		if passive != null:
+			parts.append(_balance_section("Passive · %s" % BalanceText.label_of(passive), passive.description, {"sources": [passive]}, [passive]))
+	if data.gambit != null:
+		parts.append(_balance_section("Gambit · %s" % BalanceText.label_of(data.gambit), data.gambit.description, {"sources": [data.gambit]}, [data.gambit]))
+	var letters := ["A", "B"]
+	for i in data.upgrades.size():
+		var path_upgrade: Upgrade = data.upgrades[i]
+		var letter: String = letters[i] if i < letters.size() else str(i + 1)
+		parts.append(_balance_upgrade(data, [i], "Path %s: %s" % [letter, path_upgrade.upgrade_name]))
+		for j in path_upgrade.next_choices.size():
+			parts.append(_balance_upgrade(data, [i, j], "%s%d" % [letter, j + 1]))
+	return "\n\n".join(parts)
+
+
+## An upgrade: its text and numbers, reading Gambit numbers from its own bonuses and
+## overrides first, then from the Gambit it changes (the original, not a changed copy).
+func _balance_upgrade(data: UnitData, path: Array, heading: String) -> String:
+	var chosen := Upgrade.along(data, path)
+	if chosen.is_empty():
+		return ""
+	var upgrade: Upgrade = chosen[-1]
+	var gambit: Gambit = data.gambit
+	for step in chosen:
+		if step.gambit != null:
+			gambit = step.gambit
+	var sources: Array = [upgrade]
+	sources.append_array(upgrade.passives)
+	sources.append(gambit)
+	var named := {"gambit": gambit}
+	if not upgrade.passives.is_empty():
+		named["passive"] = upgrade.passives[0]
+	var spec := {"sources": sources, "named": named, "dicts": [[upgrade, "gambit_bonuses"], [upgrade, "gambit_overrides"]]}
+	var objects: Array = [upgrade]
+	objects.append_array(upgrade.passives)
+	if upgrade.gambit != null:
+		objects.append(upgrade.gambit)
+	return _balance_section(heading, upgrade.description, spec, objects)
+
+
+func _balance_keepsake(keepsake: Keepsake) -> String:
+	var parts := PackedStringArray()
+	parts.append(_balance_heading(keepsake.get_display_name(), "stored values"))
+	var sources: Array = []
+	if keepsake.effect != null:
+		sources.append(keepsake.effect)
+	sources.append_array(keepsake.keyword_effects)
+	sources.append(keepsake)
+	var objects: Array = [keepsake]
+	if keepsake.effect != null:
+		objects.append(keepsake.effect)
+	parts.append(_balance_section("Stats and effect", keepsake.description, {"sources": sources, "named": {"effect": keepsake.effect}}, objects))
+	for empowerment in keepsake.empowerments:
+		if empowerment == null:
+			continue
+		var emp_sources: Array = [empowerment]
+		emp_sources.append_array(empowerment.extra_effects)
+		emp_sources.append_array([keepsake.effect, keepsake])
+		var named := {"effect": keepsake.effect}
+		if not empowerment.extra_effects.is_empty():
+			named["extra"] = empowerment.extra_effects[0]
+		var spec := {"sources": emp_sources, "named": named, "dicts": [[empowerment, "effect_overrides"], [empowerment, "effect_bonuses"]]}
+		var emp_objects: Array = [empowerment]
+		emp_objects.append_array(empowerment.extra_effects)
+		parts.append(_balance_section("Empower with %s" % Shard.NAMES[empowerment.shard], empowerment.description, spec, emp_objects))
+	return "\n\n".join(parts)
+
+
+func _balance_ascension(ascension: Ascension) -> String:
+	var parts := PackedStringArray()
+	parts.append(_balance_heading(ascension.get_display_name(), "stored values"))
+	var sources: Array = []
+	if ascension.effect != null:
+		sources.append(ascension.effect)
+	sources.append(ascension)
+	var objects: Array = [ascension]
+	if ascension.effect != null:
+		objects.append(ascension.effect)
+	parts.append(_balance_section("Tier %s" % ascension.tier_text(), ascension.description, {"sources": sources, "named": {"effect": ascension.effect}}, objects))
+	return "\n\n".join(parts)
+
+
 # ---------- The details panel ----------
 
 func _build_detail(parent: Control) -> void:
@@ -248,6 +1038,23 @@ func _build_detail(parent: Control) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
+	if BalanceStore.enabled():
+		_balance_revert = Button.new()
+		_balance_revert.text = "Revert"
+		_balance_revert.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_balance_revert.pressed.connect(func(): BalanceStore.revert(); _refresh_selection())
+		top.add_child(_balance_revert)
+		_balance_save = Button.new()
+		_balance_save.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_balance_save.pressed.connect(_save_balance)
+		top.add_child(_balance_save)
+		_balance_button = Button.new()
+		_balance_button.text = "Balance"
+		_balance_button.toggle_mode = true
+		_balance_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_balance_button.add_theme_color_override("font_pressed_color", Color(1.0, 0.82, 0.29))
+		_balance_button.toggled.connect(func(on: bool): _balance_on = on; _refresh_selection())
+		top.add_child(_balance_button)
 	var close := Button.new()
 	close.text = "Close"
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -257,7 +1064,8 @@ func _build_detail(parent: Control) -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
-	_detail_text = RichTextLabel.new()
+	_detail_text = KeywordLabel.new()   # keywords show their box on hover
+	_detail_text.meta_clicked.connect(_on_balance_link)
 	_detail_text.bbcode_enabled = true
 	_detail_text.fit_content = true
 	_detail_text.scroll_active = false
@@ -269,17 +1077,27 @@ func _build_detail(parent: Control) -> void:
 
 func _show_detail(data: UnitData) -> void:
 	_selected = data
+	_selected_keepsake = null   # one pick at a time
+	_selected_ascension = null
+	_light_keepsakes()
+	_light_ascensions()
+	_detail_picture.visible = true
 	_detail_picture.texture = data.sprite
 	_detail_text.text = describe(data)
 	Keyphrases.style_label(_detail_text, 14)
 	_detail.visible = true
+	_apply_balance_view()
 	_rebuild_factions()   # compact tiles (first time) and the glow on the new pick
 
 
 func _hide_detail() -> void:
 	_selected = null
+	_selected_keepsake = null
+	_selected_ascension = null
 	_detail.visible = false
-	_rebuild_factions()
+	_light_keepsakes()
+	_light_ascensions()
+	_rebuild_factions()   # full-size tiles again
 
 
 ## Everything the details panel shows about `data`, as BBCode: name, faction and tier, base

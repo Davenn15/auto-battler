@@ -31,7 +31,7 @@ class BoonStatus extends Status:
 
 	func on_glory_gained(unit: BattleUnit) -> void:
 		if effect.shield_share > 0.0:
-			unit.add_shield(unit.max_health * effect.shield_share, effect.shield_duration, unit.get_instance_id())
+			unit.add_shield(unit.max_health * effect.shield_share, effect.shield_duration, unit.get_instance_id(), false, false, self)
 		if effect.charge_share > 0.0 and unit.gambit != null and unit.alive:
 			# A burst, like a refund: it lands even while something blocks Charge gain.
 			unit.charge = minf(unit.charge + unit.max_charge * effect.charge_share, unit.max_charge)

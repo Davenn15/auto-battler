@@ -26,5 +26,5 @@ class BloodletterStatus extends Status:
 
 	func on_enemy_bleed(unit: BattleUnit, victim: BattleUnit, dealt: float) -> void:
 		if unit.active and unit.grid.get_distance(unit.cell, victim.cell) <= unit.attack_range:
-			unit.heal(dealt * passive.heal_share, unit.get_instance_id())
+			unit.heal(dealt * passive.heal_share, unit.get_instance_id(), true, false, self)
 			CercevalFx.blood_trail(victim, unit)

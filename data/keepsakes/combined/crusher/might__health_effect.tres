@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="HealthStrikeEffect" format=3 uid="uid://iae7krnm20qs"]
+[gd_resource type="Resource" script_class="CrushingBlowEffect" format=3 uid="uid://iae7krnm20qs"]
 
-[ext_resource type="Script" uid="uid://c83iidbmmnf5c" path="res://data/keepsakes/combined/crusher/health_strike_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://data/keepsakes/combined/crusher/crushing_blow_effect.gd" id="1_eff"]
 
 [resource]
 script = ExtResource("1_eff")
-share = 0.02
-metadata/_custom_type_script = "uid://c83iidbmmnf5c"
+windup = 1.5
+might_share = 0.0075
+health_share = 0.0001

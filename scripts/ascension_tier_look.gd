@@ -1,0 +1,45 @@
+class_name AscensionTierLook
+extends RefCounted
+## Every Ascension's one fixed tier and its colour, for outlines everywhere it's shown
+## (Glossary cards, Encounter cards, the badges by the health bars, the combat intro): a
+## 1px outline in the tier's colour with a small numeral chip in the top-right corner.
+## A Hero Ascension's tier is its unit's (a duo's highest); any other's is its own Tier
+## (a family version's is the tier that version is offered at).
+
+const COLORS := {1: Color("5cc85a"), 2: Color("4a90e2"), 3: Color("a070e0"), 4: Color("e05050")}
+const CHIP_INK := Color(0.08, 0.09, 0.1)
+const CHIP_FONT := 11
+
+
+static func tier_of(ascension: Ascension) -> int:
+	if ascension.is_hero():
+		var tier := 0
+		for data in ascension.affected_units:
+			if data != null:
+				tier = maxi(tier, data.tier)
+		if tier > 0:
+			return tier
+	return clampi(ascension.tier, 1, 4)
+
+
+static func color_of(ascension: Ascension) -> Color:
+	return COLORS[tier_of(ascension)]
+
+
+## Draws the tier chip (the numeral on a tier-coloured tab) in `control`'s top-right corner,
+## over its outline, every time it redraws.
+static func add_chip(control: Control, ascension: Ascension) -> void:
+	var tier := tier_of(ascension)
+	control.draw.connect(func():
+		var text: String = Ascension.NUMERALS[tier]
+		var font := control.get_theme_default_font()
+		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT)
+		var chip := Rect2(Vector2(control.size.x - text_size.x - 10.0, 0.0), Vector2(text_size.x + 10.0, CHIP_FONT + 4.0))
+		var style := StyleBoxFlat.new()
+		style.bg_color = COLORS[tier]
+		style.corner_radius_top_right = 4
+		style.corner_radius_bottom_left = 4
+		control.draw_style_box(style, chip)
+		control.draw_string(font, Vector2(chip.position.x + 5.0, chip.position.y + CHIP_FONT + 1.0), text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT, CHIP_INK))
+	control.queue_redraw()

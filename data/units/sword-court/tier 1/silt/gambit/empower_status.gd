@@ -77,4 +77,4 @@ class EmpoweredHit extends HitEffect:
 				continue
 			var hit := enemy.take_damage(BattleUnit.damage_bonus(shooter_id, enemy, damage),
 					wrack_level if enemy == target else 0, Stats.DamageType.INSIGHT, false, shooter)
-			tree.call_group("damage_tracker", "record_damage", shooter_id, hit)
+			tree.call_group("damage_tracker", "record_damage", shooter_id, hit, true, self)

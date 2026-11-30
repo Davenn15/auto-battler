@@ -5,7 +5,8 @@
 
 [resource]
 script = ExtResource("1")
-description = "While spinning, Glaive has a {deflect_chance%} chance to deflect enemy shots back at their shooter."
+description = "While spinning, Glaive gains {insight_bonus} Insight and can gain Charge."
 gambit_overrides = Dictionary[String, float]({
-"deflect_chance": 0.4
+"insight_bonus": 60.0,
+"charge_while_spinning": 1.0
 })

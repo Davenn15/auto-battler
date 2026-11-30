@@ -100,7 +100,7 @@ func _pop(unit: BattleUnit) -> void:
 			continue
 		var dealt := enemy.take_damage(pop_damage, 0, damage_type, false, caster)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		unit.get_tree().call_group("damage_tracker", "record_damage", caster_id, dealt)
+		unit.get_tree().call_group("damage_tracker", "record_damage", caster_id, dealt, true, self)
 		if pop_stun > 0.0 and enemy.alive:
 			enemy.stun(pop_stun, caster)
 

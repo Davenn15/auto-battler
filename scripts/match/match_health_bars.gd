@@ -43,6 +43,8 @@ var _holding := false
 var _font: Font
 ## Per bar (true = yours): would losing the next combat kill this player?
 var _danger := {true: false, false: false}
+## Per bar: that player's wins in a row (shown beside the bar while it's 1 or more).
+var _streak := {true: 0, false: 0}
 ## Per bar: shattered by a killing orb (not drawn any more).
 var _shattered := {true: false, false: false}
 var _time := 0.0
@@ -72,9 +74,11 @@ func show_players(mine: PlayerState, theirs: PlayerState, next_combat_round: int
 	if not _holding:
 		_shown[true] = maxi(mine.hp, 0)
 		_shown[false] = maxi(theirs.hp, 0)
-	var lethal := MatchRules.round_damage(next_combat_round)
-	_danger[true] = mine.hp > 0 and mine.hp <= lethal
-	_danger[false] = theirs.hp > 0 and theirs.hp <= lethal
+	_streak[true] = mine.win_streak
+	_streak[false] = theirs.win_streak
+	# The smallest loss is the round part with the other player's streak bonus.
+	_danger[true] = mine.hp > 0 and mine.hp <= MatchRules.round_damage(next_combat_round, theirs.win_streak)
+	_danger[false] = theirs.hp > 0 and theirs.hp <= MatchRules.round_damage(next_combat_round, mine.win_streak)
 	set_process(_danger[true] or _danger[false])
 	queue_redraw()
 
@@ -211,6 +215,12 @@ func _draw_bar(mine: bool) -> void:
 	var at := Vector2(rect.get_center().x - width / 2.0, rect.get_center().y + box_size * 0.35)
 	draw_string_outline(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, box_size, 3, Color(0, 0, 0, 0.8))
 	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, box_size, Color.WHITE)
+	# The win streak, just right of the bar: "Streak 2 (+4)", the bonus on their next win.
+	if _streak[mine] > 0:
+		var note := "Streak %d (+%d)" % [_streak[mine], MatchRules.streak_bonus(_streak[mine])]
+		var note_at := Vector2(rect.end.x + 10.0, rect.get_center().y + box_size * 0.35)
+		draw_string_outline(_font, note_at, note, HORIZONTAL_ALIGNMENT_LEFT, -1, box_size, 3, Color(0, 0, 0, 0.8))
+		draw_string(_font, note_at, note, HORIZONTAL_ALIGNMENT_LEFT, -1, box_size, ROUND_PIP)
 
 
 ## The low-health warning: a soft red glow around the bar that slowly swells and fades.

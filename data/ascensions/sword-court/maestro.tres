@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/maestro_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/prancelot/prancelot.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="4"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+range_loss = 1
+grit = 30.0
+vampirism = 0.2
+duration = 5.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Maestro"
+description = "Prancelot loses {range_loss} range, but gains {might} Might. When he plays his Gambit, he sends a Bloody Note to himself and every ally within his attack range: {grit} Grit and {vampirism%} Vampirism for {duration} seconds."
+tier = 2
+affected_units = Array[ExtResource("4")]([ExtResource("3")])
+might = 25.0
+effect = SubResource("Effect")

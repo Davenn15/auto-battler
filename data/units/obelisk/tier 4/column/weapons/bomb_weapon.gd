@@ -87,7 +87,7 @@ class Bomb extends Node2D:
 				continue
 			if grid.get_distance(center, enemy.cell) <= radius_cells:
 				var dealt := enemy.take_damage(hit, 0, Stats.DamageType.MIGHT, false, source)
-				get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+				get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 		if KeepsakeVfx.enabled():
 			KeepsakeVfx.missile_blast(get_parent(), global_position, (radius_cells + 0.5) * grid.cell_spacing(), ColumnWeapon.COLOR)
 		queue_free()

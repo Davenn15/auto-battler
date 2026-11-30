@@ -7,17 +7,17 @@
 
 [sub_resource type="Resource" id="Resource_4hbad"]
 script = ExtResource("2_dmali")
-description = "Each stack makes the enemy take another {extra_taken_per_stack%} more damage from you."
+description = "You deal {amplify%} more damage to them instead."
 effect_overrides = {
-"extra_taken_per_stack": 0.01
+"amplify": 0.4
 }
 
 [sub_resource type="Resource" id="Resource_de66g"]
 script = ExtResource("2_dmali")
 shard = 3
-description = "Each stack makes the enemy deal another {extra_guard_per_stack%} less damage to you."
+description = "They deal {guard%} less damage to you instead."
 effect_overrides = {
-"extra_guard_per_stack": 0.01
+"guard": 0.4
 }
 
 [resource]
@@ -26,7 +26,8 @@ keepsake_name = "Revenge"
 second_shard = 3
 might = 25.0
 celerity_ward = 35.0
+grit = 10.0
 effect = ExtResource("2_effect")
-description = "Whenever an enemy damages you, they gain a stack of Revenge up to a maximum of {max_stacks}. Each stack causes the enemy to deal {per_stack%} less damage to you and take {per_stack%} more damage from you."
+description = "The enemy who has dealt the most damage this combat deals {guard%} less damage to you, and you deal {amplify%} more damage to them."
 empowerments = Array[ExtResource("2_dmali")]([SubResource("Resource_4hbad"), SubResource("Resource_de66g")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

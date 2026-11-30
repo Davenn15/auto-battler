@@ -1,12 +1,11 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://c8yhlgmr5puwb"]
 
-[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Each Volt hit takes {insight_ward_shred} Insight Ward from the enemy for {shred_duration} seconds. Hits stack."
+description = "If the railgun shot kills its target, Battery gets {kill_charge_share%} of its Charge back and {kill_voltage} Voltage."
 gambit_overrides = Dictionary[String, float]({
-"insight_ward_shred": 5.0,
-"shred_duration": 4.0
+"kill_charge_share": 0.5,
+"kill_voltage": 20.0
 })

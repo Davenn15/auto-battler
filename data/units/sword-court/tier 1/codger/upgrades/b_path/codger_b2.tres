@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://ca202y1sjdnh6"]
+[gd_resource type="Resource" script_class="Upgrade" format=3]
 
-[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2_6fcrx"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Shields and healing on Rend's targets are {heal_cut%} less effective while they're Bleeding."
+description = "The last whack also stuns for {last_stun|cc} seconds, and its Hinder lasts {hinder_duration} seconds."
 gambit_overrides = Dictionary[String, float]({
-"heal_cut": 0.4
+"hinder_duration": 6.0,
+"last_stun": 1.5
 })

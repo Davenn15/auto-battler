@@ -229,6 +229,7 @@ func add_log(text: String) -> void:
 ## Empowered Keepsake limit then, and what your last combat paid.
 var _announced_round := 0
 var _announced_empower_limit := 0
+var _announced_tier := 0   # the highest unit tier the shop had at the last announcement
 var _round_income: Dictionary = {}
 
 
@@ -262,7 +263,7 @@ func _begin_planning() -> void:
 
 ## The first planning of each round (as players count them): a banner with the round
 ## number and what's new: the Aura and Reserve you just got (your starting amounts in
-## Round 1) and any new Empowered Keepsake slots.
+## Round 1), any new Empowered Keepsake slots and any unit tiers new to the shop.
 func _announce_round() -> void:
 	var shown := MatchRules.display_round(round_number)
 	if shown == _announced_round or spectating:
@@ -270,9 +271,19 @@ func _announce_round() -> void:
 	var aura: int = player.aura if round_number == 1 else int(_round_income.get("aura", 0))
 	var reserve: int = player.reserve if round_number == 1 else int(_round_income.get("reserve", 0))
 	var limit := MatchRules.empowered_limit(round_number)
-	hud.announce_round(shown, aura, reserve, limit - _announced_empower_limit, limit)
+	var top_tier := 0
+	for tier in MatchRules.TIER_FIRST_COMBAT:
+		if MatchRules.tier_unlocked(tier, combat_number()):
+			top_tier = maxi(top_tier, tier)
+	# New unit tiers in the shop (none in Round 1: those are the starting tiers).
+	var new_tiers: Array[int] = []
+	if _announced_tier > 0:
+		for tier in range(_announced_tier + 1, top_tier + 1):
+			new_tiers.append(tier)
+	hud.announce_round(shown, aura, reserve, limit - _announced_empower_limit, limit, new_tiers)
 	_announced_round = shown
 	_announced_empower_limit = limit
+	_announced_tier = top_tier
 
 
 ## Online: counts down the planning time, then readies you with the board as it stands.
@@ -412,6 +423,17 @@ func buy_keepsake() -> void:
 ## Rerolls the units, the Shards and the Keepsake together.
 func reroll() -> void:
 	if phase == Phase.PLANNING and MatchRules.reroll(player, combat_number()):
+		changed()
+
+
+## The shop's Boost button: sinks all your Aura into the army-wide boost (once all Aura has
+## been granted).
+func sink_aura() -> void:
+	if phase != Phase.PLANNING:
+		return
+	var amount := player.aura
+	if MatchRules.sink_aura(player):
+		add_log("You sank %d Aura into your army: +%d%% attributes and max health in all." % [amount, roundi(MatchRules.army_boost(player) * 100.0)])
 		changed()
 
 
@@ -1317,6 +1339,21 @@ func pick_unit(unit: ArmyUnit) -> void:
 	_try_end_encounter()
 
 
+## The Encounter's minimize button and tab: `on` hides the cards and shows your army (and
+## the opponent's last army, faded) on the board to look at, with unit details on click;
+## off clears it and brings the cards back. Nothing can be moved or bought meanwhile.
+func view_board_in_encounter(on: bool) -> void:
+	if phase != Phase.ENCOUNTER or _player_picked or _picking_slot >= 0 or spectating:
+		return
+	if on:
+		_show_planning_board()
+		hud.minimize_encounter(player.ascension_offers.size())
+	else:
+		unit_info._select(null)
+		_clear_board()
+		hud.show_encounter(_encounter_heading)
+
+
 ## Back from picking a unit to the Encounter's cards.
 func cancel_unit_pick() -> void:
 	if phase != Phase.ENCOUNTER or _picking_slot < 0:
@@ -1528,17 +1565,19 @@ func _apply_result(result: Dictionary) -> void:
 	var hp_before := {true: player.hp, false: ai.hp}
 	var hits: Array = []
 	if winner == my_team:
-		var damage := MatchRules.loss_damage(round_number, mine)
-		hits.append(_damage_hit(true, my_team, damage, ai.hp - damage))
+		var damage := MatchRules.loss_damage(round_number, mine, player.win_streak)
+		hits.append(_damage_hit(true, my_team, damage, ai.hp - damage, player.win_streak))
 		ai.hp -= damage
 		lines.append("You won! %d Aura of your units survived." % mine)
-		lines.append("Opponent takes %d damage (%d for round %d + %d for survivors)." % [damage, MatchRules.round_damage(round_number), MatchRules.display_round(round_number), MatchRules.survivor_damage(mine)])
+		lines.append("Opponent takes %d damage (%d for round %d%s + %d for survivors)." % [damage, MatchRules.round_damage(round_number, player.win_streak), MatchRules.display_round(round_number), _streak_note(player.win_streak), MatchRules.survivor_damage(mine)])
+		MatchRules.record_win(player, ai)
 	elif winner == other_team:
-		var damage := MatchRules.loss_damage(round_number, theirs)
-		hits.append(_damage_hit(false, other_team, damage, player.hp - damage))
+		var damage := MatchRules.loss_damage(round_number, theirs, ai.win_streak)
+		hits.append(_damage_hit(false, other_team, damage, player.hp - damage, ai.win_streak))
 		player.hp -= damage
 		lines.append("You lost. %d Aura of their units survived." % theirs)
-		lines.append("You take %d damage (%d for round %d + %d for survivors)." % [damage, MatchRules.round_damage(round_number), MatchRules.display_round(round_number), MatchRules.survivor_damage(theirs)])
+		lines.append("You take %d damage (%d for round %d%s + %d for survivors)." % [damage, MatchRules.round_damage(round_number, ai.win_streak), MatchRules.display_round(round_number), _streak_note(ai.win_streak), MatchRules.survivor_damage(theirs)])
+		MatchRules.record_win(ai, player)
 	else:
 		var to_player := MatchRules.draw_damage(round_number, theirs)
 		var to_ai := MatchRules.draw_damage(round_number, mine)
@@ -1571,13 +1610,20 @@ func _apply_result(result: Dictionary) -> void:
 ## One side's damage orb for the HUD: `from_mine` says whose it is, `team` their battle
 ## team (for the surviving units' pips), `damage` the total it deals, `hp_after` the
 ## target's health once it lands.
-func _damage_hit(from_mine: bool, team: int, damage: int, hp_after: int) -> Dictionary:
+## ", with +7 for a 4-win streak" for a winner with this many wins in a row before this one.
+func _streak_note(win_streak: int) -> String:
+	if win_streak <= 0:
+		return ""
+	return ", with +%d for a %d-win streak" % [MatchRules.streak_bonus(win_streak), win_streak + 1]
+
+
+func _damage_hit(from_mine: bool, team: int, damage: int, hp_after: int, win_streak := 0) -> Dictionary:
 	var survivors := []
 	for node in get_tree().get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit != null and unit.alive and unit.team == team and not unit.is_summon and unit.get_aura_value() > 0:
 			survivors.append({"at": unit.get_global_transform_with_canvas().origin, "aura": unit.get_aura_value()})
-	return {"from_mine": from_mine, "round_damage": MatchRules.round_damage(round_number),
+	return {"from_mine": from_mine, "round_damage": MatchRules.round_damage(round_number, win_streak),
 			"survivors": survivors, "damage": damage, "hp_after": hp_after}
 
 
@@ -1676,9 +1722,11 @@ func _apply_spectate_result(result: Dictionary) -> void:
 	var hits: Array = []
 	if winner == PLAYER_TEAM or winner == ENEMY_TEAM:
 		var loser: PlayerState = sides[3 - winner]
-		var damage := MatchRules.loss_damage(round_number, aura[winner])
-		hits.append(_damage_hit(winner == PLAYER_TEAM, winner, damage, loser.hp - damage))
+		var streak: int = sides[winner].win_streak
+		var damage := MatchRules.loss_damage(round_number, aura[winner], streak)
+		hits.append(_damage_hit(winner == PLAYER_TEAM, winner, damage, loser.hp - damage, streak))
 		loser.hp -= damage
+		MatchRules.record_win(sides[winner], loser)
 		lines.append("%s won with %d Aura surviving. %s takes %d damage." % [sides[winner].player_name, aura[winner], loser.player_name, damage])
 	else:
 		var to_blue := MatchRules.draw_damage(round_number, aura[ENEMY_TEAM])

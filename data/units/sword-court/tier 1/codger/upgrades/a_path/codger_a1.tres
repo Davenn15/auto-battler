@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Enemies caught in the bladehook's path are also stunned."
+description = "Crook and Yank has no range limit."
 gambit_overrides = Dictionary[String, float]({
-"stun_path": 1.0
+"range_cells": 99.0
 })

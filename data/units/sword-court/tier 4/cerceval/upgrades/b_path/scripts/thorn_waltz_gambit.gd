@@ -33,7 +33,7 @@ func execute(caster: BattleUnit) -> void:
 	for enemy in enemies:
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
 		if burst_bleed > 0.0 and dealt > 0.0 and enemy.alive:
 			Bleed.burst(enemy)
 

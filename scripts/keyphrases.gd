@@ -26,6 +26,10 @@ const PHRASES := [
 	["beam", "", "\\bBeams?\\b"],
 	# The Hinder debuff (see HinderStatus).
 	["hinder", "", "\\bHinder(?:s|ed|ing)?\\b"],
+	# The Hit Effect keyword: an extra effect on each attack that hits. Capitals only.
+	["hiteffect", "", "\\bHit Effects?\\b"],
+	# The Starburn keyword (see RampingBurnStatus): Vere's ramping burn.
+	["starburn", "", "\\bStarburns?\\b"],
 	# The Bleed keyword (see Bleed): capital B only, like the other keywords.
 	["bleed", "", "\\bBleed(?:s|ing)?\\b"],
 	# Pure Damage: damage that ignores every Ward (Stats.DamageType.PURE).
@@ -38,8 +42,21 @@ const PHRASES := [
 	["scar", "", "\\bScar\\b"],
 	# The Voltage keyword (see VoltageStatus): stacks of Insight and Celerity. Capital V only.
 	["voltage", "", "\\bVoltage\\b"],
+	# The Mono-Virus keyword (see MonoVirusStatus): the Obelisk faction's stacking debuff.
+	["monovirus", "", "\\bMono-Virus\\b"],
+	# The Sap keyword (see Sap): stealing a stat for the rest of combat. Capital S only.
+	["sap", "", "\\bSap(?:s|ped|ping)?\\b"],
 	# The Knock-up keyword (see KnockUp): thrown into the air, stunned.
 	["knockup", "", "\\b(?:Knock-ups?|Knock(?:s|ed|ing)? up|knock(?:s|ed|ing)? up)\\b"],
+	# Keywords with no colour of their own (plain text, but still marked and explained; see
+	# KeywordBook): Swiftness, Spellwrack, Revive, Construct, stuns.
+	["swiftness", "", "\\bSwiftness\\b"],
+	["spellwrack", "", "\\bSpellwrack\\b"],
+	["revive", "", "\\b(?:Reviv(?:e|es|ed|ing))\\b"],
+	["construct", "", "\\bConstructs?\\b"],
+	["stun", "", "\\b(?i:stun(?:s|ned|ning)?)\\b"],
+	# Vampirism (Stats.Stat.VAMPIRISM): in Might's red, with a two-fang icon.
+	["vampirism", "vampirism", "\\bVampirism\\b"],
 	# Immovability (Stats.Stat.IMMOVABILITY): shorter crowd control and debuffs.
 	["immovability", "", "\\bImmovability\\b"],
 	[Shard.Kind.HEALTH, "health", "\\b(?i:max(?:imum)? health|health)\\b"],
@@ -51,8 +68,12 @@ const PHRASES := [
 
 ## The Beam keyword's colour: a bright beam cyan.
 const BEAM_COLOR := Color(0.45, 0.95, 1.0)
+## Hit Effect's colour: a soft gold.
+const HIT_EFFECT_COLOR := Color("e8c86a")
 ## Immovability's colour: a sandy stone.
 const IMMOVABILITY_COLOR := Color(0.85, 0.74, 0.55)
+## Sap's colour: a dusky purple (for now; the user may change it).
+const SAP_COLOR := Color("b48ae0")
 
 static var _regex: RegEx
 static var _new_gambit: RegEx
@@ -76,6 +97,8 @@ static func extra_color(key: String) -> Color:
 			return color_of(Shard.Kind.HEALTH)
 		"beam":
 			return BEAM_COLOR
+		"vampirism":
+			return color_of(Shard.Kind.MIGHT)
 		"hinder":
 			return HinderStatus.TINT.lightened(0.25)
 		"bleed":
@@ -84,6 +107,10 @@ static func extra_color(key: String) -> Color:
 			return Stats.DAMAGE_TYPE_COLORS[Stats.DamageType.PURE]
 		"immovability":
 			return IMMOVABILITY_COLOR
+		"hiteffect":
+			return HIT_EFFECT_COLOR
+		"starburn":
+			return RampingBurnStatus.StarburnStar.COLOR
 		"silence":
 			return Silence.COLOR
 		"grit":
@@ -94,11 +121,30 @@ static func extra_color(key: String) -> Color:
 			return KnockUp.COLOR
 		"voltage":
 			return VoltageStatus.LIGHT
+		"monovirus":
+			return MonoVirusStatus.SETTINGS.color.lightened(0.15)
+		"sap":
+			return SAP_COLOR
 	return Color.WHITE
 
 
 static func _phrase_color(phrase: Array) -> Color:
 	return extra_color(phrase[0]) if phrase[0] is String else color_of(phrase[0])
+
+
+## A keyword's colour and icon path ("" for none), for its explanation box (KeywordBook).
+static func keyword_look(key: String) -> Dictionary:
+	match key:
+		"hyper":
+			return {"color": Stats.HYPER_WRACK_COLOR.lightened(0.2), "icon": ICON_DIR + "wrack.png"}
+		"uber":
+			return {"color": Stats.UBER_WRACK_COLOR, "icon": ICON_DIR + "wrack.png"}
+		"wrack":
+			return {"color": color_of(Shard.Kind.WRACK), "icon": ICON_DIR + "wrack.png"}
+	for phrase in PHRASES:
+		if phrase[0] is String and phrase[0] == key:
+			return {"color": _phrase_color(phrase), "icon": (ICON_DIR + phrase[1] + ".png") if phrase[1] != "" else ""}
+	return {"color": Color.WHITE, "icon": ""}
 
 
 static func icon_path(kind: Shard.Kind) -> String:
@@ -168,7 +214,12 @@ static func _format_words(text: String) -> String:
 			if m.get_string(i + 1) != "":
 				var phrase: Array = PHRASES[i]
 				var icon: String = (ICON_DIR + phrase[1] + ".png") if phrase[1] != "" else ""
-				out += _tag(_phrase_color(phrase), icon, m.get_string())
+				var tagged := _tag(_phrase_color(phrase), icon, m.get_string())
+				# A keyword: a [hint] with its definition (dotted underline, shown on hover).
+				var keyword := KeywordBook.key_for(phrase[0], m.get_string())
+				if keyword != "":
+					tagged = "[hint=\"%s\"]%s[/hint]" % [KeywordBook.definition(keyword), tagged]
+				out += tagged
 				break
 		at = m.get_end()
 	return out + _escape(text.substr(at))

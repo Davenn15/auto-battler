@@ -52,4 +52,4 @@ class CounterHit extends HitEffect:
 			return
 		var amount := BattleUnit.damage_bonus(credit_id, target, target.max_health * share)
 		var dealt := target.take_damage(amount, wrack_level, damage_type)
-		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

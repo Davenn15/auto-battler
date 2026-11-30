@@ -11,7 +11,9 @@ wrack_chance = 0.05
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Each Celerity Shard your units hold, alone or as part of a Keepsake, also gives {wrack_chance%} Wrack Chance. You get a Celerity Shard."
+description = "Your Celerity Shards grant {wrack_chance%} additional Wrack Chance.
+
+Gain 1 Celerity Shard."
 tier = 1
 granted_shards = 1
 shard_kind = 2
@@ -19,7 +21,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Each Celerity Shard your units hold, alone or as part of a Keepsake, also gives {wrack_chance%} Wrack Chance. You get two Celerity Shards."
+description = "Your Celerity Shards grant {wrack_chance%} additional Wrack Chance.
+
+Gain 2 Celerity Shards."
 tier = 2
 granted_shards = 2
 shard_kind = 2
@@ -27,7 +31,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Each Celerity Shard your units hold, alone or as part of a Keepsake, also gives {wrack_chance%} Wrack Chance. You get three Celerity Shards."
+description = "Your Celerity Shards grant {wrack_chance%} additional Wrack Chance.
+
+Gain 3 Celerity Shards."
 tier = 3
 granted_shards = 3
 shard_kind = 2
@@ -35,7 +41,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Each Celerity Shard your units hold, alone or as part of a Keepsake, also gives {wrack_chance%} Wrack Chance. You get four Celerity Shards."
+description = "Your Celerity Shards grant {wrack_chance%} additional Wrack Chance.
+
+Gain 4 Celerity Shards."
 tier = 4
 granted_shards = 4
 shard_kind = 2

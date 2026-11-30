@@ -23,9 +23,9 @@ func fire(unit: BattleUnit) -> bool:
 	var hits := 0
 	for enemy in ColumnWeapon.enemies_in_range(unit, radius_cells):
 		var dealt := enemy.take_damage(hit, level, damage_type, false, unit)
-		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 		hits += 1
-	unit.add_shield(unit.max_health * (shield_share + shield_per_enemy * hits), shield_duration, unit.get_instance_id())
+	unit.add_shield(unit.max_health * (shield_share + shield_per_enemy * hits), shield_duration, unit.get_instance_id(), false, false, self)
 	if KeepsakeVfx.enabled():
 		KeepsakeVfx.missile_blast(unit.get_parent(), unit.global_position,
 				(radius_cells + 0.5) * unit.grid.cell_spacing(), ColumnWeapon.COLOR)

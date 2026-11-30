@@ -30,4 +30,4 @@ class Burst extends Status:
 			if enemy != null and enemy != target and enemy.alive and enemy.team != unit.team \
 					and unit.grid.get_distance(target.cell, enemy.cell) <= effect.radius_cells:
 				var dealt := enemy.take_damage(amount * effect.share, 0, type, false, null)
-				unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+				unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)

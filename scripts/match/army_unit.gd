@@ -16,6 +16,9 @@ var ascensions: Array[Ascension] = []
 var match_stats: Dictionary = {}
 ## Stacks of Glory it has gained for the rest of the match (Codger B2).
 var glory: int = 0
+## Its owner's Aura-sink boost (0.1 = +10% attributes and max health), copied onto every unit
+## so it travels with the army (see MatchRules.sink_aura).
+var army_boost := 0.0
 
 
 func _init(p_data: UnitData = null) -> void:
@@ -29,6 +32,9 @@ func keepsake_slots() -> int:
 	for ascension in ascensions:
 		if ascension != null:
 			slots += ascension.keepsake_slots
+	for passive in _passives():
+		if passive != null:
+			slots += passive.extra_keepsake_slots()   # Furnace B1
 	return slots
 
 
@@ -105,6 +111,7 @@ func copy() -> ArmyUnit:
 	other.ascensions = ascensions.duplicate()
 	other.match_stats = match_stats.duplicate()
 	other.glory = glory
+	other.army_boost = army_boost
 	return other
 
 
@@ -115,7 +122,7 @@ func to_dict() -> Dictionary:
 		"unit": data.resource_path, "path": Array(path), "placed": placed,
 		"cell": [cell.x, cell.y], "items": items.map(func(k): return k.to_ref()), "buffs": buffs,
 		"ascensions": ascensions_to_array(ascensions),
-		"match_stats": _stats_to_dict(match_stats), "glory": glory,
+		"match_stats": _stats_to_dict(match_stats), "glory": glory, "army_boost": army_boost,
 	}
 
 
@@ -133,6 +140,7 @@ static func from_dict(d: Dictionary) -> ArmyUnit:
 	for key in stats:
 		unit.match_stats[int(key)] = float(stats[key])
 	unit.glory = int(d.get("glory", 0))
+	unit.army_boost = float(d.get("army_boost", 0.0))
 	return unit
 
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CombatTrack" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat_track.gd" id="1"]
+[ext_resource type="AudioStream" path="res://music/gambit_combat_2.mp3" id="2"]
+
+[resource]
+script = ExtResource("1")
+stream = ExtResource("2")
+factions = Array[String]([])
+speed = 1.0
+keep_pitch = true
+overtime_at = 30.0
+buildup_at = 28.0
+loop_from = 30.0
+volume_db = 0.0

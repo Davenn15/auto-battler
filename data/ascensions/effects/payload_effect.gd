@@ -1,6 +1,6 @@
 class_name PayloadEffect
 extends Passive
-## An Ascension effect (Obelisk, Payload): a unit's Gambit damage gives Stacks of Mono-Virus,
+## An Ascension effect (Obelisk, Payload; a chosen unit): its Gambit damage gives Stacks of Mono-Virus,
 ## once per enemy for each Gambit it plays (multi-hit Gambits don't give it every tick).
 
 @export var stacks: int = 1

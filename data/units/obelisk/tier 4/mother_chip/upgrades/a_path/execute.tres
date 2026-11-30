@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GambitExecuteEffect" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/effects/gambit_execute_effect.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+health_threshold = 0.2
+abduct = true
+passive_name = "Garbage Collection"
+description = "Her Gambit damage executes enemies it leaves at {health_threshold%} health or less."

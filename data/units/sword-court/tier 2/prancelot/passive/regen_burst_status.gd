@@ -15,7 +15,7 @@ func _init(p_source_id: int, p_per_second: float, p_duration: float) -> void:
 
 func tick(unit: BattleUnit, delta: float) -> void:
 	if unit.active:
-		unit.heal(per_second * minf(delta, time_left), source_id)
+		unit.heal(per_second * minf(delta, time_left), source_id, true, false, self)
 	time_left -= delta
 	if time_left <= 0.0:
 		unit.remove_status(self)

@@ -21,11 +21,16 @@ extends Resource
 @export var wrack_damage: float = 0.0
 ## Share of damage dealt that heals the wearer (0.1 = 10%).
 @export var vampirism: float = 0.0
+## Grit (see Grit): X Grit spreads X% of each hit over a few seconds.
+@export var grit: float = 0.0
 
 @export_group("Effect")
 ## The keepsake's special effect, as a Passive that adds its status at battle start.
 @export var effect: Passive
 @export_multiline var description: String = ""
+## Effects that come with the Keepsake besides `effect`, such as a keyword it grants
+## (Celeritous Stave's Swiftness). Empowering never changes these; empowered copies keep them.
+@export var keyword_effects: Array[Passive] = []
 ## True for a single loose Shard (only first_shard counts). It takes a keepsake slot.
 @export var is_shard: bool = false
 
@@ -36,7 +41,7 @@ extends Resource
 
 ## Stat properties an Empowerment adds to (same names on both).
 const STAT_PROPERTIES := ["might", "might_ward", "celerity", "celerity_ward", "insight",
-		"insight_ward", "health", "wrack_chance", "wrack_damage", "vampirism"]
+		"insight_ward", "health", "wrack_chance", "wrack_damage", "vampirism", "grit"]
 
 ## On an empowered copy (made by empowered()): the Shard kind that empowered it, the plain
 ## Keepsake it was made from, and the Empowerment's extra effects. -1 / null / [] otherwise.
@@ -197,7 +202,7 @@ func get_stat_bonuses() -> Dictionary:
 		Stats.Stat.CELERITY: celerity, Stats.Stat.CELERITY_WARD: celerity_ward,
 		Stats.Stat.INSIGHT: insight, Stats.Stat.INSIGHT_WARD: insight_ward,
 		Stats.Stat.WRACK_CHANCE: wrack_chance, Stats.Stat.WRACK_DAMAGE: wrack_damage,
-		Stats.Stat.VAMPIRISM: vampirism,
+		Stats.Stat.VAMPIRISM: vampirism, Stats.Stat.GRIT: grit,
 	}
 
 

@@ -272,10 +272,19 @@ var match_stats: Dictionary = {}
 ## Stacks of Glory from earlier fights: each raises its base max health, attributes and Wards by
 ## GLORY_SHARE. Set before the unit enters the tree.
 var glory: int = 0
+## Its owner's Aura-sink boost (MatchRules.sink_aura): base attributes and max health are this
+## much higher (0.1 = +10%). Set before the unit enters the tree.
+var army_boost := 0.0
 ## What this fight added to them, written back to its ArmyUnit afterwards (real fights
 ## only; see ArmySpawner.collect_match_gains).
 var match_gains: Dictionary = {}
 var glory_gained: int = 0
+## The key in match_stats / match_gains for max health gained for the rest of the match
+## (Furnace eating a Keepsake's Health). Not a Stats.Stat: it's added to max health.
+const MATCH_HEALTH := 100
+## Items this unit lost for the rest of the match this fight (eaten by a Furnace), written
+## back to its ArmyUnit afterwards like match_gains (see ArmySpawner.collect_match_gains).
+var match_items_lost: Array[Keepsake] = []
 const GLORY_SHARE := 0.05
 const GLORY_STATS := [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY,
 		Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]
@@ -290,6 +299,24 @@ var _base_health_before_glory := 0.0
 func gain_match_stat(stat: Stats.Stat, amount: float) -> void:
 	match_gains[stat] = match_gains.get(stat, 0.0) + amount
 	add_status(PermanentStatStatus.new(stat, amount))
+
+
+## Gains `amount` max health for the rest of the match: now (health rises with it) and in
+## every later fight (see MATCH_HEALTH).
+func gain_match_health(amount: float) -> void:
+	if amount == 0.0:
+		return
+	match_gains[MATCH_HEALTH] = match_gains.get(MATCH_HEALTH, 0.0) + amount
+	resize_health(max_health + amount, health + amount)
+
+
+## Takes `keepsake` off the unit for the rest of the match: gone from this fight now (its
+## stats and effect with it) and from its ArmyUnit afterwards.
+func lose_item_for_match(keepsake: Keepsake) -> void:
+	if not keepsakes.has(keepsake):
+		return
+	swap_keepsake_in_combat(null, keepsake)
+	match_items_lost.append(keepsake)
 
 
 ## Glory a unit can gain per combat, before statuses change it (Status.modify_glory_cap).
@@ -345,13 +372,15 @@ func _apply_data() -> void:
 	var chosen := get_chosen_upgrades()
 	var level := chosen.size()
 	_base_health_before_glory = data.max_health * Stats.upgrade_health_multiplier(level) \
-			* Stats.tier_health_multiplier(data.tier) * Stats.buff_health_multiplier(buffs)
+			* Stats.tier_health_multiplier(data.tier) * Stats.buff_health_multiplier(buffs) \
+			* (1.0 + army_boost)   # the Aura-sink boost
 	max_health = _base_health_before_glory * (1.0 + GLORY_SHARE * glory)   # Glory: +5% per stack
 	for keepsake in keepsakes:
 		max_health += keepsake.health
 	for ascension in ascensions:
 		if ascension.applies_to(data):
 			max_health += ascension.health
+	max_health += match_stats.get(MATCH_HEALTH, 0.0)   # max health kept from earlier fights
 	move_speed = 120
 	attack_range = data.attack_range_cells
 	health_regen = data.health_regen
@@ -381,7 +410,11 @@ func _apply_data() -> void:
 				* Stats.buff_multiplier(stat, buffs)
 	# Gains kept from earlier fights this match: stats first, then Glory on top of them.
 	for stat in match_stats:
-		base_stats[stat] = base_stats.get(stat, 0.0) + match_stats[stat]
+		if stat != MATCH_HEALTH:
+			base_stats[stat] = base_stats.get(stat, 0.0) + match_stats[stat]
+	if army_boost > 0.0:   # the Aura-sink boost: base attributes
+		for stat in [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY]:
+			base_stats[stat] = base_stats.get(stat, 0.0) * (1.0 + army_boost)
 	_base_before_glory = base_stats.duplicate()
 	if glory > 0:
 		for stat in GLORY_STATS:
@@ -1037,12 +1070,12 @@ func get_upgrade_level() -> int:
 
 ## Every damage source reports here (through the "damage_tracker" group). Vampirism heals
 ## from it unless `lifesteal` is false (damage over time like Mono-Virus).
-func record_damage(unit_id: int, amount: float, lifesteal: bool = true) -> void:
+func record_damage(unit_id: int, amount: float, lifesteal: bool = true, _source = null) -> void:
 	if unit_id == get_instance_id():
 		damage_dealt += amount
 		var vampirism := get_stat(Stats.Stat.VAMPIRISM)
 		if lifesteal and vampirism > 0.0 and amount > 0.0:
-			heal(amount * vampirism)
+			heal(amount * vampirism, 0, true, false, "Vampirism")
 		var hit_target := _direct_target_for(amount)
 		if hit_target != null:
 			for status in statuses.duplicate():
@@ -1068,11 +1101,11 @@ static func _direct_target_for(amount: float) -> BattleUnit:
 	return found
 
 
-func record_healing(_unit_id: int, _amount: float) -> void:
+func record_healing(_unit_id: int, _amount: float, _source = null) -> void:
 	pass
 
 
-func record_shielding(_unit_id: int, _amount: float) -> void:
+func record_shielding(_unit_id: int, _amount: float, _source = null) -> void:
 	pass
 
 ## Equips a keepsake if there's a free slot. Returns false if the unit is full.
@@ -1082,6 +1115,9 @@ func max_keepsakes() -> int:
 	for ascension in ascensions:
 		if ascension != null and ascension.applies_to(data):
 			slots += ascension.keepsake_slots
+	for passive in passives:
+		if passive != null:
+			slots += passive.extra_keepsake_slots()   # Furnace B1
 	return slots
 
 
@@ -1170,11 +1206,14 @@ func status_sources() -> Dictionary:
 	return out
 
 func _start_keepsake_effect(keepsake: Keepsake) -> void:
-	if keepsake.effect == null and keepsake.extra_effects.is_empty():
+	if keepsake.effect == null and keepsake.extra_effects.is_empty() and keepsake.keyword_effects.is_empty():
 		return
 	var before := statuses.duplicate()
 	if keepsake.effect != null:
 		keepsake.effect.on_battle_start(self)
+	for keyword in keepsake.keyword_effects:   # keywords it grants (Swiftness, ...)
+		if keyword != null:
+			keyword.on_battle_start(self)
 	for extra in keepsake.extra_effects:   # an Empowerment's extra effects
 		if extra != null:
 			extra.on_battle_start(self)
@@ -1282,17 +1321,26 @@ func _apply_battle_start_effects() -> void:
 	add_status(Grit.new())
 	add_status(Scar.new())
 	for passive in passives:
+		origin = DamageSource.name_of(passive, get_instance_id())
 		passive.on_battle_start(self)
+	origin = ""
 	_keepsake_effect_statuses.clear()
 	for keepsake in keepsakes:
 		add_status(KeepsakeStatsStatus.new(keepsake))
+		origin = keepsake.keepsake_name
+		if keepsake.effect != null:
+			keepsake.effect.set_meta(&"source_name", keepsake.keepsake_name)
 		_start_keepsake_effect(keepsake)
+		origin = ""
 	for ascension in ascensions:
 		if not ascension.applies_to(data):
 			continue
 		add_status(Ascension.StatsStatus.new(ascension))
 		if ascension.effect != null:
+			ascension.effect.set_meta(&"source_name", ascension.ascension_name)
+			origin = ascension.ascension_name
 			ascension.effect.on_battle_start(self)
+			origin = ""
 
 
 func stop_combat() -> void:
@@ -1319,7 +1367,7 @@ func _physics_process(delta: float) -> void:
 				_blocked_targets.erase(id)
 	if _stunned_time > 0.0:
 		_stunned_time -= delta   # stunned: no winding up an attack
-	elif not _is_channeling():
+	elif not _attacks_paused():
 		_attack_timer = maxf(_attack_timer - delta, 0.0)
 	if _stun_swirl != null:
 		_stun_swirl.visible = _stunned_time > 0.0
@@ -1330,7 +1378,7 @@ func _physics_process(delta: float) -> void:
 	_update_pending_heal_bar()
 	_update_attack_bar()
 	if active:
-		heal(get_health_regen() * delta, 0, false)
+		heal(get_health_regen() * delta, 0, false, false, "Regeneration")
 		var charge_regen := get_charge_regen()
 		if charge_regen > 0.0 and gambit != null:
 			gain_charge(charge_regen * delta)
@@ -1359,6 +1407,8 @@ func _physics_process(delta: float) -> void:
 		_update_charge_bar()
 		if _cast_timer <= 0.0:
 			_finish_gambit()
+		elif Swiftness.has(self):
+			_swift_attack()   # Swiftness: attacks carry on through the cast (no moving)
 		return
 
 	if not _is_valid_target(target):
@@ -1420,7 +1470,7 @@ func _enemy_in_range() -> BattleUnit:
 ## target, a status that blocks attacks) stops it. Attack Beams are attacks, so they use
 ## this too; `except` is the Beam's own status, which blocks the normal attack itself.
 func can_attack_now(enemy, except: Status = null) -> bool:
-	if not active or not alive or _stunned_time > 0.0 or _is_channeling() or _moving:
+	if not active or not alive or _stunned_time > 0.0 or _attacks_paused() or _moving:
 		return false
 	if not is_instance_valid(enemy) or not _is_valid_target(enemy):
 		return false
@@ -1435,6 +1485,21 @@ func can_attack_now(enemy, except: Status = null) -> bool:
 ## (dashes, channels, flurries, tosses). Its attack timer doesn't wind up meanwhile.
 func _is_channeling() -> bool:
 	return _casting or _locked_time > 0.0
+
+
+## True while the Gambit stops this unit's attacks: held by it, or casting it without
+## Swiftness (see Swiftness).
+func _attacks_paused() -> bool:
+	return _locked_time > 0.0 or (_casting and not Swiftness.has(self))
+
+
+## A Swift unit's attack during its cast: keeps (or picks) a target and attacks it when
+## the attack is ready and the target is in range. It never steps while casting.
+func _swift_attack() -> void:
+	if not _is_valid_target(target):
+		target = _enemy_in_range()
+	if target != null and _attack_timer <= 0.0 and can_attack_now(target):
+		_attack(target)
 
 ## The target that has been within effective range (attack range + RETARGET_SLACK) since
 ## it was picked. Untyped: it may be freed. Leaving effective range drops that target.
@@ -1762,6 +1827,8 @@ func _attack(enemy: BattleUnit, extra_damage: float = 0.0, extra_wrack_chance: f
 		if not no_hit_effects:
 			var effect : HitEffect = status.get_hit_effect(self)
 			if effect != null:
+				if not effect.has_meta(&"source_name"):   # named after its status, for the damage meter
+					effect.set_meta(&"source_name", DamageSource.name_of(status, get_instance_id()))
 				hit_effects.append(effect)
 		status.on_attack(self)
 	if not no_hit_effects:
@@ -1776,7 +1843,7 @@ func _attack(enemy: BattleUnit, extra_damage: float = 0.0, extra_wrack_chance: f
 	_play_melee_swing(enemy.global_position)
 	KeepsakeVfx.hit_mark(enemy, (enemy.global_position - global_position).angle(), team_color(team))
 	var dealt := enemy.take_damage(hit_damage, wrack_level, get_attack_damage_type(), ignores_wards(), self)
-	get_tree().call_group("damage_tracker", "record_damage", get_credit_id(), dealt)
+	get_tree().call_group("damage_tracker", "record_damage", get_credit_id(), dealt, true, attack_source())
 	gain_charge_from_attack(dealt, enemy)
 	enemy.gain_charge_from_hit(dealt)
 	enemy.notify_attacked(self, dealt)
@@ -1846,6 +1913,10 @@ static func gambit_damage_dealt(caster, p_target: BattleUnit, dealt: float) -> v
 	# A Wracking Gambit hit (one with no attacker) counts as the caster Wracking.
 	if p_target.last_hit_attacker == null and p_target.incoming_wrack_level > 0:
 		BattleUnit.note_wrack(caster, p_target)
+	# The target hears who damaged it (a hit that named the caster already told it).
+	if p_target.last_hit_attacker != caster:
+		for status in p_target._with(&"on_damaged_by").duplicate():
+			status.on_damaged_by(p_target, caster, dealt)
 	for status in caster.statuses.duplicate():
 		status.on_gambit_damage(caster, p_target, dealt)
 
@@ -2164,12 +2235,12 @@ func can_wrack_kind(kind: Stats.EffectKind) -> bool:
 
 
 ## What a wrack at `level` multiplies an effect's numbers by: the unit's wrack damage,
-## plus the Gambit bonus for Gambit damage that could already wrack.
+## plus Spellwrack's extra Wrack Damage for Gambit damage (`already_can`: the Gambit can
+## Wrack on its own, one more Spellwrack instance).
 func effect_wrack_multiplier(level: int, kind: Stats.EffectKind, already_can: bool = false) -> float:
 	var wrack_damage := get_stat(Stats.Stat.WRACK_DAMAGE)
-	if kind == Stats.EffectKind.GAMBIT_DAMAGE and already_can:
-		for status in statuses:
-			wrack_damage += status.gambit_wrack_bonus(self)
+	if kind == Stats.EffectKind.GAMBIT_DAMAGE:
+		wrack_damage += Spellwrack.extra_wrack_damage(self, already_can)
 	return Stats.wrack_multiplier(level, wrack_damage)
 
 
@@ -2364,6 +2435,8 @@ func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.D
 	last_hit_attacker = attacker
 	_note_direct_damage(self, dealt, show_numbers)
 	if attacker != null and dealt > 0.0 and is_instance_valid(attacker):
+		for status in _with(&"on_damaged_by").duplicate():
+			status.on_damaged_by(self, attacker, dealt)
 		for status in attacker._with(&"on_damage_landed").duplicate():
 			status.on_damage_landed(attacker, self, dealt)
 		if wrack_level > 0:
@@ -2599,7 +2672,8 @@ func show_float_text(text: String, color: Color = Color.WHITE, font_size: int = 
 	return label
 
 ## `from_gambit`: the healer's Gambit is doing it (Keepsakes like Manalyzer care).
-func heal(amount: float, source_id: int = 0, can_wrack: bool = true, from_gambit: bool = false) -> void:
+## `source`: what's healing, for the damage meter (see DamageSource).
+func heal(amount: float, source_id: int = 0, can_wrack: bool = true, from_gambit: bool = false, source = null) -> void:
 	if previewing:
 		return
 	if not alive or amount <= 0.0:
@@ -2626,7 +2700,7 @@ func heal(amount: float, source_id: int = 0, can_wrack: bool = true, from_gambit
 		health += healed
 		_update_health_bar()
 		_flash_health_gain(health - healed, health)   # the stretch of bar this heal filled
-		get_tree().call_group("damage_tracker", "record_healing", healer_id, healed)
+		get_tree().call_group("damage_tracker", "record_healing", healer_id, healed, source)
 		for status in _with(&"on_healed").duplicate():
 			status.on_healed(self, healed)
 	if amount > healed:
@@ -2686,7 +2760,21 @@ func get_health_regen() -> float:
 		regen = status.modify_final_health_regen(self, regen)
 	return maxf(regen, 0.0)
 
+## The ability whose effects are being set up right now (a Passive, Keepsake or Ascension
+## starting combat, or a Gambit's opening): statuses added meanwhile take its name, for
+## the damage meter.
+static var origin := ""
+## What the unit's next attacks count as on the damage meter; abilities that attack for
+## the unit (Vere's falling stars) set it for the moment they strike.
+var attack_label := ""
+
+func attack_source() -> String:
+	return attack_label if attack_label != "" else DamageSource.ATTACKS
+
+
 func add_status(status: Status) -> void:
+	if status.source_name == "" and origin != "":
+		status.source_name = origin
 	statuses.append(status)
 	_hook_lists.clear()
 	status.on_applied(self)
@@ -2768,7 +2856,7 @@ func get_shield() -> float:
 ## Gambit gives it, which blocks Charge until it breaks or runs out. A unit's own shields
 ## absorb damage before anyone else's. Returns the shield actually given.
 ## `from_gambit`: the giver's Gambit is doing it (Keepsakes like Manalyzer care).
-func add_shield(amount: float, duration: float, source_id: int, locks_charge := false, from_gambit := false) -> float:
+func add_shield(amount: float, duration: float, source_id: int, locks_charge := false, from_gambit := false, source = null) -> float:
 	if not alive or amount <= 0.0:
 		return 0.0
 	var giver := instance_from_id(source_id) as BattleUnit
@@ -2788,7 +2876,7 @@ func add_shield(amount: float, duration: float, source_id: int, locks_charge := 
 	shield.locks_charge = locks_charge
 	add_status(shield)
 	place_own_shield(shield)
-	get_tree().call_group("damage_tracker", "record_shielding", source_id, amount)
+	get_tree().call_group("damage_tracker", "record_shielding", source_id, amount, source)
 	for status in statuses.duplicate():
 		status.on_shield_gained(self, amount)
 	return amount
@@ -2858,11 +2946,14 @@ func _run_gambit() -> void:
 		return
 	var before := statuses.duplicate()
 	var timer_before := _attack_timer
-	gambit.execute(self)
+	origin = DamageSource.name_of(gambit, get_instance_id())
+	gambit.execute(self)   # statuses its opening adds are named after it
+	origin = ""
 	# The next attack winds up from the start after a cast, sized after the Gambit has run
 	# so a Celerity buff it gives already counts for that first attack. If the Gambit set
-	# the timer itself (e.g. by attacking), a longer wait it chose is kept.
-	if gambit_resets_attack and alive:
+	# the timer itself (e.g. by attacking), a longer wait it chose is kept. Swiftness skips
+	# this: a Swift unit's attacks carry on as if nothing happened.
+	if gambit_resets_attack and alive and not Swiftness.has(self):
 		var full := get_attack_cooldown()
 		_attack_timer = full if _attack_timer == timer_before else maxf(_attack_timer, full)
 		_attack_cooldown_total = full   # the real cooldown, so _rescale_attack_timer leaves a longer wait alone

@@ -59,7 +59,7 @@ func _strike(caster: BattleUnit, enemy, hit: float) -> void:
 	var amount := hit * caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
 	var dealt: float = enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)
-	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt)
+	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
 	if _alive(enemy):
 		enemy.stun(stun_duration, caster)
 

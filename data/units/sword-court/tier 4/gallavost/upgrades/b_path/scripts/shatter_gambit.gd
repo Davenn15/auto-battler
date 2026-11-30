@@ -59,7 +59,7 @@ func _wants_rebuild(caster: BattleUnit) -> bool:
 # ---------- Shielded: shatter ----------
 
 func _shatter(caster: BattleUnit) -> void:
-	caster.add_shield(shield_gain, INF, caster.get_instance_id(), false, true)
+	caster.add_shield(shield_gain, INF, caster.get_instance_id(), false, true, self)
 	caster.lock_for(channel_time)
 	await caster.get_tree().create_timer(channel_time, true, true).timeout
 	if not _alive(caster) or not caster.active:
@@ -74,7 +74,7 @@ func _shatter(caster: BattleUnit) -> void:
 	for enemy in _enemies_in_reach(caster):
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, caster.get_attack_damage_type(), ignore)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
 		if stun_time > 0.0 and dealt > 0.0 and enemy.alive:
 			enemy.stun(stun_time, caster)
 
@@ -122,7 +122,7 @@ func _rebuild(caster: BattleUnit) -> void:
 	if _alive(caster) and caster.is_inside_tree():
 		caster.remove_status(airborne)
 		_float(caster, float_height)
-		caster.get_tree().call_group("damage_tracker", "record_shielding", caster.get_instance_id(), shield.shield)
+		caster.get_tree().call_group("damage_tracker", "record_shielding", caster.get_instance_id(), shield.shield, self)
 
 
 ## Her passive's status, which remembers her starting shield and whether she's rebuilt.

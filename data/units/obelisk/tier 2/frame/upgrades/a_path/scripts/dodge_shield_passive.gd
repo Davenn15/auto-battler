@@ -22,4 +22,4 @@ class DodgeShieldStatus extends Status:
 
 	func on_dodge(unit: BattleUnit) -> void:
 		if unit.dodged_damage > 0.0:
-			unit.add_shield(unit.dodged_damage * passive.share, passive.duration, unit.get_instance_id())
+			unit.add_shield(unit.dodged_damage * passive.share, passive.duration, unit.get_instance_id(), false, false, self)

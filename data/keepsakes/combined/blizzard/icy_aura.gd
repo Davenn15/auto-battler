@@ -41,4 +41,4 @@ class Chill extends Status:
 					SupportCutStatus.apply(enemy, "blizzard_%d" % unit.get_instance_id(), effect.support_cut, 1.25)
 				var dealt := enemy.take_damage(BattleUnit.damage_bonus(unit, enemy, effect.damage), 0, effect.damage_type, false, null, false)
 				enemy.add_running_damage("icy_%d" % unit.get_instance_id(), dealt, Stats.damage_color(effect.damage_type), 0, 1.25)
-				unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_instance_id(), dealt)
+				unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_instance_id(), dealt, true, self)

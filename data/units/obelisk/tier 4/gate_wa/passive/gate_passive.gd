@@ -136,7 +136,7 @@ class GateStatus extends Status:
 				continue
 			if not (GateRules.is_newcomer(ally) if wide else GateRules.is_follower(ally, unit)):
 				continue
-			ally.heal(ally.max_health * passive.cast_heal_share, unit.get_instance_id(), false)
+			ally.heal(ally.max_health * passive.cast_heal_share, unit.get_instance_id(), false, false, self)
 			GateBoonStatus.add_to(ally, passive.cast_stat_bonus)
 			KeepsakeVfx.pulse_glow(ally, "VfxGateBoon", GateRules.COLOR, 0.6)
 

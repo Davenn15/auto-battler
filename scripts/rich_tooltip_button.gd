@@ -30,4 +30,13 @@ static func make_tooltip(for_text: String, is_bbcode: bool = false) -> Control:
 	root.add_child(label)
 	label.custom_minimum_size.y = label.get_content_height()
 	root.remove_child(label)
-	return label
+	# Its keywords explained in boxes beside it (the mouse can't reach into a tooltip).
+	var keywords := KeywordBook.column_for(label.text)
+	if keywords == null:
+		return label
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(label)
+	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(keywords)
+	return row

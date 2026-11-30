@@ -1,7 +1,8 @@
 class_name GameSettings
 extends RefCounted
 ## Player settings kept between sessions in user://settings.cfg: the volume of sound
-## effects (the "Sounds" bus) and of music (the "Music" bus). Loaded and applied the first
+## effects (the "Sounds" bus) and of music (the "Music" bus), and the Glossary tab (and
+## Ascension pool) last open. Loaded and applied the first
 ## time anything asks, which is at the latest when the first sound or music plays, so no
 ## scene has to remember to.
 
@@ -12,6 +13,8 @@ const MUSIC_BUS := &"Music"
 static var _loaded := false
 static var _effects_volume := 1.0   # 0 = silent, 1 = full
 static var _music_volume := 1.0
+static var _glossary_tab := "units"
+static var _glossary_pool := ""   # the Ascensions tab's pool: "" = Neutral, else a faction
 
 
 ## Sound effects volume, 0 to 1.
@@ -45,6 +48,27 @@ static func set_music_volume(value: float, save_now: bool = true) -> void:
 		save()
 
 
+## The Glossary tab last open ("units", "keepsakes" or "ascensions"), and its Ascension pool.
+static func glossary_tab() -> String:
+	ensure_loaded()
+	return _glossary_tab
+
+
+static func glossary_pool() -> String:
+	ensure_loaded()
+	return _glossary_pool
+
+
+## Remembers the Glossary's tab and Ascension pool, and saves them.
+static func set_glossary_view(tab: String, pool: String) -> void:
+	ensure_loaded()
+	if tab == _glossary_tab and pool == _glossary_pool:
+		return
+	_glossary_tab = tab
+	_glossary_pool = pool
+	save()
+
+
 ## Reads the saved settings and applies them, once per run.
 static func ensure_loaded() -> void:
 	if _loaded:
@@ -54,6 +78,8 @@ static func ensure_loaded() -> void:
 	if config.load(PATH) == OK:
 		_effects_volume = clampf(float(config.get_value("sound", "effects_volume", 1.0)), 0.0, 1.0)
 		_music_volume = clampf(float(config.get_value("sound", "music_volume", 1.0)), 0.0, 1.0)
+		_glossary_tab = str(config.get_value("glossary", "tab", "units"))
+		_glossary_pool = str(config.get_value("glossary", "pool", ""))
 	_apply()
 
 
@@ -63,6 +89,8 @@ static func save() -> void:
 	config.load(PATH)   # keep anything else already in the file
 	config.set_value("sound", "effects_volume", _effects_volume)
 	config.set_value("sound", "music_volume", _music_volume)
+	config.set_value("glossary", "tab", _glossary_tab)
+	config.set_value("glossary", "pool", _glossary_pool)
 	config.save(PATH)
 
 

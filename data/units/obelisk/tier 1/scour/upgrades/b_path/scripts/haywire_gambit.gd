@@ -38,7 +38,7 @@ func execute(caster: BattleUnit) -> void:
 	for enemy in _enemies_near(caster, caster.cell):
 		var dealt := enemy.take_damage(hit, 0, damage_type, ignore_wards, caster)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 	# The blast kills him, unless something saves him from death (his hero Ascension).
 	caster.health = 0.0
 	if not caster._escapes_death():

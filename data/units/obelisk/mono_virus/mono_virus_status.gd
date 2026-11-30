@@ -2,10 +2,11 @@ class_name MonoVirusStatus
 extends Status
 ## Mono-Virus, used across the Obelisk faction. A debuff that lasts the rest of combat:
 ## each stack deals a share of the carrier's max health every second, or a flat minimum if
-## that's higher, and stacks have no limit. When the carrier dies, its stacks jump to its nearest living ally.
+## that's higher, and stacks have no limit. It doesn't spread on its own: with the Total
+## Infection Ascension, a share of a dying carrier's stacks jump to its nearest living ally.
 ## Give stacks with MonoVirusStatus.infect(); never add this status directly.
 
-## Its numbers (damage, wards, jumping, colour) are in mono_virus.tres, next to this script.
+## Its numbers (damage, wards, colour) are in mono_virus.tres, next to this script.
 const SETTINGS: MonoVirusSettings = preload("res://data/units/obelisk/mono_virus/mono_virus.tres")
 const GLOW_KEY := "VfxMonoVirus"
 const BADGE_KEY := "VfxMonoVirusCount"
@@ -68,20 +69,22 @@ func tick(unit: BattleUnit, delta: float) -> void:
 		amount *= Stats.ward_multiplier(unit.get_stat(Stats.ward_stat_for(SETTINGS.damage_type)))
 	var dealt := unit.take_warded_damage(BattleUnit.damage_bonus(credit_id, unit, amount), false,
 			Stats.DamageType.PURE if SETTINGS.ignore_wards else SETTINGS.damage_type)   # ignoring Wards: Pure
-	unit.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, false)   # no Vampirism
+	unit.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, false, self)   # no Vampirism
 	unit.add_running_damage("virus", dealt, SETTINGS.color)
 
 
-## The carrier died: its stacks (or a share of them) jump to its nearest living ally.
+## The carrier died: if its enemies have Total Infection, a share of its stacks jump to
+## its nearest living ally.
 func _on_carrier_died(dead: BattleUnit) -> void:
-	if not SETTINGS.transfers_on_death or stacks <= 0:
+	if stacks <= 0:
+		return
+	var share := TotalInfectionEffect.share_against(dead)
+	if share <= 0.0:
 		return
 	var heir := _nearest_ally(dead)
 	if heir == null:
 		return
 	KeepsakeVfx.virus_jump(dead.global_position, heir)
-	# Mother-Chip's A2 makes every stack jump, not just the usual share.
-	var share := 1.0 if VirusRotPassive.full_transfer_against(dead) else SETTINGS.transfer_share
 	infect(heir, maxi(floori(stacks * share), 1), credit_id)
 
 

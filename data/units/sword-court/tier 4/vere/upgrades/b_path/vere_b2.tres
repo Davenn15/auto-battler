@@ -1,12 +1,18 @@
-[gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://fymaglv5n1yl"]
+[gd_resource type="Resource" script_class="Upgrade" format=3]
 
-[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1_0sst3"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2_b6rd2"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/vere/upgrades/b_path/scripts/gambit_shield_passive.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="3"]
+
+[sub_resource type="Resource" id="Shield"]
+script = ExtResource("2")
+passive_name = "Starlit Guard"
+shield = 150.0
+insight_scaling = 1.0
+shield_duration = 3.0
+description = "Whenever Vere plays her Gambit, she gains a {shield+insight_scaling|shield} Shield for {shield_duration|shieldtime} seconds."
 
 [resource]
-script = ExtResource("1_0sst3")
-description = "Each kill during Starfall adds {strikes_per_kill} strikes (up to {max_extra_strikes} more)."
-gambit_overrides = Dictionary[String, float]({
-"strikes_per_kill": 3.0
-})
-metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"
+script = ExtResource("1")
+description = "Whenever Vere plays her Gambit, she gains a {shield+insight_scaling|shield} Shield for {shield_duration|shieldtime} seconds."
+passives = Array[ExtResource("3")]([SubResource("Shield")])

@@ -10,6 +10,10 @@ var hp: int = MatchRules.START_HP
 var aura: int = MatchRules.start_aura()
 var aura_received: int = MatchRules.start_aura()   # counts toward MatchRules.max_aura_received()
 var reserve: int = MatchRules.START_RESERVE
+## Aura sunk into the army-wide boost once all Aura has been granted (MatchRules.sink_aura).
+var sunk_aura := 0
+## Combats won in a row (a loss resets it); raises the round part of your loss damage.
+var win_streak := 0
 ## True only for the person playing on this computer: spending makes a sound (see spent).
 var plays_sounds := false
 
@@ -84,6 +88,8 @@ func copy() -> PlayerState:
 	other.hp = hp
 	other.aura = aura
 	other.aura_received = aura_received
+	other.sunk_aura = sunk_aura
+	other.win_streak = win_streak
 	other.reserve = reserve
 	other.units = ArmyUnit.copy_army(units)
 	other.inventory = inventory.duplicate()

@@ -1,35 +1,15 @@
 class_name VirusRotPassive
 extends Passive
-## Mother-Chip's A path, one passive per upgrade, each switching on its part:
-##   A: enemies lose a share of their healing, shielding and wards for each Mono-Virus
-##      stack on them, up to a cap.
-##   A1: her team gains Charge every second for each Mono-Virus stack on enemies.
-##   A2: enemies who die pass ALL their Mono-Virus stacks to their nearest ally, not half
-##       (MonoVirusStatus checks for this passive's marker on a living enemy of theirs).
+## Mother-Chip's A (Monocratic): enemies lose a share of the healing and shielding they get
+## for each Mono-Virus stack on them, up to a cap.
 
-## A: share lost per stack (0.04 = 4%), and the most that can be lost.
-@export_range(0.0, 1.0, 0.01) var rot_per_stack: float = 0.0
-@export_range(0.0, 1.0, 0.05) var rot_cap: float = 0.6
-## A1: Charge per second each ally gains for each Mono-Virus stack on enemies.
-@export var charge_per_stack: float = 0.0
-## A2: dying enemies pass on all their stacks.
-@export var full_transfer: bool = false
+## Share lost per stack (0.05 = 5%), and the most that can be lost.
+@export_range(0.0, 1.0, 0.01) var rot_per_stack: float = 0.05
+@export_range(0.0, 1.0, 0.05) var rot_cap: float = 0.4
 
 
 func on_battle_start(unit: BattleUnit) -> void:
 	unit.add_status(RotSource.new(self))
-
-
-## True if `dead`'s enemies include a living Mother-Chip with A2.
-static func full_transfer_against(dead: BattleUnit) -> bool:
-	for node in dead.get_tree().get_nodes_in_group("units"):
-		var unit := node as BattleUnit
-		if unit == null or not unit.alive or unit.team == dead.team:
-			continue
-		for status in unit.statuses:
-			if status is RotSource and status.passive.full_transfer:
-				return true
-	return false
 
 
 class RotSource extends Status:
@@ -41,34 +21,22 @@ class RotSource extends Status:
 		passive = p_passive
 
 	func tick(unit: BattleUnit, delta: float) -> void:
-		if not unit.active or not unit.alive:
+		if not unit.active or not unit.alive or passive.rot_per_stack <= 0.0:
 			return
-		if passive.rot_per_stack > 0.0:
-			_timer -= delta
-			if _timer <= 0.0:
-				_timer = RECHECK
-				for node in unit.get_tree().get_nodes_in_group("units"):
-					var enemy := node as BattleUnit
-					if enemy != null and enemy.alive and enemy.team != unit.team and MonoVirusStatus.stacks_on(enemy) > 0:
-						RotStatus.refresh_on(enemy, unit.get_instance_id(), passive.rot_per_stack, passive.rot_cap)
-		if passive.charge_per_stack > 0.0:
-			var stacks := 0
-			for node in unit.get_tree().get_nodes_in_group("units"):
-				var enemy := node as BattleUnit
-				if enemy != null and enemy.alive and enemy.team != unit.team:
-					stacks += MonoVirusStatus.stacks_on(enemy)
-			if stacks > 0:
-				for node in unit.get_tree().get_nodes_in_group("units"):
-					var ally := node as BattleUnit
-					if ally != null and ally.alive and ally.active and ally.team == unit.team:
-						ally.gain_charge(passive.charge_per_stack * stacks * delta)
+		_timer -= delta
+		if _timer > 0.0:
+			return
+		_timer = RECHECK
+		for node in unit.get_tree().get_nodes_in_group("units"):
+			var enemy := node as BattleUnit
+			if enemy != null and enemy.alive and enemy.team != unit.team and MonoVirusStatus.stacks_on(enemy) > 0:
+				RotStatus.refresh_on(enemy, unit.get_instance_id(), passive.rot_per_stack, passive.rot_cap)
 
 
-## On an enemy with Mono-Virus near a Mother-Chip with A: less healing, shielding and wards
+## On an enemy with Mono-Virus while a Mother-Chip with A is alive: less healing and shielding
 ## for each stack (read live). Lasts a moment after its last refresh.
 class RotStatus extends Status:
 	const LINGER := 0.4
-	const WARDS := [Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]
 	var source_id: int
 	var per_stack: float
 	var cap: float
@@ -102,9 +70,6 @@ class RotStatus extends Status:
 
 	func modify_shield_received(_target: BattleUnit, amount: float) -> float:
 		return amount * _keep()
-
-	func modify_stat(_target: BattleUnit, stat: Stats.Stat, value: float) -> float:
-		return value * _keep() if stat in WARDS else value
 
 	func tick(unit: BattleUnit, delta: float) -> void:
 		_left -= delta

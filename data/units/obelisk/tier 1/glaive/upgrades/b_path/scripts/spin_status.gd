@@ -2,17 +2,17 @@ class_name SpinStatus
 extends Status
 ## Glaive spinning like a sawblade: every Tick seconds he damages every enemy within Radius
 ## Cells. While spinning he can't attack or gain Charge, but he can still move.
-##   B1: a chance to deflect each incoming shot back at its shooter.
-##   B2: each spin hit leaves a bleed (see BleedStatus).
+##   B1: extra Insight while spinning, and he can gain Charge.
+##   B2: each spin hit inflicts Bleed (see Bleed).
 
 var time_left: float
 var radius_cells: int
 var tick_time: float
 var damage: float
 var damage_type: int
-var deflect_chance: float
-var bleed_percent: float      # share of the target's max health per second
-var bleed_duration: float
+var insight_bonus := 0.0      # B1
+var charge_ok := false        # B1: Charge while spinning
+var bleed := 0.0              # B2: Bleed per hit
 var _tick_left := 0.0
 var _visual: Node2D
 
@@ -40,16 +40,11 @@ func on_removed(_unit: BattleUnit) -> void:
 
 
 func blocks_charge_gain(_unit: BattleUnit) -> bool:
-	return true
+	return not charge_ok
 
 
-func try_reflect(unit: BattleUnit, projectile: Projectile) -> bool:
-	if deflect_chance <= 0.0 or CombatRng.randf() >= deflect_chance:
-		return false
-	if not projectile.reflect(unit, unit.get_stat(Stats.Stat.WRACK_CHANCE)):
-		return false
-	unit.show_float_text("Deflect", GlaiveRotor.ROTOR_COLOR)
-	return true
+func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
+	return value + insight_bonus if stat == Stats.Stat.INSIGHT else value
 
 
 func blocks_attacks(_unit: BattleUnit) -> bool:
@@ -76,9 +71,9 @@ func tick(unit: BattleUnit, delta: float) -> void:
 			continue
 		var dealt := enemy.take_damage(damage, 0, damage_type, false, unit)
 		BattleUnit.gambit_damage_dealt(unit, enemy, dealt)   # Gambit damage (see BattleUnit)
-		unit.get_tree().call_group("damage_tracker", "record_damage", id, dealt)
-		if bleed_percent > 0.0 and dealt > 0.0 and enemy.alive:
-			enemy.add_status(BleedStatus.new(id, bleed_percent * enemy.max_health, bleed_duration))
+		unit.get_tree().call_group("damage_tracker", "record_damage", id, dealt, true, self)
+		if bleed > 0.0 and dealt > 0.0 and enemy.alive:
+			Bleed.apply(enemy, bleed, unit)
 
 
 ## A spinning toothed ring around Glaive, and Glaive himself spinning inside it.

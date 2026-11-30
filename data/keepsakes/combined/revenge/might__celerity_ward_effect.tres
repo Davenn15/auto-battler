@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_eff")
-per_stack = 0.01
-max_stacks = 10
+guard = 0.2
+amplify = 0.2
 metadata/_custom_type_script = "uid://cutosljkxm3q8"

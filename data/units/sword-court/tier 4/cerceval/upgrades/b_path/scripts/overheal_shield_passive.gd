@@ -28,7 +28,7 @@ class OverhealStatus extends Status:
 		if added <= 0.0:
 			return
 		_shield.shield += added
-		unit.get_tree().call_group("damage_tracker", "record_shielding", unit.get_instance_id(), added)
+		unit.get_tree().call_group("damage_tracker", "record_shielding", unit.get_instance_id(), added, self)
 
 
 ## The Shield itself: like any shield, but it goes away once it's used up.

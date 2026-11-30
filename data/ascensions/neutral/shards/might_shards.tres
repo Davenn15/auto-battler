@@ -11,7 +11,9 @@ vampirism = 0.03
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Each Might Shard your units hold, alone or as part of a Keepsake, also gives {vampirism%} Vampirism. You get a Might Shard."
+description = "Your Might Shards grant {vampirism%} additional Vampirism.
+
+Gain 1 Might Shard."
 tier = 1
 granted_shards = 1
 shard_kind = 0
@@ -19,7 +21,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Each Might Shard your units hold, alone or as part of a Keepsake, also gives {vampirism%} Vampirism. You get two Might Shards."
+description = "Your Might Shards grant {vampirism%} additional Vampirism.
+
+Gain 2 Might Shards."
 tier = 2
 granted_shards = 2
 shard_kind = 0
@@ -27,7 +31,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Each Might Shard your units hold, alone or as part of a Keepsake, also gives {vampirism%} Vampirism. You get three Might Shards."
+description = "Your Might Shards grant {vampirism%} additional Vampirism.
+
+Gain 3 Might Shards."
 tier = 3
 granted_shards = 3
 shard_kind = 0
@@ -35,7 +41,9 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Each Might Shard your units hold, alone or as part of a Keepsake, also gives {vampirism%} Vampirism. You get four Might Shards."
+description = "Your Might Shards grant {vampirism%} additional Vampirism.
+
+Gain 4 Might Shards."
 tier = 4
 granted_shards = 4
 shard_kind = 0

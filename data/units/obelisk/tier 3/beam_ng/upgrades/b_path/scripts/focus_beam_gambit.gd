@@ -167,4 +167,4 @@ class FocusMarkStatus extends Status:
 				or not unit.alive:
 			return
 		var extra := unit.take_damage(unit.max_health * share, 0, attacker.get_attack_damage_type(), false, attacker, false)
-		unit.get_tree().call_group("damage_tracker", "record_damage", attacker.get_credit_id(), extra)
+		unit.get_tree().call_group("damage_tracker", "record_damage", attacker.get_credit_id(), extra, true, self)

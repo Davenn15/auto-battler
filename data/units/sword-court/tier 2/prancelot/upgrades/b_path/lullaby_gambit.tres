@@ -4,6 +4,10 @@
 
 [resource]
 script = ExtResource("1_cuckd")
+gambit_name = "Lullaby"
+length_cells = 3
+width_cells = 1.5
+sleep_time = 3.0
+wake_share = 0.15
 cast_time = 1.0
-description = "Sends a lulling wave {length_cells} cells forward. Enemies in it fall asleep for {sleep_time|cc} seconds, or until they take {wake_share%} of their max health in damage."
-metadata/_custom_type_script = "uid://1avfnlhibkck"
+description = "Plays Lulling Notes to every enemy in a rectangle {length_cells} cells long in front of him. Each Sleeps its enemy for {sleep_time|cc} seconds, or until it takes {wake_share%} of its max health in damage."

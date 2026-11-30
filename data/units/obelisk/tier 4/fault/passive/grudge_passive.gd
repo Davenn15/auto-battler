@@ -44,4 +44,4 @@ class GrudgeHit extends HitEffect:
 		if bonus <= 0.0:
 			return
 		var dealt := target.take_damage(BattleUnit.damage_bonus(credit_id, target, bonus), 0, Stats.DamageType.PURE)
-		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt)
+		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

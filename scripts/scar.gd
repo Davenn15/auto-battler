@@ -30,7 +30,7 @@ func tick(unit: BattleUnit, delta: float) -> void:
 		if entry[0] <= 0.0:
 			_queue.erase(entry)
 			var before := unit.health
-			unit.heal(entry[1], unit.get_instance_id())
+			unit.heal(entry[1], unit.get_instance_id(), true, false, self)
 			if unit.health > before:
 				KeepsakeVfx.heal_flash(unit)
 

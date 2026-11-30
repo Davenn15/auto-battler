@@ -76,7 +76,7 @@ func _bolt_hit(caster, target: BattleUnit, state: Dictionary) -> void:
 	hit *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
 	var dealt := target.take_damage(BattleUnit.damage_bonus(caster, target, hit), wrack, Stats.DamageType.INSIGHT)
 	BattleUnit.gambit_damage_dealt(caster, target, dealt)
-	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 	if vulnerability > 0.0 and target.alive:
 		SegVulnerability.apply(target, caster.get_credit_id(), vulnerability, vulnerability_duration)
 

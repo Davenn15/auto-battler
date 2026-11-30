@@ -21,6 +21,6 @@ starting_charge = 25.0
 sprite = ExtResource("5_g2t55")
 might = 65.0
 celerity = 90.0
-might_ward = 60.0
+might_ward = 40.0
 insight_ward = 30.0
 metadata/_custom_type_script = "uid://cj6m3iw6d33sq"

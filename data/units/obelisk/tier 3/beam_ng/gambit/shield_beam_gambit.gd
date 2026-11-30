@@ -111,7 +111,7 @@ func execute(caster: BattleUnit) -> void:
 	links.clear()
 	fan.clear()
 	if is_instance_valid(caster) and caster.is_inside_tree():
-		caster.get_tree().call_group("damage_tracker", "record_shielding", caster.get_instance_id(), given)
+		caster.get_tree().call_group("damage_tracker", "record_shielding", caster.get_instance_id(), given, self)
 
 
 ## Untyped on purpose: the unit may have been freed by the time this is called.

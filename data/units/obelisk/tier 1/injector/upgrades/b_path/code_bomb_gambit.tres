@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CodeBombGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 1/injector/upgrades/b_path/scripts/code_bomb_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "Code-Bomb"
+cast_time = 0.3
+description = "Inflicts itself with {self_stacks} stack of Mono-Virus, then launches a corrupted code-bomb at its target that deals {damage+might_scaling+insight_scaling} Insight damage to enemies within {radius_cells} cell of where it lands."

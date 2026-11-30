@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_eff")
-shield_share = 0.15
+shield_amount = 200.0
 vampirism = 0.15
 vampirism_duration = 4.0
 metadata/_custom_type_script = "uid://dhc1ukjl0mmn8"

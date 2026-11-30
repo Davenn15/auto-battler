@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FirewallPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 3/firewall/passive/firewall_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Packet Filter"
+description = "Starts combat with a {start_shield|shield} Shield. While it has a Shield, it takes {share%} of all damage dealt to allies within {range_cells} cells instead of them."

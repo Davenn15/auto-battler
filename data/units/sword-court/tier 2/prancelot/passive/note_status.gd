@@ -67,6 +67,10 @@ func _units_in_range(unit: BattleUnit, team: int) -> Array[BattleUnit]:
 ## note at an enemy back at Prancelot, where it lands on him instead. Notes for allies can
 ## only be slowed: allies never send a note back.
 func _send(unit: BattleUnit, target: BattleUnit, strength: float) -> void:
+	# Every note played is heard (Virtuoso's extra healing note).
+	for status in unit.statuses.duplicate():
+		if status.has_method("on_note_played"):
+			status.on_note_played(unit, self)
 	var shot := NoteShot.new()
 	shot.setup(unit, target, 0.0, Color(0, 0, 0, 0))
 	shot.polygon = PackedVector2Array()   # drawn as the ♪ below, not a square

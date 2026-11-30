@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SwiftnessEffect" format=3]
+
+[ext_resource type="Script" path="res://data/keepsakes/effects/swiftness_effect.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+description = "Gains Swiftness."

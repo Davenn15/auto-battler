@@ -18,3 +18,8 @@ func on_battle_start(_unit: BattleUnit) -> void:
 ## this passive may carry. For unit mechanics that allow more.
 func extra_empowered_keepsakes() -> int:
 	return 0
+
+
+## How many more Keepsakes than usual a unit with this passive may carry (Furnace B1).
+func extra_keepsake_slots() -> int:
+	return 0

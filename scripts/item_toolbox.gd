@@ -147,6 +147,7 @@ const EMPOWERED_GOLD := "#ffd04a"
 
 ## The keepsake as BBCode for the popups: its name in bold, its stats, its description with
 ## numbers and keyphrases, and (a plain Keepsake) what each Shard would empower it into.
+## The stat lines are in italics, apart from the effect text.
 ## An empowered Keepsake shows what its Empowerment gave it in gold instead of repeating
 ## it: a gold name, gold stat lines for raised stats, its effect text in gold if the
 ## Empowerment changed that effect, and any effect it added, in gold.
@@ -154,8 +155,9 @@ static func describe_rich(keepsake: Keepsake, prefix: String = "", unit: BattleU
 	var empowered := keepsake.is_empowered()
 	var name_text := keepsake.get_display_name()
 	var text := prefix + ("[b][color=%s]%s[/color][/b]" % [EMPOWERED_GOLD, name_text] if empowered else "[b]%s[/b]" % name_text)
+	# Raw stats in italics, so they read apart from the effect text.
 	for line in _stat_lines(keepsake):
-		text += "\n" + (_gold(Keyphrases.format(line[0])) if line[1] else Keyphrases.format(line[0]))
+		text += "\n[i]%s[/i]" % (_gold(Keyphrases.format(line[0])) if line[1] else Keyphrases.format(line[0]))
 	var ctx := keepsake.description_context().with_unit(unit)
 	var empowerment := _empowerment_of(keepsake)
 	if keepsake.description != "":

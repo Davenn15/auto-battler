@@ -7,7 +7,7 @@
 [ext_resource type="Resource" uid="uid://c3hr5ly8c3m0y" path="res://data/units/sword-court/tier 2/prancelot/passive/prancelot_passive.tres" id="3_txj64"]
 [ext_resource type="Texture2D" uid="uid://cj1ocxg4bn7ht" path="res://assets/prancelot.png" id="5_ksn28"]
 [ext_resource type="Resource" uid="uid://cvarjbqkjunr3" path="res://data/units/sword-court/tier 2/prancelot/upgrades/a_path/prancelot_a.tres" id="7_ksn28"]
-[ext_resource type="Resource" uid="uid://dvh5at6orjl5n" path="res://data/units/sword-court/tier 2/prancelot/upgrades/b_path/prancelot_b.tres" id="8_f1y6p"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/prancelot/upgrades/b_path/prancelot_b.tres" id="8_f1y6p"]
 
 [resource]
 script = ExtResource("2_b6amk")

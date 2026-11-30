@@ -29,14 +29,14 @@ func execute(caster: BattleUnit) -> void:
 	if target == null:
 		return
 	if shield_share > 0.0:
-		caster.add_shield(caster.max_health * shield_share, shield_duration, caster.get_instance_id(), true, true)
+		caster.add_shield(caster.max_health * shield_share, shield_duration, caster.get_instance_id(), true, true, self)
 	var hit := Stats.scaled(damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT))
 	var wrack := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	hit *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
 	KeepsakeVfx.claw_snip(target)
 	var dealt := target.take_damage(hit, wrack, damage_type, false, caster)
 	BattleUnit.gambit_damage_dealt(caster, target, dealt)   # Gambit damage (see BattleUnit)
-	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 	for stat in WardShiftStatus.WARDS:
 		WardShiftStatus.shred(caster, target, stat, ward_shred, shred_duration)
 	caster.show_float_text("Clamp", WardShiftStatus.COLOR)

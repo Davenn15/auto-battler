@@ -29,11 +29,11 @@ class RupturedStatus extends Status:
 		if _shield != null and unit.statuses.has(_shield) and _shield.shield > 0.0:
 			_shield.shield += amount   # the same shield grows and starts its timer over
 			_shield.time_left = passive.duration
-			unit.get_tree().call_group("damage_tracker", "record_shielding", unit.get_instance_id(), amount)
+			unit.get_tree().call_group("damage_tracker", "record_shielding", unit.get_instance_id(), amount, self)
 			return
 		_shield = null
 		var before := unit.statuses.duplicate()
-		unit.add_shield(amount, passive.duration, unit.get_instance_id())
+		unit.add_shield(amount, passive.duration, unit.get_instance_id(), false, false, self)
 		for status in unit.statuses:
 			if status is ShieldStatus and not before.has(status):
 				_shield = status   # the one just made

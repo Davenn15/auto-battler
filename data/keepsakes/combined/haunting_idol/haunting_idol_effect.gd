@@ -46,5 +46,5 @@ class Haunt extends Status:
 		KeepsakeVfx.flourish(target, KeepsakeVfx.CONTROL_WRACK_COLOR)
 		var amount := BattleUnit.damage_bonus(unit, target, target.max_health * effect.damage_share)
 		var dealt := target.take_damage(amount, 0, unit.get_attack_damage_type(), false, null)
-		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt)
+		unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 		_haunting = false

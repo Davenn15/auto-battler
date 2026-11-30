@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="Upgrade" format=3 uid="uid://bf2j6rs7t47et"]
+[gd_resource type="Resource" script_class="Upgrade" format=3]
 
-[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2_xumjf"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "The bladehook reaches {range_cells} cells."
-gambit_bonuses = Dictionary[String, float]({
-"range_cells": 2.0
+description = "The crookblade stays embedded for {embed_time} seconds before the yank, and the enemy has {embed_celerity} less Celerity meanwhile."
+gambit_overrides = Dictionary[String, float]({
+"embed_celerity": 30.0,
+"embed_time": 2.0
 })

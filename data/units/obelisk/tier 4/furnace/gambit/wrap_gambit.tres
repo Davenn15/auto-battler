@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="WrapGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 4/furnace/gambit/wrap_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "Cable Wrap"
+cast_time = 0.3
+description = "Wraps its cables around its target for {duration|cc} seconds, Hindering them by {hinder_share%}. Furnace's attacks against wrapped enemies become compacting bites that deal {bite_share%} of their max health as additional Might damage."

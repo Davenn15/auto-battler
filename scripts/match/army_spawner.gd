@@ -24,6 +24,7 @@ static func spawn(army: Array[ArmyUnit], team: int, mirrored: bool, parent: Node
 		unit.ascensions.assign(ascensions.filter(func(a): return not a.is_chosen()) + entry.ascensions)
 		unit.match_stats = entry.match_stats.duplicate()
 		unit.glory = entry.glory
+		unit.army_boost = entry.army_boost
 		unit.auto_place = false
 		unit.set_meta("army_index", i)
 		parent.add_child(unit)
@@ -57,17 +58,18 @@ static func collect_match_gains(tree: SceneTree) -> Dictionary:
 	for entry in _fallen:   # units that died this fight: what they'd earned still counts
 		if not gains.has(entry["team"]):
 			gains[entry["team"]] = {}
-		gains[entry["team"]][entry["index"]] = {"stats": entry["stats"], "glory": entry["glory"]}
+		gains[entry["team"]][entry["index"]] = {"stats": entry["stats"], "glory": entry["glory"], "lost": entry["lost"]}
 	_fallen.clear()
 	for node in tree.get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit == null or unit.is_summon or not unit.has_meta("army_index"):
 			continue
-		if unit.match_gains.is_empty() and unit.glory_gained == 0:
+		if unit.match_gains.is_empty() and unit.glory_gained == 0 and unit.match_items_lost.is_empty():
 			continue
 		if not gains.has(unit.team):
 			gains[unit.team] = {}
-		gains[unit.team][unit.get_meta("army_index")] = {"stats": unit.match_gains.duplicate(), "glory": unit.glory_gained}
+		gains[unit.team][unit.get_meta("army_index")] = {"stats": unit.match_gains.duplicate(), "glory": unit.glory_gained,
+				"lost": unit.match_items_lost.duplicate()}
 	return gains
 
 
@@ -80,10 +82,11 @@ static var _fallen: Array = []
 static func bank_fallen(unit: BattleUnit) -> void:
 	if unit.is_summon or not unit.has_meta("army_index"):
 		return
-	if unit.match_gains.is_empty() and unit.glory_gained == 0:
+	if unit.match_gains.is_empty() and unit.glory_gained == 0 and unit.match_items_lost.is_empty():
 		return
 	_fallen.append({"team": unit.team, "index": unit.get_meta("army_index"),
-			"stats": unit.match_gains.duplicate(), "glory": unit.glory_gained})
+			"stats": unit.match_gains.duplicate(), "glory": unit.glory_gained,
+			"lost": unit.match_items_lost.duplicate()})
 
 
 ## A new fight: forget the last one's fallen (test battles never collect theirs).
@@ -146,3 +149,17 @@ static func apply_match_gains(army: Array[ArmyUnit], team_gains: Dictionary) -> 
 		for stat in stats:
 			entry.match_stats[stat] = entry.match_stats.get(stat, 0.0) + stats[stat]
 		entry.glory += int(team_gains[index]["glory"])
+		for item in team_gains[index].get("lost", []):   # eaten by a Furnace: gone for good
+			_remove_item(entry, item)
+
+
+## Takes `item` off `entry` (the same Keepsake if it's there, else a matching one, rightmost).
+static func _remove_item(entry: ArmyUnit, item: Keepsake) -> void:
+	for i in range(entry.items.size() - 1, -1, -1):
+		if entry.items[i] == item:
+			entry.items.remove_at(i)
+			return
+	for i in range(entry.items.size() - 1, -1, -1):
+		if entry.items[i] != null and entry.items[i].same_keepsake(item):
+			entry.items.remove_at(i)
+			return

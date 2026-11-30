@@ -1,7 +1,7 @@
 class_name VoltageStatus
 extends Status
 ## The Voltage keyword (an Obelisk mechanic): stacks a unit builds up, each giving
-## STAT_PER_STACK Insight and Celerity. There's no cap. When the unit's Gambit finishes,
+## STAT_PER_STACK Insight and Celerity. There's no cap. Right after the unit plays its Gambit,
 ## all its Voltage is gone (after the Gambit itself has had the chance to spend it, as
 ## Battery's does). Units build it near Battery (see GridPassive) and keep their stacks
 ## when they leave. Shown as a purple number beside the unit.
@@ -106,7 +106,8 @@ func _spent(amount: float) -> void:
 		status.on_voltage_spent(_owner, amount)
 
 
-## The unit's Gambit is over: all its Voltage is gone (then any it's owed after, B2).
+## Right after the unit plays its Gambit (once the Gambit has had the chance to spend it): all
+## its Voltage is gone, then any it is owed after (Battery B2, Tap In) arrives.
 func on_gambit_finished(_unit: BattleUnit) -> void:
 	var cleared := stacks
 	stacks = after_gambit

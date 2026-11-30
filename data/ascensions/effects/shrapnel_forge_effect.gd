@@ -35,7 +35,7 @@ func land(unit: BattleUnit, target: BattleUnit) -> void:
 	var source = unit if is_instance_valid(unit) else null
 	var dealt := target.take_damage(BattleUnit.damage_bonus(source, target, target.max_health * health_share), 0, Stats.DamageType.MIGHT)
 	if source != null:
-		source.get_tree().call_group("damage_tracker", "record_damage", source.get_credit_id(), dealt)
+		source.get_tree().call_group("damage_tracker", "record_damage", source.get_credit_id(), dealt, true, self)
 	if target.alive:
 		target.stun(stun, source)
 	KeepsakeVfx.burst(target, COLOR)

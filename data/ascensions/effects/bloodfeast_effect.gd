@@ -40,5 +40,5 @@ class BloodfeastStatus extends Status:
 				best = ally
 		if best == null:
 			return
-		best.heal(best.max_health * effect.heal_share + bleed_left * effect.bleed_share, unit.get_instance_id())
+		best.heal(best.max_health * effect.heal_share + bleed_left * effect.bleed_share, unit.get_instance_id(), true, false, self)
 		KeepsakeVfx.flourish(best, Color(0.8, 0.1, 0.15))

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="VolatilePassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 3/batr_ee/upgrades/b_path/scripts/volatile_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+wards_per_voltage = 1.0
+passive_name = "Charged Plating"
+description = "Battery gains {wards_per_voltage} to each Ward per Voltage it has."

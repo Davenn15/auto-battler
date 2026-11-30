@@ -14,7 +14,7 @@ func can_use(caster: BattleUnit) -> bool:
 func execute(caster: BattleUnit) -> void:
 	if not is_instance_valid(caster) or not caster.alive:
 		return
-	caster.heal(caster.max_health * heal_share, caster.get_instance_id(), true, true)
+	caster.heal(caster.max_health * heal_share, caster.get_instance_id(), true, true, self)
 	if KeepsakeVfx.enabled():
 		KeepsakeVfx.heal_flash(caster)
 	caster.show_float_text("Repair", Replicator.LIGHT)

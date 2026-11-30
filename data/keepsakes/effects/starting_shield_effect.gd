@@ -13,7 +13,7 @@ extends Passive
 
 func on_battle_start(unit: BattleUnit) -> void:
 	var before := unit.statuses.duplicate()
-	unit.add_shield(amount, duration if duration > 0.0 else INF, unit.get_instance_id())
+	unit.add_shield(amount, duration if duration > 0.0 else INF, unit.get_instance_id(), false, false, self)
 	if break_stun <= 0.0:
 		return
 	for status in unit.statuses:

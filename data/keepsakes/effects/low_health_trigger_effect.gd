@@ -6,6 +6,8 @@ extends Passive
 @export_range(0.0, 1.0, 0.05) var threshold: float = 0.3
 ## Shield gained, as a share of max health. 0 = none.
 @export var shield_share: float = 0.0
+## Shield gained, a flat amount (Last Chance). 0 = none.
+@export var shield_amount: float = 0.0
 ## Vampirism gained, and for how long. 0 = none.
 @export var vampirism: float = 0.0
 @export var vampirism_duration: float = 5.0
@@ -31,8 +33,9 @@ class Watch extends Status:
 		if fired or not unit.active or unit.health >= unit.max_health * effect.threshold:
 			return
 		fired = true
-		if effect.shield_share > 0.0:
-			unit.add_shield(unit.max_health * effect.shield_share, effect.vampirism_duration, unit.get_instance_id())
+		var shield := unit.max_health * effect.shield_share + effect.shield_amount
+		if shield > 0.0:
+			unit.add_shield(shield, effect.vampirism_duration, unit.get_instance_id(), false, false, self)
 		if effect.vampirism > 0.0:
 			unit.add_status(TimedStatStatus.new(Stats.Stat.VAMPIRISM, effect.vampirism, effect.vampirism_duration))
 			KeepsakeVfx.pulse_glow(unit, "VfxLastChance", KeepsakeVfx.LAST_CHANCE_GLOW, effect.vampirism_duration)

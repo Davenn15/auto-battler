@@ -179,7 +179,7 @@ static func hit_ricochets(caster: BattleUnit, targets: Array, hit: float) -> flo
 		if not is_instance_valid(target) or not target.alive:
 			continue
 		var dealt: float = target.take_damage(hit, 0, caster.get_attack_damage_type(), caster.ignores_wards(), caster, false)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, "Beam ricochet")
 		target.add_running_damage("beam_%d" % caster.get_instance_id(), dealt, Stats.damage_color(caster.get_attack_damage_type()))
 		total += dealt
 	return total

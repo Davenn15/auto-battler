@@ -66,7 +66,7 @@ func _balance() -> void:
 			unit.set_health(unit.max_health * level)
 	if heal_share > 0.0:
 		for unit in inside:
-			unit.heal(unit.max_health * heal_share, source.get_instance_id(), true, true)
+			unit.heal(unit.max_health * heal_share, source.get_instance_id(), true, true, self)
 	_flash = 0.0
 
 

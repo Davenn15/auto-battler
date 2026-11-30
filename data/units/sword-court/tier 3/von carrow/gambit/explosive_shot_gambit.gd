@@ -37,10 +37,10 @@ func execute(caster: BattleUnit) -> void:
 		var amount := hit_damage * lerpf(close_multiplier, far_multiplier, how_far)
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
-		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt)
+		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
 		total += dealt
 	if lifesteal > 0.0:
-		caster.heal(total * lifesteal, caster.get_instance_id(), true, true)
+		caster.heal(total * lifesteal, caster.get_instance_id(), true, true, self)
 	if might_per_cast > 0.0:
 		caster.add_status(PermanentStatStatus.new(Stats.Stat.MIGHT, might_per_cast))
 

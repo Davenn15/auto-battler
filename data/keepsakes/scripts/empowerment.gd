@@ -26,6 +26,7 @@ extends Resource
 @export var wrack_damage: float = 0.0
 ## 0.05 = 5% more of damage dealt heals the wearer.
 @export var vampirism: float = 0.0
+@export var grit: float = 0.0
 
 @export_group("Effect changes")
 ## Numbers on the Keepsake's effect to raise, as {"property": amount}: {"damage": 20.0}

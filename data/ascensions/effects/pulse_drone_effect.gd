@@ -103,7 +103,7 @@ class PulseDrone extends Node2D:
 			if unit == null or not unit.alive or grid.get_distance(target_cell, unit.cell) > effect.radius_cells:
 				continue
 			if unit.team == team:
-				unit.add_shield(effect.shield, effect.shield_duration, owner_id)
+				unit.add_shield(effect.shield, effect.shield_duration, owner_id, false, false, self)
 			else:
 				unit.stun(effect.stun, source)
 
