@@ -20,6 +20,9 @@ extends Passive
 
 func on_battle_start(unit: BattleUnit) -> void:
 	unit.add_status(CtrlStatus.new(self))
+	# A notch over the health bar at each threshold; each fades once its drone launches.
+	for i in thresholds.size():
+		unit.set_health_marker("ctrl_drone_%d" % i, thresholds[i], CtrlDrones.COLOR)
 
 
 class CtrlStatus extends Status:
@@ -58,6 +61,7 @@ class CtrlStatus extends Status:
 					stacks.remove_at(i)
 		# One drone per threshold crossed (a big hit can cross both at once).
 		while _next_threshold < passive.thresholds.size() 				and unit.health < unit.max_health * passive.thresholds[_next_threshold]:
+			unit.clear_health_marker("ctrl_drone_%d" % _next_threshold)
 			_next_threshold += 1
 			_launch(unit)
 

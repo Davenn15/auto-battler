@@ -1,19 +1,25 @@
 [gd_resource type="Resource" script_class="Ascension" format=3]
 
 [ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
-[ext_resource type="Script" path="res://data/ascensions/effects/grit_aura_effect.gd" id="2"]
-[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/cerceval/cerceval.tres" id="3"]
-[ext_resource type="Script" path="res://scripts/unit_data.gd" id="4"]
+[ext_resource type="Script" path="res://data/ascensions/effects/crimson_host_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/gormant/gormant.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/cerceval/cerceval.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="5"]
 
 [sub_resource type="Resource" id="Effect"]
 script = ExtResource("2")
-radius_cells = 2
-grit_bonus = 30.0
+gormant = ExtResource("3")
+cerceval = ExtResource("4")
+heal_share = 0.04
+might = 40.0
+celerity = 40.0
+vampirism = 0.15
 
 [resource]
 script = ExtResource("1")
 ascension_name = "Crimson Host"
-description = "Cerceval and allies within {radius_cells} hexes of him have {grit_bonus} more Grit."
+description = "Cerceval's attacks gain the Hit Effect: heal Gormant for {heal_share%} of Gormant's max health. When Gormant dies, Cerceval gains {might} Might, {celerity} Celerity and {vampirism%} Vampirism for the rest of combat."
 tier = 4
-affected_units = Array[ExtResource("4")]([ExtResource("3")])
+affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+needs_all_affected = true
 effect = SubResource("Effect")

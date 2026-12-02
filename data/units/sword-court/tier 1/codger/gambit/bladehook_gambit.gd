@@ -51,9 +51,8 @@ func execute(caster: BattleUnit) -> void:
 	if embed_time > 0.0:
 		var slow := EmbedSlow.new(embed_celerity)
 		target.add_status(slow)
-		CodgerMark.note(target, caster, embed_time)
 		var ring := CodgerFx.embed_ring(target, embed_time)
-		if hook != null:
+		if is_instance_valid(hook):
 			hook.follow = target
 		await caster.get_tree().create_timer(embed_time, true, true).timeout
 		if is_instance_valid(target):

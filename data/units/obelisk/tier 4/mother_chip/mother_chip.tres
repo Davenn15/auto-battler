@@ -21,6 +21,7 @@ passives = Array[ExtResource("2")]([ExtResource("4")])
 gambit = ExtResource("5")
 starting_charge = 20.0
 sprite = ExtResource("5_ba12d")
+hovers = true
 might = 75.0
 insight = 110.0
 celerity = 75.0

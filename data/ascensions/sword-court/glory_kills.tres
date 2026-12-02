@@ -11,6 +11,6 @@ count = 3
 [resource]
 script = ExtResource("1")
 ascension_name = "Glory Hound"
-description = "Once per combat: the first unit in your army to kill {count} enemies gains Glory."
+description = "Once per combat: the first unit in your army to get {count} Kills gains Glory."
 tier = 1
 effect = SubResource("Effect")

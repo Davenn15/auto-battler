@@ -5,7 +5,8 @@ extends Gambit
 ## second while it lasts. He can't move, attack or
 ## gain Charge while channelling.
 ##   Draining (A): if a target dies during the channel, he gets a burst of Charge.
-##   A1: a little less damage, but it also drains the healthiest other enemy near him.
+##   A1 (Until Dead): the channel doesn't run out; it lasts until its target dies (or
+##       Recycloid does).
 ##   A2: a target pushed below Execute Threshold of its max health dies outright.
 
 ## How close an enemy must be to be drained, in hex cells.
@@ -21,6 +22,11 @@ extends Gambit
 @export var charge_on_kill: float = 0.0
 ## A2: share of max health below which a target is executed (0.12 = 12%). 0 = never.
 @export var execute_threshold: float = 0.0
+## A1: the channel lasts until its targets are dead instead of Duration seconds.
+@export var until_dead: bool = false
+
+## Lock time for a channel with no end: longer than any combat (the channel frees him).
+const ENDLESS := 100000.0
 
 
 func can_use(caster: BattleUnit) -> bool:
@@ -33,11 +39,12 @@ func execute(caster: BattleUnit) -> void:
 	var picked := _targets(caster)
 	if picked.is_empty():
 		return
-	caster.lock_for(duration)   # channelling: no moving, attacking or Charge
+	var time := ENDLESS if until_dead else duration
+	caster.lock_for(time)   # channelling: no moving, attacking or Charge
 	var vacuum := VacuumChannel.new()
 	vacuum.caster = caster
 	vacuum.set_targets(picked)
-	vacuum.time_left = duration
+	vacuum.time_left = time
 	vacuum.damage_per_second = damage_per_second * damage_multiplier
 	vacuum.damage_type = damage_type
 	vacuum.charge_on_kill = charge_on_kill

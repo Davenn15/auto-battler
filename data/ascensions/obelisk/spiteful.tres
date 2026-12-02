@@ -1,18 +1,17 @@
 [gd_resource type="Resource" script_class="Ascension" format=3]
 
 [ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
-[ext_resource type="Script" path="res://data/ascensions/effects/frantic_sequencing_effect.gd" id="2"]
-[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/injector/injector.tres" id="3"]
+[ext_resource type="Script" path="res://data/ascensions/effects/spiteful_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/mallet/mallet.tres" id="3"]
 [ext_resource type="Script" path="res://scripts/unit_data.gd" id="4"]
 
 [sub_resource type="Resource" id="Effect"]
 script = ExtResource("2")
-max_insight = 100.0
 
 [resource]
 script = ExtResource("1")
-ascension_name = "Frantic Sequencing"
-description = "Injector gains Insight the lower its health gets, up to {max_insight} Insight as it nears 0 health."
-tier = 1
+ascension_name = "Spiteful"
+description = "The first time Mallet dies each combat, it Revives with {health_share%} of its max health for one last attack that deals {damage_multiplier}x damage, then dies."
+tier = 3
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BloodfeedPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 1/gormant/passive/bloodfeed_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+heal_share = 0.3
+range_cells = 1
+passive_name = "Bloodfeed"
+description = "Gormant heals for {heal_share%} of the Bleed damage taken by enemies within {range_cells} cell of him."

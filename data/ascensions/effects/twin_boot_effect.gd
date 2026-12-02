@@ -49,10 +49,13 @@ class SplitStatus extends Status:
 			return
 		# After add_summon (starting combat resets it).
 		copy.resize_health(unit.max_health, unit.health)
+		var copied: Array = []
 		for keepsake in unit.keepsakes:
 			if copy.keepsakes.size() >= copy.max_keepsakes():
 				break
 			copy.swap_keepsake_in_combat(keepsake)
+			copied.append(keepsake)
+		KeepsakeForge.duplicated(unit, copied)   # Shrapnel Forge
 		copy.charge = unit.charge
 		copy._update_charge_bar()
 		KeepsakeVfx.missile_blast(unit.get_parent(), copy.global_position, 34.0, Replicator.COLOR)

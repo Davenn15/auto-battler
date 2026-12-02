@@ -1,22 +1,12 @@
 class_name TrophyHuntEffect
 extends Passive
-## An Ascension effect (Codger, Trophy Hunt): the first time each combat an enemy dies to
-## his Gambit damage, or while it has a debuff his Gambit gave it (see CodgerMark), from
-## anyone, he gains Glory, if he's alive.
+## An Ascension effect (Codger, Trophy Hunt): the first time each combat he gets a Gambit
+## Takedown (an enemy dies within BattleUnit.TAKEDOWN_WINDOW seconds of taking damage from
+## his Gambit), he gains Glory.
 
 
 func on_battle_start(unit: BattleUnit) -> void:
 	unit.add_status(TrophyHuntStatus.new())
-
-
-## Gives `codger` this combat's Glory, if he has Trophy Hunt and hasn't had it yet.
-static func claim(codger) -> void:
-	if not is_instance_valid(codger) or not codger.alive:
-		return
-	for status in codger.statuses:
-		if status is TrophyHuntStatus:
-			status.take(codger)
-			return
 
 
 class TrophyHuntStatus extends Status:
@@ -26,11 +16,17 @@ class TrophyHuntStatus extends Status:
 		return false
 
 	func take(unit: BattleUnit) -> void:
-		if claimed:
+		if claimed or not unit.alive:
 			return
 		claimed = true
 		unit.gain_glory()
 
+	func on_takedown(unit: BattleUnit, victim: BattleUnit) -> void:
+		if victim.taken_down_by(unit, true):
+			take(unit)
+
+	## A Gambit hit that kills is noted as Gambit damage only after it lands, after the
+	## Takedown was announced, so it's caught here.
 	func on_gambit_damage(unit: BattleUnit, target: BattleUnit, _amount: float) -> void:
 		if is_instance_valid(target) and not target.alive:
 			take(unit)

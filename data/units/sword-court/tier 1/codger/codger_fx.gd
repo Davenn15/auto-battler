@@ -126,11 +126,11 @@ static func lunge(caster: BattleUnit, target: BattleUnit) -> void:
 
 ## Reels the hook in over `time`, riding on `follow` (the hooked enemy, while it's valid),
 ## then removes it.
-static func reel_in(hook: Hook, follow, time: float) -> void:
+static func reel_in(hook, follow, time: float) -> void:   # untyped: the hook may be freed
 	if hook == null or not is_instance_valid(hook):
 		return
 	hook.follow = follow
-	var tween := hook.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var tween: Tween = hook.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_interval(time)
 	tween.tween_callback(hook.queue_free)
 

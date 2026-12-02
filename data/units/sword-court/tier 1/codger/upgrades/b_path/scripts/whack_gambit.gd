@@ -52,12 +52,8 @@ func execute(caster: BattleUnit) -> void:
 			return
 		if last:
 			HinderStatus.hinder(target, hinder_share, hinder_duration)
-			for status in target.statuses:
-				if status is HinderStatus:
-					CodgerMark.note(target, caster, status.time_left)
 			if last_stun > 0.0:
 				target.stun(last_stun, caster)
-				CodgerMark.note(target, caster, target._stunned_time)
 
 
 ## His target if it's in attack range, otherwise the nearest enemy in attack range.

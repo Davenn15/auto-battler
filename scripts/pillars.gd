@@ -16,6 +16,7 @@ const LIST := [
 	{"name": "Constructs", "faction": "Obelisk", "icon": "constructs", "color": Color("c0c8d8"), "pattern": "construct|summon|revive"},
 	{"name": "Voltage", "faction": "Obelisk", "icon": "voltage", "color": Color("9e4dff"), "pattern": "voltage"},
 	{"name": "Beams", "faction": "Obelisk", "icon": "beams", "color": Color("7fe9ff"), "pattern": "\\bbeams?\\b"},
+	{"name": "Coils", "faction": "Obelisk", "icon": "coils", "color": Color("c9c9d1"), "pattern": "\\bcoil(?:s|ed|ing)?\\b"},
 ]
 
 ## Corrections to the keyword guesses: file (a unit's or an Ascension's .tres) -> pillar

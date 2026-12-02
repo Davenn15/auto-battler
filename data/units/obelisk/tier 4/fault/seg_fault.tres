@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/fault/gambit/seg_gambit.tres" id="5"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/fault/upgrades/a_path/seg_a.tres" id="6"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/fault/upgrades/b_path/seg_b.tres" id="7"]
-[ext_resource type="Texture2D" uid="uid://cu1xhvmmhncas" path="res://assets/seg.fault.png" id="8"]
+[ext_resource type="Texture2D" uid="uid://cjhys27o36jq2" path="res://assets/fault.png" id="8"]
 
 [resource]
 script = ExtResource("1")
@@ -22,6 +22,7 @@ gambit = ExtResource("5")
 max_charge = 70.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+hovers = true
 might = 85.0
 insight = 95.0
 celerity = 110.0

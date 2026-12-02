@@ -31,6 +31,10 @@ var ascensions: Array[Ascension] = []
 var ascension_offers: Array[Ascension] = []
 ## Reserve the next reroll of the Encounter's offer costs (back to the start each Encounter).
 var ascension_reroll_cost: int = MatchRules.ASCENSION_REROLL_START
+## This Encounter's rerolls: the card slots already rerolled (each rerolls once), and the
+## Ascensions rerolled away (not offered again until the next Encounter).
+var ascension_rerolled_slots: Array[int] = []
+var ascension_rerolled_away: Array[Ascension] = []
 ## Keeps this shop for the next planning phase instead of a fresh one (then unlocks).
 var shop_locked := false
 ## Units the next fresh shop is sure to offer: ones an Ascension they took buffs but they
@@ -105,6 +109,8 @@ func copy() -> PlayerState:
 	other.ascensions = ascensions.duplicate()
 	other.ascension_offers = ascension_offers.duplicate()
 	other.ascension_reroll_cost = ascension_reroll_cost
+	other.ascension_rerolled_slots = ascension_rerolled_slots.duplicate()
+	other.ascension_rerolled_away = ascension_rerolled_away.duplicate()
 	other.last_fielded_ascensions = last_fielded_ascensions.duplicate()
 	return other
 

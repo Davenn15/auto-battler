@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/comet_strikes_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+share = 0.5
+duration = 3.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Comet Strikes"
+description = "Whenever your units inflict Bleed, they also inflict Starburn worth {share%} of it, burning over {duration} seconds."
+tier = 4
+effect = SubResource("Effect")

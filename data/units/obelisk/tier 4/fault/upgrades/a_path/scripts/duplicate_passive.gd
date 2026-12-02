@@ -86,10 +86,13 @@ class DuplicateStatus extends Status:
 		SegFx.blink(dup.global_position, unit.get_parent())
 		unit.get_tree().call_group("battle_manager", "add_summon", dup)
 		# After add_summon: starting combat resets it, so these come later.
+		var copied: Array = []
 		for keepsake in unit.keepsakes:
 			if dup.keepsakes.size() >= dup.max_keepsakes():
 				break
 			dup.swap_keepsake_in_combat(keepsake)
+			copied.append(keepsake)
+		KeepsakeForge.duplicated(unit, copied)   # Shrapnel Forge
 		dup.charge = 0.0
 		dup._update_charge_bar()
 		copy = dup

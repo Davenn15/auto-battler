@@ -3,12 +3,18 @@ extends CanvasLayer
 ## A small menu that Escape opens and closes over a match or the random battle: Resume,
 ## Settings, or go back to the main menu. It doesn't pause anything (an online match can't
 ## be paused). The scene that adds it decides what leaving does, through `on_main_menu`.
-## Settings (GameSettings, saved between sessions): the sound effects and music volumes.
+## Settings (GameSettings, saved between sessions): the sound effects, combat music and
+## menu music volumes.
 
 const MAIN_MENU_SCENE := "res://scenes/main_menu.tscn"
 
 ## Called by the Main menu button. Defaults to just switching to the main menu.
 var on_main_menu: Callable
+## Over the main menu itself: no Main menu button.
+var on_main_menu_screen := false
+## Optional: returns true when Escape belongs to something else for now (the main menu's
+## Glossary closes on Escape), so a closed menu doesn't open.
+var escape_taken: Callable
 
 var _shade: ColorRect
 var _main_page: VBoxContainer
@@ -48,7 +54,8 @@ func _ready() -> void:
 	pages.add_child(_main_page)
 	_main_page.add_child(_button("Resume", close))
 	_main_page.add_child(_button("Settings", _show_settings))
-	_main_page.add_child(_button("Main menu", _leave))
+	if not on_main_menu_screen:
+		_main_page.add_child(_button("Main menu", _leave))
 	_settings_page = _page("Settings")
 	_settings_page.visible = false
 	pages.add_child(_settings_page)
@@ -81,7 +88,15 @@ func _build_settings(page: VBoxContainer) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	page.add_child(grid)
 	_volume_row(grid, "Effects", GameSettings.effects_volume, GameSettings.set_effects_volume)
-	_volume_row(grid, "Music", GameSettings.music_volume, GameSettings.set_music_volume)
+	# Music: a subheading over its own sliders, indented under it.
+	var music := Label.new()
+	music.text = "Music"
+	music.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	grid.add_child(music)
+	grid.add_child(Control.new())   # the subheading has no slider or percentage
+	grid.add_child(Control.new())
+	_volume_row(grid, "    Combat", GameSettings.combat_music_volume, GameSettings.set_combat_music_volume)
+	_volume_row(grid, "    Menu", GameSettings.menu_music_volume, GameSettings.set_menu_music_volume)
 	page.add_child(_button("Back", _show_main))
 
 
@@ -153,6 +168,8 @@ func _button(text: String, action: Callable) -> Button:
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+		if not is_open() and escape_taken.is_valid() and escape_taken.call():
+			return
 		toggle()
 		get_viewport().set_input_as_handled()
 

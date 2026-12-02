@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 		target.add_running_damage("vacuum_%d" % get_instance_id(), dealt, Stats.damage_color(damage_type))
 		if target.alive and execute_threshold > 0.0 and target.health / target.max_health < execute_threshold:
 			target.show_float_text("Executed", VACUUM_COLOR)
-			target.kill()
+			target.kill(caster)
 	_count_deaths()
 	if targets.all(func(t): return not is_instance_valid(t) or not t.alive):
 		_end()

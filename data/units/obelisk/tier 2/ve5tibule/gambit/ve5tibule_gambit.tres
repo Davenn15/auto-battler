@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_5q2mu")
-gambit_name = "Stun Bolts"
+gambit_name = "Coiling Bolts"
 cast_time = 0.3
-description = "Sends out {bolts} spiralling stun bolts at the nearest enemies within {range_cells} cells, one each. Each deals {damage+insight_scaling} Insight damage and stuns its target for {stun_time|cc} seconds."
+description = "Sends out {bolts} spiralling bolts at the nearest enemies within {range_cells} cells, one each. Each deals {damage+insight_scaling} Insight damage and Coils its target for {coil_time|cc} seconds."

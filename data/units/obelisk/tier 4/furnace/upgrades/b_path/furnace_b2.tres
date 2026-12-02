@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3]
 
 [ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/furnace/upgrades/b_path/gorge.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-upgrade_name = "Grinding Maw"
-description = "Attacks against marked targets are compacting bites, dealing {bite_share%} of their max health as additional Might damage."
-gambit_overrides = Dictionary[String, float]({
-"bite_marked": 1.0
-})
+upgrade_name = "Gorged"
+description = "Gains {health_per_keepsake} Health and {vampirism_per_keepsake%} Vampirism for each Keepsake it has consumed this game, including those consumed before this upgrade."
+passives = Array[ExtResource("2")]([ExtResource("3")])

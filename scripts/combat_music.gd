@@ -1,6 +1,6 @@
 class_name CombatMusic
 extends Node
-## Plays combat music on the "Music" bus. The match starts it as a fight begins, tells it
+## Plays combat music on the "CombatMusic" bus. The match starts it as a fight begins, tells it
 ## when overtime starts, and stops it when the fight ends.
 ##
 ## Changing what plays:
@@ -13,7 +13,7 @@ extends Node
 ##     by round, a fixed track...). MatchGame uses `music_faction` to decide.
 
 const TRACKS_DIR := "res://data/music"
-const BUS := &"Music"
+const BUS := &"CombatMusic"
 const FADE_IN := 0.4
 const FADE_OUT := 1.5
 const SILENT_DB := -40.0
@@ -138,7 +138,7 @@ func is_playing() -> bool:
 	return is_instance_valid(_player) and _player.playing
 
 
-## Keeps the Music bus's pitch shift at `pitch` (1 = none, so it's taken off): how a track
+## Keeps the CombatMusic bus's pitch shift at `pitch` (1 = none, so it's taken off): how a track
 ## played faster keeps its own pitch.
 func _set_pitch_shift(pitch: float) -> void:
 	var bus := AudioServer.get_bus_index(BUS)

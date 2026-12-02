@@ -1,12 +1,10 @@
 class_name FurnaceFeedPassive
 extends Passive
-## Furnace A: whenever a unit (ally or enemy) dies within Range Cells of Furnace, Furnace
-## heals for Heal Share of that unit's max health, or Wrapped Share if Furnace had it
-## wrapped.
+## Furnace A2: whenever an enemy dies within Range Cells of Furnace, Furnace heals for Heal
+## Share of that enemy's max health.
 
 @export var range_cells: int = 2
-@export_range(0.0, 1.0, 0.01) var heal_share: float = 0.1
-@export_range(0.0, 1.0, 0.01) var wrapped_share: float = 0.25
+@export_range(0.0, 1.0, 0.01) var heal_share: float = 0.2
 
 
 func on_battle_start(unit: BattleUnit) -> void:
@@ -38,7 +36,7 @@ class Feeder extends Status:
 		_recheck = RECHECK
 		for node in unit.get_tree().get_nodes_in_group("units"):
 			var other := node as BattleUnit
-			if other == null or other == unit or not other.alive:
+			if other == null or other.team == unit.team or not other.alive:
 				continue
 			if not _watching.has(other.get_instance_id()):
 				_watching[other.get_instance_id()] = true
@@ -50,7 +48,6 @@ class Feeder extends Status:
 		var furnace: BattleUnit = _holder
 		if furnace.grid.get_distance(furnace.cell, dead.cell) > passive.range_cells:
 			return
-		var wrapped := dead.statuses.any(func(s): return s is WrapGambit.Wrapped and s.furnace_id == furnace.get_instance_id())
-		furnace.heal(dead.max_health * (passive.wrapped_share if wrapped else passive.heal_share), furnace.get_instance_id(), true, false, self)
+		furnace.heal(dead.max_health * passive.heal_share, furnace.get_instance_id(), true, false, self)
 		if KeepsakeVfx.enabled():
 			KeepsakeVfx.recycle_orb(dead.global_position, furnace)

@@ -981,10 +981,13 @@ func show_encounter(title: String) -> void:
 			var reroll := Button.new()
 			reroll.custom_minimum_size = Vector2(0, 28)
 			reroll.focus_mode = Control.FOCUS_NONE
-			reroll.tooltip_text = "Swap this Ascension for a different one. Every reroll raises the price of all of them by 1; it resets at the next Encounter."
-			reroll.disabled = not can_reroll
+			reroll.tooltip_text = "Swap this Ascension for a different one. Each card rerolls once, and what you reroll away won't come back this Encounter. The first reroll is free, then 2 and 4 Reserve; back to free at the next Encounter."
+			var rerollable := MatchRules.slot_rerollable(game.player, slot)
+			reroll.disabled = not can_reroll or not rerollable
 			reroll.pressed.connect(func(): game.reroll_ascension(slot))
-			_set_rich_text(reroll, "Reroll   " + reserve_text(game.player.ascension_reroll_cost, 13), 13)
+			var price := game.player.ascension_reroll_cost
+			var label := "Rerolled" if not rerollable else ("Reroll   Free" if price <= 0 else "Reroll   " + reserve_text(price, 13))
+			_set_rich_text(reroll, label, 13)
 			stack.add_child(reroll)
 			stack.move_child(reroll, 0)
 		_encounter_cards.add_child(stack)

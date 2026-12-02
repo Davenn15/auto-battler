@@ -10,6 +10,8 @@ const SETTINGS_PATH := "user://menu.cfg"   # remembers the last address you join
 const AI_EVAL_SCENE := "res://scenes/ai_eval.tscn"
 
 var _buttons: VBoxContainer
+var _escape_menu: EscapeMenu
+var _music: MenuMusic
 var _address: LineEdit
 var _status: Label
 var _cancel: Button
@@ -38,6 +40,12 @@ func _ready() -> void:
 	MatchGame.spectating = false
 	Engine.time_scale = 1.0
 	_carry_over_settings()
+	_music = MenuMusic.new()
+	add_child(_music)
+	_escape_menu = EscapeMenu.new()   # Escape: Settings (and Resume) over the menu
+	_escape_menu.on_main_menu_screen = true
+	_escape_menu.escape_taken = _glossary_open
+	add_child(_escape_menu)
 	Net.hosted.connect(_on_hosted)
 	Net.match_ready.connect(_on_match_ready)
 	Net.connection_failed.connect(_on_connection_failed)
@@ -49,10 +57,18 @@ func _build() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.07, 0.07, 0.09)
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var flow := ShaderMaterial.new()   # a slowly pulsing glow along the floor (see the shader)
+	flow.shader = load("res://scripts/menu_background.gdshader")
+	background.material = flow
 	add_child(background)
+	if KeepsakeVfx.enabled():   # headless runs skip it
+		var brawl := MenuBrawl.new()   # units fighting on the floor below the menu
+		brawl.paused = func(): return _escape_menu.is_open() or _glossary_open()
+		add_child(brawl)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.offset_bottom = -MenuBrawl.FLOOR_HEIGHT   # the menu stays above the fighters' floor
 	add_child(center)
 	var column := VBoxContainer.new()
 	column.custom_minimum_size = Vector2(560, 0)
@@ -90,6 +106,12 @@ func _build() -> void:
 	_address.text = _saved_address()
 	_address.text_submitted.connect(func(_t): _join())
 	_grid_row(grid, "Host's address", [_address])
+	var glossary := Button.new()   # reference pages, kept here so the floor below stays free
+	glossary.text = "Glossary"
+	glossary.custom_minimum_size = Vector2(0, 40)
+	glossary.add_theme_font_size_override("font_size", 16)
+	glossary.pressed.connect(_open_glossary)
+	setup.add_child(glossary)
 
 	# Start a game: every button that launches something, styled apart from the setup.
 	var start := _section("Start a game", START_PANEL)
@@ -100,15 +122,6 @@ func _build() -> void:
 	var online := _launch_group(start, "Online", 2)
 	online.add_child(_launch_button("Host Online Match", _host))
 	online.add_child(_launch_button("Join Online Match", _join))
-
-	# Learn: reference pages (the glossary for now).
-	var learn := _section("Learn", SETUP_PANEL)
-	var glossary := Button.new()
-	glossary.text = "Glossary"
-	glossary.custom_minimum_size = Vector2(0, 40)
-	glossary.add_theme_font_size_override("font_size", 16)
-	glossary.pressed.connect(func(): add_child(Glossary.new()))   # a window over the menu, which shades behind it
-	learn.add_child(glossary)
 
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -348,3 +361,22 @@ func _save_address(address: String) -> void:
 	config.load(SETTINGS_PATH)
 	config.set_value("join", "address", address)
 	config.save(SETTINGS_PATH)
+
+
+## Whether the Glossary is open over the menu.
+func _glossary_open() -> bool:
+	return get_children().any(func(child): return child is Glossary)
+
+
+## Opens the Glossary, a window over the menu (which shades behind it). The menu music is a
+## little quieter while it's open.
+func _open_glossary() -> void:
+	var glossary := Glossary.new()
+	_music.set_quieted(true)
+	glossary.tree_exited.connect(_on_glossary_closed)
+	add_child(glossary)
+
+
+func _on_glossary_closed() -> void:
+	if is_instance_valid(_music):
+		_music.set_quieted(false)

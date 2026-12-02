@@ -23,6 +23,7 @@ func execute(caster: BattleUnit) -> void:
 	var blades := _find_blades(caster)
 	if blades == null:
 		blades = ArcaneBladesStatus.new(blade_damage, blade_insight_scaling, charge_per_blade_hit)
+		blades.gambit = self
 		caster.add_status(blades)
 	blades.add_blades(caster, mini(blades_per_cast, max_blades - blades.blade_count()))
 	if shield_amount > 0.0:

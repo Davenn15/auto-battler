@@ -17,8 +17,8 @@ func _init(p_share: float, p_duration: float) -> void:
 
 
 ## Hinders `unit` by `share` (0.2 = 20% lower) for `duration` seconds, or refreshes the
-## Hinder it already has.
-static func hinder(unit: BattleUnit, p_share: float, duration: float) -> void:
+## Hinder it already has. `quiet`: no "Hindered" text (Coil shows its own).
+static func hinder(unit: BattleUnit, p_share: float, duration: float, quiet := false) -> void:
 	if not is_instance_valid(unit) or not unit.alive:
 		return
 	var time := duration * unit.debuff_multiplier()
@@ -28,7 +28,8 @@ static func hinder(unit: BattleUnit, p_share: float, duration: float) -> void:
 			status.time_left = maxf(status.time_left, time)
 			return
 	unit.add_status(HinderStatus.new(p_share, time))
-	unit.show_float_text("Hindered", TINT)
+	if not quiet:
+		unit.show_float_text("Hindered", TINT)
 
 
 func modify_final_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:

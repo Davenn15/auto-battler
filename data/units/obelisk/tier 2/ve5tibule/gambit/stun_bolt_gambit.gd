@@ -1,8 +1,8 @@
 class_name StunBoltGambit
 extends Gambit
-## Vestibule's Gambit: sends spiralling stun bolts at the nearest enemies within Range
+## Vestibule's Gambit: sends spiralling bolts at the nearest enemies within Range
 ## Cells (one bolt each; with fewer enemies, fewer bolts).
-## Each deals Damage + Insight Scaling x Insight and stuns for Stun Time.
+## Each deals Damage + Insight Scaling x Insight and Coils its target for Coil Time (see Coil).
 ## A2: the bolts also apply his Hit Effects.
 
 @export var bolts: int = 2
@@ -11,7 +11,7 @@ extends Gambit
 @export var damage: float = 70.0
 @export var insight_scaling: float = 0.65
 @export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
-@export var stun_time: float = 1.0
+@export var coil_time: float = 3.0
 ## A2: each bolt applies his Hit Effects to its target.
 @export var apply_hit_effects: bool = false
 
@@ -58,7 +58,7 @@ func _targets(caster: BattleUnit) -> Array:
 	return found.slice(0, maxi(bolts + ExtraVolleyEffect.extra_on(caster), 0))   # Redundancy: one more
 
 
-## The bolt landing: damage (it can Wrack as Gambit damage), a stun, and with A2 his Hit Effects.
+## The bolt landing: damage (it can Wrack as Gambit damage), a Coil, and with A2 his Hit Effects.
 func land(caster: BattleUnit, target: BattleUnit, hit: float) -> void:
 	if not is_instance_valid(target) or not target.alive:
 		return
@@ -71,7 +71,7 @@ func land(caster: BattleUnit, target: BattleUnit, hit: float) -> void:
 		BattleUnit.gambit_damage_dealt(caster, target, dealt)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
 	if target.alive:
-		target.stun(stun_time, caster if is_instance_valid(caster) else null)
+		Coil.apply(target, coil_time, caster if is_instance_valid(caster) else null)
 	if apply_hit_effects and is_instance_valid(caster) and caster.alive and dealt > 0.0:
 		var effects: Array[HitEffect] = []
 		for status in caster.statuses.duplicate():
@@ -116,9 +116,25 @@ class StunBolt extends Node2D:
 				KeepsakeVfx.burst(target, StunBoltGambit.COLOR)
 			queue_free()
 
+	## A tight spring of dark Coil cable with a small blue head, flying head first; it
+	## "unwinds" into the target's Coil bands when it lands.
+	const SPRING_LENGTH := 26.0
+	const SPRING_TURNS := 4.0
+	const SPRING_WIDTH := 5.0
+
 	func _draw() -> void:
-		for i in range(_trail.size() - 1):
-			var fade := 1.0 - float(i) / _trail.size()
-			draw_line(_trail[i] - global_position, _trail[i + 1] - global_position, Color(StunBoltGambit.COLOR, 0.6 * fade), 3.0 * fade + 1.0, true)
+		var dir := Vector2.RIGHT
+		if _trail.size() >= 3 and _trail[0].distance_to(_trail[-1]) > 4.0:
+			dir = (_trail[0] - _trail[-1]).normalized()   # the way it's flying
+		elif is_instance_valid(target):
+			dir = (target.global_position - global_position).normalized()   # just launched
+		var side := dir.orthogonal()
+		var points := PackedVector2Array()
+		for i in 33:
+			var q := i / 32.0
+			var a := q * TAU * SPRING_TURNS + _travelled * 0.15
+			points.append(-dir * (SPRING_LENGTH * q + 4.0) + side * sin(a) * SPRING_WIDTH)
+		draw_polyline(points, Coil.Bands.DARK, 4.5, true)
+		draw_polyline(points, Coil.Bands.CABLE, 2.5, true)
 		draw_circle(Vector2.ZERO, 6.0, Color(StunBoltGambit.COLOR, 0.35))
-		draw_circle(Vector2.ZERO, 3.5, Color(1.0, 1.0, 1.0, 0.95))
+		draw_circle(Vector2.ZERO, 3.5, Color(StunBoltGambit.COLOR.lightened(0.5), 0.95))

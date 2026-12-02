@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 passive_name = "Scrap Feed"
-description = "Whenever a unit dies within {range_cells} cells of Furnace, it heals for {heal_share%} of that unit's max health, or {wrapped_share%} if it was wrapped."
+description = "Whenever an enemy within {range_cells} hexes of Furnace dies, it heals for {heal_share%} of their max health."

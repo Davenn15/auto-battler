@@ -29,4 +29,4 @@ class GambitExecuteStatus extends Status:
 		target.show_float_text("Executed", ExecuteStatus.EXECUTE_COLOR)
 		if effect.abduct:
 			AbductFx.play(target)
-		target.kill()
+		target.kill(unit)

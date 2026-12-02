@@ -41,6 +41,8 @@ enum Placement { FRONT, SECOND_ROW, BACK, RANGED }
 @export var charge_per_damage: float = 0.03      # extra charge per point of damage taken
 
 @export var sprite: Texture2D
+## Floats off the ground: a gentle bob over a shadow that shrinks as it rises. Picture only.
+@export var hovers: bool = false
 
 
 @export_group("Attributes")

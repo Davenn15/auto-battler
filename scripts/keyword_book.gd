@@ -25,6 +25,7 @@ const ENTRIES := {
 	"voltage": ["Voltage", "Each stack gives +2 Insight and Celerity. Lost right after you play your Gambit."],
 	"bleed": ["Bleed", "Adds to a pool that deals a quarter of what's left as Pure Damage every second."],
 	"silence": ["Silence", "Can't cast its Gambit or gain Charge."],
+	"coil": ["Coil", "Hindered, and can't move or cast its Gambit. It still gains Charge."],
 	"knockup": ["Knock-up", "Thrown into the air: can't move, attack or cast until it lands."],
 	"stun": ["Stun", "Can't move, attack or cast."],
 	"hinder": ["Hinder", "Lowers Might, Insight and Celerity by a share for a while."],
@@ -37,6 +38,8 @@ const ENTRIES := {
 	"starburn": ["Starburn", "Deals Insight damage that ramps up over its duration, then pops for a burst of Pure Damage."],
 	"hiteffect": ["Hit Effect", "An extra effect that triggers each time the attack hits."],
 	"construct": ["Construct", "A unit that didn't start combat on the board (a summon or copy), or that Revived."],
+	"kill": ["Kill", "This unit's damage (attack, Gambit or anything of its own) landed the final blow on an enemy."],
+	"takedown": ["Takedown", "An enemy died within 3 seconds of this unit damaging it. A Kill is a Takedown too."],
 	"monovirus": ["Mono-Virus", "Each stack deals 0.7% of max health (at least 10) as Pure Damage every second for the rest of combat. Stacks have no limit."],
 	"sap": ["Sap", "Steal some of a stat: the target loses it and you gain it for the rest of combat."],
 }

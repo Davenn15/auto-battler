@@ -1,9 +1,9 @@
 class_name ShrapnelForgeEffect
 extends Passive
-## An Ascension effect (Obelisk, Shrapnel Forge): whenever a unit creates a Shard or Keepsake
-## in combat (KeepsakeForge), it fires a hunk of shrapnel per piece (a Shard is 1, a Keepsake
-## 2) at the enemy with the most health within Range Cells: Health Share of that enemy's max
-## health as Might damage, and a Stun.
+## An Ascension effect (Obelisk, Shrapnel Forge): whenever a unit creates, destroys or
+## duplicates a Shard or Keepsake in combat (see KeepsakeForge), it fires a hunk of shrapnel
+## per piece (a Shard is 1, a Keepsake 2) at the enemy with the most health within Range
+## Cells: Health Share of that enemy's max health as Might damage, and a Stun.
 
 @export var health_share: float = 0.1
 @export var stun: float = 1.0

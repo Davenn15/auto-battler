@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BloodfeedBoostPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 1/gormant/upgrades/a_path/scripts/bloodfeed_boost_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+heal_share_bonus = 0.2
+range_bonus = 1
+passive_name = "Wide Maw"
+description = "Bloodfeed heals for {heal_share_bonus%} more of the Bleed damage, and reaches {range_bonus} cell farther."

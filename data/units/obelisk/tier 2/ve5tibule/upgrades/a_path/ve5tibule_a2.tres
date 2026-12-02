@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/ve5tibule/upgrades/a_path/coiled_echo.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "His stun bolts apply his Hit Effects."
-gambit_overrides = Dictionary[String, float]({
-"apply_hit_effects": 1.0
-})
+description = "Vestibule's Hit Effects trigger an additional time against Coiled enemies."
+passives = Array[ExtResource("2")]([ExtResource("3")])

@@ -40,6 +40,7 @@ func execute(caster: BattleUnit) -> void:
 	caster.get_parent().add_child(copy)   # _ready builds it from its data
 	for item in record["items"]:
 		copy.equip(item)
+	KeepsakeForge.duplicated(caster, record["items"])   # Shrapnel Forge
 	copy.place_at(cell)
 	# Built as a normal unit (so it keeps its own stats and Gambit), then made a summon.
 	copy.is_summon = true

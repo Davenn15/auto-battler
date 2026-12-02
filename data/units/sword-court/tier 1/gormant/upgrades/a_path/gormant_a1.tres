@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/gormant/upgrades/a_path/bloodfeed_boost.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = "Wide Maw"
+description = "Bloodfeed heals for 50% of the Bleed damage taken by enemies within 2 cells of him."
+passives = Array[ExtResource("2")]([ExtResource("3")])

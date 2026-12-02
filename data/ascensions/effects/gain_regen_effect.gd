@@ -1,6 +1,6 @@
 class_name GainRegenEffect
 extends Passive
-## An Ascension effect (Sword Court, Second Breath; a chosen unit): each time the unit gains
+## An Ascension effect (Sword Court, Second Breath; every unit): each time the unit gains
 ## permanent stats it gains Regen health per second for Duration seconds. Each gain adds its
 ## own timer, so they stack. Several stats gained at once (Glory, a Sumpton blade) are one gain.
 

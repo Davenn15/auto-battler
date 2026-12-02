@@ -22,7 +22,7 @@ const NEW_AURA_INCOME: Array[int] = [4, 6, 8, 9, 11, 12, 14, 16]
 const NEW_SURVIVOR_DIVISOR := 5.0
 ## Win streaks: flat damage added to the round part of a loss, by the winner's wins in a
 ## row before this one (1 = their 2nd win in a row). Past the end, the last entry holds.
-const WIN_STREAK_DAMAGE: Array[int] = [0, 2, 4, 7]
+const WIN_STREAK_DAMAGE: Array[int] = [0, 2, 3, 5]
 const OLD_SURVIVOR_DIVISOR := 3.0
 
 
@@ -230,7 +230,7 @@ static func round_damage(round_number: int, win_streak := 0) -> int:
 
 
 ## Extra loss damage for a winner with `win_streak` wins in a row before this one:
-## +2 on a 2nd win in a row, +4 on a 3rd, +7 on a 4th and every one after.
+## +2 on a 2nd win in a row, +3 on a 3rd, +5 on a 4th and every one after.
 static func streak_bonus(win_streak: int) -> int:
 	return WIN_STREAK_DAMAGE[clampi(win_streak, 0, WIN_STREAK_DAMAGE.size() - 1)]
 
@@ -349,11 +349,12 @@ static func buy_unit_offer(player: PlayerState, slot: int, _choice: int = -1) ->
 enum EncounterKind { FACTION, NEUTRAL }
 ## Ascensions offered at each Encounter.
 const ASCENSION_OFFERS := 3
-## Rerolling one of an Encounter's Ascensions: costs this much Reserve. Each card has its
-## own reroll button, but they share the price: any reroll raises it by the step for all
-## of them. Back to the start at the next Encounter.
-const ASCENSION_REROLL_START := 2
-const ASCENSION_REROLL_STEP := 1
+## Rerolling one of an Encounter's Ascensions: each card can be rerolled once. The first
+## reroll of an Encounter costs the first price, the second the next, and so on (Reserve).
+## An Ascension rerolled away isn't offered again at that Encounter. All back to the start
+## at the next Encounter (reset_ascension_rerolls).
+const ASCENSION_REROLL_COSTS := [0, 2, 4]
+const ASCENSION_REROLL_START := 0   # ASCENSION_REROLL_COSTS[0]
 ## Each type's Encounters offer tier 1, 2, 3, 4 in turn; after that, that type's
 ## Encounters are skipped.
 const MAX_ASCENSION_TIER := 4
@@ -493,24 +494,48 @@ static func _offerable(player: PlayerState, round_number: int) -> Array[Ascensio
 	return result
 
 
-## True if rerolling a card would show an Ascension not already on offer.
+## What a reroll could bring: offerable, not on offer, and not rerolled away this Encounter.
+static func _reroll_pool(player: PlayerState, round_number: int) -> Array[Ascension]:
+	var result: Array[Ascension] = []
+	result.assign(_offerable(player, round_number).filter(func(a): return not player.ascension_offers.has(a) \
+			and not player.ascension_rerolled_away.has(a)))
+	return result
+
+
+## True if rerolling a card would show an Ascension not already on offer (or rerolled away).
 static func can_reroll_ascensions(player: PlayerState, round_number: int) -> bool:
-	return _offerable(player, round_number).any(func(a): return not player.ascension_offers.has(a))
+	return not _reroll_pool(player, round_number).is_empty()
 
 
-## Rerolls the Ascension in `slot` for the Reserve price, which then goes up by the step
-## for every card. The new one is none of those on offer (nor the one it replaces); the
-## other cards stay. False if they can't pay or nothing new is left.
+## True if the card in `slot` hasn't been rerolled yet this Encounter.
+static func slot_rerollable(player: PlayerState, slot: int) -> bool:
+	return slot >= 0 and slot < player.ascension_offers.size() and not player.ascension_rerolled_slots.has(slot)
+
+
+## Back to no rerolls and the first price, for a new Encounter.
+static func reset_ascension_rerolls(player: PlayerState) -> void:
+	player.ascension_rerolled_slots.clear()
+	player.ascension_rerolled_away.clear()
+	player.ascension_reroll_cost = ASCENSION_REROLL_COSTS[0]
+
+
+## Rerolls the Ascension in `slot` for the current price; the next reroll costs the next
+## price. Each card rerolls once, and the one it replaces isn't offered again this
+## Encounter. The other cards stay. False if that card was rerolled already, they can't
+## pay, or nothing new is left.
 static func reroll_ascension(player: PlayerState, round_number: int, slot: int) -> bool:
-	if slot < 0 or slot >= player.ascension_offers.size():
+	if not slot_rerollable(player, slot):
 		return false
 	if player.reserve < player.ascension_reroll_cost or not can_reroll_ascensions(player, round_number):
 		return false
-	var pool := _offerable(player, round_number).filter(func(a): return not player.ascension_offers.has(a))
+	var pool := _reroll_pool(player, round_number)
 	var weights: Array = pool.map(func(a): return ascension_weight(player, a))
 	player.reserve -= player.ascension_reroll_cost
 	player.spent(0, player.ascension_reroll_cost)
-	player.ascension_reroll_cost += ASCENSION_REROLL_STEP
+	player.ascension_rerolled_away.append(player.ascension_offers[slot])
+	player.ascension_rerolled_slots.append(slot)
+	var count := player.ascension_rerolled_slots.size()
+	player.ascension_reroll_cost = ASCENSION_REROLL_COSTS[mini(count, ASCENSION_REROLL_COSTS.size() - 1)]
 	player.ascension_offers[slot] = pool[_weighted_pick(weights)]
 	return true
 

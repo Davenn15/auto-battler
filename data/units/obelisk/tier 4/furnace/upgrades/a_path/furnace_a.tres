@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3]
 
 [ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
-[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
-[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/furnace/upgrades/a_path/feed.tres" id="3"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/furnace/upgrades/a_path/furnace_a1.tres" id="4"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/furnace/upgrades/a_path/furnace_a2.tres" id="5"]
 
 [resource]
 script = ExtResource("1")
-upgrade_name = "Scrap Feed"
-description = "Whenever a unit dies within {range_cells} cells of Furnace, it heals for {heal_share%} of that unit's max health, or {wrapped_share%} if it was wrapped."
-passives = Array[ExtResource("2")]([ExtResource("3")])
+upgrade_name = "Beckoning"
+description = "Whenever Furnace Coils an enemy, it pulls the enemy {pull_cells} hex closer to it."
+gambit_overrides = Dictionary[String, float]({
+"pull_cells": 1.0
+})
 next_choices = Array[ExtResource("1")]([ExtResource("4"), ExtResource("5")])

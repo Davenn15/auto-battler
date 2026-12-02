@@ -11,7 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ascension_name = "Trophy Hunt"
-description = "The first time each combat an enemy dies to Codger's Gambit damage, or while it has a debuff from his Gambit, Codger gains Glory."
+description = "The first time each combat Codger gets a Takedown with his Gambit damage, he gains Glory."
 tier = 1
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

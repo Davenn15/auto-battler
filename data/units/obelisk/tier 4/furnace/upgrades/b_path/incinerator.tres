@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FurnaceIncineratorPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 4/furnace/upgrades/b_path/scripts/furnace_incinerator_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Incinerator"
+description = "At the start of combat, this unit consumes its rightmost Keepsake for the rest of the game (destroying it) and gains the Keepsake's stats permanently."

@@ -67,6 +67,8 @@ func execute(caster: BattleUnit) -> void:
 		var copy := Replicator.spawn(tmpl, cells[i], shares[i + 1], new_max, new_hp)
 		if copy != null:   # copies start at the team's raised cost (the cast already raised it)
 			_apply_cost(copy, _team_casts(caster), charge_per_cast, false)
+			if share_keepsakes > 0:   # copied, not just shared out: Shrapnel Forge
+				KeepsakeForge.duplicated(caster, copy.keepsakes.duplicate())
 
 
 ## A safety measure: every cast (the moment Charge is spent, not when it plays) makes

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HorrorsGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 1/gormant/upgrades/b_path/scripts/horrors_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+range_cells = 2
+cone_angle = 100.0
+hinder_share = 0.3
+hinder_time = 4.0
+gambit_name = "Horrors Beneath"
+cast_time = 0.4
+description = "Gormant unleashes the horrors beneath his cloak in a {range_cells}-cell cone toward his target, Hindering every enemy in it by {hinder_share%} for {hinder_time|cc} seconds."

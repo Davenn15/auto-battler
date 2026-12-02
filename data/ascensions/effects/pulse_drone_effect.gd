@@ -18,6 +18,7 @@ func on_battle_start(unit: BattleUnit) -> void:
 	var status := WatchStatus.new()
 	status.effect = self
 	unit.add_status(status)
+	unit.set_health_marker("pulse_drone", health_trigger, CtrlDrones.COLOR)   # fades once it launches
 
 
 class WatchStatus extends Status:
@@ -33,6 +34,7 @@ class WatchStatus extends Status:
 		if unit.health / unit.max_health >= effect.health_trigger:
 			return
 		used = true
+		unit.clear_health_marker("pulse_drone")
 		var spot: Variant = _best_spot(unit)
 		if spot == null:
 			return
@@ -70,15 +72,22 @@ class WatchStatus extends Status:
 		return best
 
 
-## The drone: flies to its spot, hovers a moment, then bursts.
+## The drone (a small quad-rotor in Controller's orange): flies to its spot, hovers there
+## charging up for Charge Time (its core brightens, a ring closes in on it), then bursts in
+## two shockwave rings that rush out over the ground.
 class PulseDrone extends Node2D:
+	const CHARGE_TIME := 0.6
+	const RING_TIME := 0.5     # each ring's spread
+	const RING_DELAY := 0.18   # the second ring follows the first
+	const BODY := Color(0.16, 0.16, 0.18)
 	var effect: PulseDroneEffect
 	var owner_id := 0
 	var team := 0
 	var grid: BattleGrid
 	var target_cell := Vector2i.ZERO
 	var _time := 0.0
-	var _burst := -1.0   # >= 0 once it has burst: the ring's age
+	var _charge := -1.0   # >= 0 once it has arrived: how long it has been charging
+	var _burst := -1.0    # >= 0 once it has burst: the rings' age
 
 	func _ready() -> void:
 		z_index = 20
@@ -86,12 +95,17 @@ class PulseDrone extends Node2D:
 	func _physics_process(delta: float) -> void:
 		if _burst >= 0.0:
 			return
+		if _charge >= 0.0:
+			_charge += delta
+			if _charge >= CHARGE_TIME:
+				_detonate()
+			return
 		var goal := grid.cell_to_world(target_cell) + Vector2(0, -18)
 		var to_goal := goal - global_position
 		var step := PulseDroneEffect.SPEED * delta
 		if to_goal.length() <= step:
 			global_position = goal
-			_detonate()
+			_charge = 0.0
 		else:
 			global_position += to_goal.normalized() * step
 
@@ -111,24 +125,34 @@ class PulseDrone extends Node2D:
 		_time += delta
 		if _burst >= 0.0:
 			_burst += delta
-			if _burst >= 0.45:
+			if _burst >= RING_DELAY + RING_TIME:
 				queue_free()
 				return
 		queue_redraw()
 
 	func _draw() -> void:
 		if _burst >= 0.0:
+			# Two shockwave rings, flat on the ground under the drone, rushing out to the
+			# edge of the blast.
 			var reach := (effect.radius_cells + 0.5) * grid.cell_spacing()
-			var t := clampf(_burst / 0.45, 0.0, 1.0)
 			draw_set_transform(Vector2(0, 18), 0.0, Vector2(1.0, 0.55))
-			draw_circle(Vector2.ZERO, reach * t, Color(CtrlDrones.COLOR, 0.18 * (1.0 - t)))
-			draw_arc(Vector2.ZERO, reach * t, 0.0, TAU, 48, Color(CtrlDrones.LIGHT, 0.9 * (1.0 - t)), 3.0, true)
+			for ring in [[0.0, 3.0], [RING_DELAY, 2.0]]:
+				var t: float = (_burst - ring[0]) / RING_TIME
+				if t <= 0.0 or t >= 1.0:
+					continue
+				draw_circle(Vector2.ZERO, reach * t, Color(CtrlDrones.COLOR, 0.16 * (1.0 - t)))
+				draw_arc(Vector2.ZERO, reach * t, 0.0, TAU, 48, Color(CtrlDrones.LIGHT, 0.9 * (1.0 - t)), ring[1], true)
 			draw_set_transform(Vector2.ZERO)
 			return
-		# A small round drone with a blinking core and spinning rotor.
-		draw_circle(Vector2.ZERO, 7.0, Color(0.16, 0.16, 0.18))
-		draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 20, CtrlDrones.COLOR, 1.5, true)
-		var blink := 0.5 + 0.5 * sin(_time * 18.0)
-		draw_circle(Vector2.ZERO, 3.0, Color(CtrlDrones.LIGHT, 0.5 + 0.5 * blink))
-		var spin := _time * 30.0
-		draw_line(Vector2(0, -9) + Vector2.from_angle(spin) * 8.0, Vector2(0, -9) - Vector2.from_angle(spin) * 8.0, Color(0.85, 0.85, 0.9, 0.8), 1.5)
+		var charge := clampf(_charge / CHARGE_TIME, 0.0, 1.0) if _charge >= 0.0 else 0.0
+		var bob := Vector2(0, sin(_time * 8.0) * 1.2) if _charge >= 0.0 else Vector2.ZERO   # hovering
+		# The body, with four rotors spinning at its corners.
+		draw_rect(Rect2(bob + Vector2(-6, -4), Vector2(12, 8)), BODY)
+		draw_rect(Rect2(bob + Vector2(-6, -4), Vector2(12, 8)), CtrlDrones.COLOR, false, 1.0)
+		var blade := Vector2(cos(_time * 30.0) * 4.0, sin(_time * 30.0) * 1.5)
+		for hub in [Vector2(-8, -6), Vector2(8, -6), Vector2(-8, 6), Vector2(8, 6)]:
+			draw_line(bob + hub - blade, bob + hub + blade, Color(CtrlDrones.LIGHT, 0.8), 1.5, true)
+		# Its core, brightening as it charges, and a ring closing in on it.
+		draw_circle(bob, 2.0 + charge * 2.0, Color(1.0, 0.78, 0.47, 0.5 + 0.5 * charge))
+		if charge > 0.0:
+			draw_arc(bob, 14.0 * (1.0 - charge) + 3.0, 0.0, TAU, 24, Color(CtrlDrones.LIGHT, charge * 0.6), 1.0, true)

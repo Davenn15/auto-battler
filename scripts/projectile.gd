@@ -33,6 +33,7 @@ var ignore_ward: bool = false   # the hit skips the target's wards
 var grants_charge: bool = true   # false for extra shots that shouldn't build attack charge
 var source = null   # what fired it, for the damage meter (DamageSource); attacks fall back to "Attacks"
 var is_attack: bool = true   # false for shots that aren't attacks (no charge, no on-hit, no retaliation)
+var gambit_damage: bool = false   # its damage counts as Gambit damage (Trompero B's blades), see BattleUnit.gambit_damage_dealt
 var team: int = 0   # the shooter's team, so areas like BUBL(R)'s Warding bubble can slow enemy shots
 var speed: float = SPEED   # pixels/sec at full speed (Prancelot's notes are slower)
 
@@ -127,6 +128,8 @@ func _hit() -> void:
 		return   # it's now flying back at whoever fired it
 	var dealt := target.take_damage(damage, wrack_level, damage_type, ignore_ward, instance_from_id(shooter_id) as BattleUnit)
 	get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, _source_label())
+	if gambit_damage:
+		BattleUnit.gambit_damage_dealt(shooter_id, target, dealt)
 	if is_attack:
 		var shooter := instance_from_id(shooter_id) as BattleUnit
 		if shooter != null:

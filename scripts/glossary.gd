@@ -307,6 +307,7 @@ func _unit_tile(data: UnitData) -> Control:
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # crisp pixel art
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(picture)
+	picture.add_child(_sprite_halo(data.sprite, color, size_px))
 	var glow := ColorRect.new()
 	glow.color = color
 	glow.custom_minimum_size = Vector2(0, 3.0 if compact else GLOW_HEIGHT)
@@ -329,6 +330,58 @@ func _unit_tile(data: UnitData) -> Control:
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			_show_detail(data))
 	return tile
+
+
+## A faint glow of the unit's faction colour hugging its sprite's outline.
+const HALO_GROW := 1.4        # the halo's rect is this much bigger than the sprite's
+const HALO_ALPHA := 0.55
+const HALO_SHADER := """
+shader_type canvas_item;
+uniform vec4 tint : source_color;
+uniform float grow = 1.3;
+uniform float radius = 8.0;   // in the sprite's own pixels
+
+void fragment() {
+	vec2 uv = (UV - 0.5) * grow + 0.5;
+	float total = 0.0;
+	float count = 0.0;
+	for (int i = 0; i < 16; i++) {
+		float angle = float(i) * 0.392699;
+		for (int r = 1; r <= 3; r++) {
+			vec2 at = uv + vec2(cos(angle), sin(angle)) * radius * float(r) / 3.0 * TEXTURE_PIXEL_SIZE;
+			float inside = step(0.0, at.x) * step(at.x, 1.0) * step(0.0, at.y) * step(at.y, 1.0);
+			total += texture(TEXTURE, clamp(at, 0.0, 1.0)).a * inside * (1.0 - float(r - 1) * 0.25);
+			count += 1.0;
+		}
+	}
+	COLOR = vec4(tint.rgb, tint.a * clamp(total / count * 2.0, 0.0, 1.0));
+}
+"""
+static var _halo_shader: Shader
+
+
+func _sprite_halo(texture: Texture2D, color: Color, size_px: float) -> Control:
+	if _halo_shader == null:
+		_halo_shader = Shader.new()
+		_halo_shader.code = HALO_SHADER
+	var halo := TextureRect.new()
+	halo.texture = texture
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.show_behind_parent = true   # behind the sprite
+	var material := ShaderMaterial.new()
+	material.shader = _halo_shader
+	material.set_shader_parameter("tint", Color(color, HALO_ALPHA))
+	material.set_shader_parameter("grow", HALO_GROW)
+	halo.material = material
+	var margin := size_px * (HALO_GROW - 1.0) / 2.0
+	halo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	halo.offset_left = -margin
+	halo.offset_top = -margin
+	halo.offset_right = margin
+	halo.offset_bottom = margin
+	return halo
 
 
 # ---------- The Keepsakes tab ----------
@@ -1328,7 +1381,18 @@ static func describe_stats(data: UnitData, grid: bool) -> String:
 	return text + "[/table]"
 
 
-## Passives, then the Gambit.
+## Spacing in a unit's details: a small gap, a thin rule between sections (passive, Gambit,
+## the abilities and the paths), and a fainter one between the upgrades of a path.
+const SPACE := "[font_size=4] [/font_size]"
+const SECTION_RULE := "
+[hr color=#3a3b46 height=1 width=100% align=left]
+"
+const UPGRADE_RULE := "
+[hr color=#2e2f38 height=1 width=100% align=left]
+"
+
+
+## Passives, then the Gambit, each followed by a rule (the paths come below).
 static func describe_abilities(data: UnitData) -> String:
 	var lines := PackedStringArray()
 	for passive in data.passives:
@@ -1339,7 +1403,7 @@ static func describe_abilities(data: UnitData) -> String:
 	if data.gambit != null:
 		lines.append(MatchHud._ability_text("Gambit", UnitInfoPanel._ability_name(data.gambit, data.gambit.gambit_name, "Gambit"), data.gambit.description,
 				DescriptionContext.of(data.gambit).with_base_stats(data, 0, 0, true)))
-	return "\n".join(lines)
+	return SECTION_RULE.join(lines) + (SECTION_RULE if not lines.is_empty() else "")
 
 
 ## Upgrade path `i` (A, B...): its name, its upgrade, then each choice after it.
@@ -1349,11 +1413,11 @@ static func describe_path(data: UnitData, i: int) -> String:
 	var path_upgrade: Upgrade = data.upgrades[i]
 	var letter: String = paths[i] if i < paths.size() else str(i + 1)
 	var lines := PackedStringArray()
-	lines.append("[b][color=#%s]Path %s: %s[/color][/b]" % [color.to_html(false), letter, path_upgrade.upgrade_name])
-	lines.append(_upgrade_text(data, [i], path_upgrade))
+	lines.append("[b][color=#%s]Path %s: %s[/color][/b]\n%s" % [color.to_html(false), letter, path_upgrade.upgrade_name,
+			_upgrade_text(data, [i], path_upgrade)])
 	for j in path_upgrade.next_choices.size():
 		lines.append("[b]%s%d[/b]  %s" % [letter, j + 1, _upgrade_text(data, [i, j], path_upgrade.next_choices[j])])
-	return "\n".join(lines)
+	return UPGRADE_RULE.join(lines)
 
 
 static func _upgrade_text(data: UnitData, path: Array, upgrade: Upgrade) -> String:

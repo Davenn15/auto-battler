@@ -26,7 +26,7 @@ func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 	return value + wrack_chance if stat == Stats.Stat.WRACK_CHANCE else value
 
 
-func on_kill(_unit: BattleUnit, _victim: BattleUnit) -> void:
+func on_takedown(_unit: BattleUnit, _victim: BattleUnit) -> void:
 	if charge_on_kill <= 0.0:
 		return
 	var source := instance_from_id(source_id) as BattleUnit

@@ -19,6 +19,7 @@ gambit = ExtResource("5")
 max_charge = 70.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+hovers = true
 might = 105.0
 insight = 85.0
 celerity = 85.0

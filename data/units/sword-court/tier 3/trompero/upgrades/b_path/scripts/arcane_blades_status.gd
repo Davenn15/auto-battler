@@ -10,6 +10,7 @@ const BLADE_COLOR := Color(0.708, 0.094, 0.297)   # the same violet as the ring
 var damage: float
 var insight_scaling: float
 var charge_per_hit: float   # charge each landed blade shot gives the unit. 0 = none
+var gambit: Gambit   # Arcane Blades: the blades' damage is its Gambit damage (and shows under it on the meter)
 var _blades: Array[Polygon2D] = []
 var _angle: float = 0.0
 
@@ -76,5 +77,8 @@ func on_attack(unit: BattleUnit) -> void:
 		var shot := Projectile.new()
 		shot.setup(unit, target, amount, BLADE_COLOR, 0, Stats.DamageType.INSIGHT, effects)
 		shot.grants_charge = false
+		shot.gambit_damage = true
+		if gambit != null:
+			shot.source = gambit
 		unit.get_tree().current_scene.add_child(shot)
 		shot.global_position = blade.global_position   # fired from where the blade is

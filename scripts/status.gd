@@ -290,8 +290,14 @@ func extra_hit_effect_runs(_unit: BattleUnit) -> int:
 func get_hit_effect(_unit: BattleUnit) -> HitEffect:
 	return null
 
-## Called when one of the unit's attacks kills `victim`.
+## A Kill: the unit's damage (attack, Gambit, anything of its own) landed the final blow
+## on `victim`, an enemy. Called as it dies, before its own death effects.
 func on_kill(_unit: BattleUnit, _victim: BattleUnit) -> void:
+	pass
+
+## A Takedown: `victim`, an enemy, died within BattleUnit.TAKEDOWN_WINDOW seconds of the
+## unit damaging it (a Kill is a Takedown too). Called as it dies.
+func on_takedown(_unit: BattleUnit, _victim: BattleUnit) -> void:
 	pass
 
 ## Adjust the size of a shield this unit is about to receive, from any source.
@@ -323,8 +329,13 @@ func on_ally_healed(_unit: BattleUnit, _ally: BattleUnit, _amount: float) -> voi
 	pass
 
 ## Called when an enemy of the unit takes Bleed damage (see Bleed): `victim` and how much
-## it took. Cerceval's passive heals from it.
+## it took. Gormant's Bloodfeed heals from it.
 func on_enemy_bleed(_unit: BattleUnit, _victim: BattleUnit, _dealt: float) -> void:
+	pass
+
+## Called when the unit adds Bleed to an enemy's pool (see Bleed.apply): `amount` after its
+## damage bonuses. Comet Strikes adds Starburn with it.
+func on_bleed_inflicted(_unit: BattleUnit, _target: BattleUnit, _amount: float) -> void:
 	pass
 
 ## How many Glory stacks the unit can gain per combat (BattleUnit.GLORY_CAP by default).

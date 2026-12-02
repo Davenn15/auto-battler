@@ -72,12 +72,8 @@ class DuelistStatus extends Status:
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
 
-	func on_kill(unit: BattleUnit, victim: BattleUnit) -> void:
+	func on_takedown(unit: BattleUnit, victim: BattleUnit) -> void:
 		_count(unit, victim)
-
-	func on_gambit_damage(unit: BattleUnit, target: BattleUnit, _amount: float) -> void:
-		if not target.alive:
-			_count(unit, target)
 
 	func _count(unit: BattleUnit, victim: BattleUnit) -> void:
 		if _done:

@@ -38,7 +38,7 @@ func on_removed(unit: BattleUnit) -> void:
 		unit.target = null   # back to the nearest enemy
 
 
-func on_kill(unit: BattleUnit, _victim: BattleUnit) -> void:
+func on_takedown(unit: BattleUnit, _victim: BattleUnit) -> void:
 	if cleanse_on_kill:
 		var grit := Grit.of(unit)
 		if grit != null:

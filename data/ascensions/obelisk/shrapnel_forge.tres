@@ -18,13 +18,13 @@ range_cells = 4
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "Whenever one of your units creates a Shard or Keepsake in combat, it fires shrapnel (once per Shard, twice per Keepsake) at the enemy with the most health within {range_cells} cells, dealing {health_share%} of its max health as Might damage and stunning it for {stun|cc} seconds."
+description = "Whenever one of your units creates, destroys or duplicates a Shard or Keepsake in combat, it fires shrapnel (once per Shard, twice per Keepsake) at the enemy with the most health within {range_cells} cells, dealing {health_share%} of its max health as Might damage and stunning it for {stun|cc} seconds."
 tier = 3
 effect = SubResource("Effect_tier3")
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
-description = "Whenever one of your units creates a Shard or Keepsake in combat, it fires shrapnel (once per Shard, twice per Keepsake) at the enemy with the most health within {range_cells} cells, dealing {health_share%} of its max health as Might damage and stunning it for {stun|cc} seconds."
+description = "Whenever one of your units creates, destroys or duplicates a Shard or Keepsake in combat, it fires shrapnel (once per Shard, twice per Keepsake) at the enemy with the most health within {range_cells} cells, dealing {health_share%} of its max health as Might damage and stunning it for {stun|cc} seconds."
 tier = 4
 effect = SubResource("Effect_tier4")
 

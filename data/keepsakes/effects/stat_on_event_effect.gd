@@ -30,7 +30,7 @@ class Tracker extends Status:
 	func _init(p_effect: StatOnEventEffect) -> void:
 		effect = p_effect
 
-	func on_kill(unit: BattleUnit, _victim: BattleUnit) -> void:
+	func on_takedown(unit: BattleUnit, _victim: BattleUnit) -> void:
 		if effect.event == Event.KILL:
 			_gain(unit)
 

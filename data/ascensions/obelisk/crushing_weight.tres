@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Effect"]
 script = ExtResource("2")
 attack_share = 0.05
-gambit_share = 0.15
+gambit_share = 0.1
 
 [resource]
 script = ExtResource("1")

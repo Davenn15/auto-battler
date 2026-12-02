@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GorgeGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 1/gormant/gambit/gorge_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+duration = 5.0
+regeneration = 25.0
+bleed_per_hit = 25.0
+gambit_name = "Gorge"
+cast_time = 0.3
+description = "For {duration} seconds, Gormant gains {regeneration} Regeneration and his attacks gain the Hit Effect: Bleed {bleed_per_hit}."

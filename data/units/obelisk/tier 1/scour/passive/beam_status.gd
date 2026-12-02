@@ -233,6 +233,16 @@ class BeamLine extends Node2D:
 	## centre (e.g. Column's portals). Null = the default spot just above the unit.
 	var sprite_point = null
 	var _pulses: Array = []   # seconds since each recent tick's pulse set off
+	## Sparks spraying back off the target while the beam fires: {"pos" (from the hit
+	## point, so they follow a moving target), "vel", "age", "life"}.
+	var _sparks: Array = []
+	var _spark_in := 0.0
+
+	const SPARK_EVERY := 0.035     # seconds between new sparks
+	const SPARK_SPREAD := 0.9      # radians either side of straight back up the beam
+	const SPARK_SPEED := Vector2(80.0, 150.0)   # pixels a second, lowest and highest
+	const SPARK_LIFE := Vector2(0.18, 0.3)    # seconds
+	const SPARK_DRAG := 3.0        # how fast they slow down
 
 	## A tick: a bright bead travels down the beam and flares where it lands.
 	func pulse() -> void:
@@ -246,24 +256,51 @@ class BeamLine extends Node2D:
 		for i in _pulses.size():
 			_pulses[i] += delta
 		_pulses = _pulses.filter(func(age): return age < Beam.PULSE_TRAVEL + Beam.PULSE_FLARE)
+		_update_sparks(delta)
 		queue_redraw()
+
+	## Ages the sparks, and while firing at a target sends new ones back up the beam.
+	func _update_sparks(delta: float) -> void:
+		for spark in _sparks:
+			spark["age"] += delta
+			spark["vel"] *= maxf(1.0 - SPARK_DRAG * delta, 0.0)
+			spark["pos"] += spark["vel"] * delta
+		_sparks = _sparks.filter(func(s): return s["age"] < s["life"])
+		if not firing or not is_instance_valid(target):
+			return
+		var ends := _ends()
+		var back: Vector2 = (ends[0] - ends[1]).normalized()
+		if back == Vector2.ZERO:
+			return
+		_spark_in -= delta
+		while _spark_in <= 0.0:
+			_spark_in += SPARK_EVERY
+			var dir := back.rotated(randf_range(-SPARK_SPREAD, SPARK_SPREAD))
+			_sparks.append({"pos": Vector2.ZERO, "vel": dir * randf_range(SPARK_SPEED.x, SPARK_SPEED.y),
+					"age": 0.0, "life": randf_range(SPARK_LIFE.x, SPARK_LIFE.y)})
+
+	## [start, end] of the beam in this node's space. Converted into this node's own space:
+	## the scene it sits in may be moved or turned (the random battle scene's root is
+	## offset), so world points can't be drawn directly.
+	func _ends() -> Array:
+		var from_world := owner_unit.global_position + Vector2(0, -10).rotated(owner_unit.global_rotation)
+		if sprite_point != null and is_instance_valid(owner_unit.sprite):
+			from_world = owner_unit.sprite.to_global(sprite_point)
+		# The line stops at the target's sprite as drawn, not its centre.
+		return [to_local(from_world), to_local(SpriteEdge.edge_point(target, from_world))]
 
 	func _draw() -> void:
 		if not is_instance_valid(target) or not is_instance_valid(owner_unit):
 			return
-		# Converted into this node's own space: the scene it sits in may be moved or turned
-		# (the random battle scene's root is offset), so world points can't be drawn directly.
-		var from_world := owner_unit.global_position + Vector2(0, -10).rotated(owner_unit.global_rotation)
-		if sprite_point != null and is_instance_valid(owner_unit.sprite):
-			from_world = owner_unit.sprite.to_global(sprite_point)
-		var from := to_local(from_world)
-		# The line stops at the target's sprite as drawn, not its centre.
-		var to := to_local(SpriteEdge.edge_point(target, from_world))
+		var ends := _ends()
+		var from: Vector2 = ends[0]
+		var to: Vector2 = ends[1]
 		if firing:
 			# Steady and a little dim between ticks; each tick's pulse runs down it.
 			draw_line(from, to, Color(color, 0.18), 7.0, true)
 			draw_line(from, to, Color(color, 0.65), 2.5, true)
 			draw_line(from, to, Color(1, 1, 1, 0.45), 1.0, true)
+			draw_circle(to, 3.0, Color(1, 1, 1, 0.8))   # the white core where it hits
 			for age in _pulses:
 				if age < Beam.PULSE_TRAVEL:
 					var t: float = age / Beam.PULSE_TRAVEL
@@ -279,3 +316,11 @@ class BeamLine extends Node2D:
 		else:
 			var flicker := 0.25 + 0.25 * absf(sin(time * 25.0))
 			draw_line(from, to, Color(color, flicker), 1.5, true)
+		# Sparks spraying back off the target, over the beam.
+		var spark_color := color.lightened(0.5)
+		for spark in _sparks:
+			var left: float = 1.0 - spark["age"] / spark["life"]
+			var at: Vector2 = to + spark["pos"]
+			var streak: Vector2 = spark["vel"] * 0.045
+			draw_line(at - streak, at, Color(spark_color, 0.9 * left), 2.0, true)
+			draw_circle(at, 1.3, Color(1, 1, 1, 0.95 * left))

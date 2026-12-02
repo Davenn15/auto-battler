@@ -1212,7 +1212,7 @@ func _begin_encounter() -> void:
 	_log_pick_summaries()
 	hud.refresh()
 	_picking_slot = -1
-	player.ascension_reroll_cost = MatchRules.ASCENSION_REROLL_START   # resets every Encounter
+	MatchRules.reset_ascension_rerolls(player)   # resets every Encounter
 	_encounter_heading = "Encounter: choose a %s" % title
 	hud.show_encounter(_encounter_heading)
 	_try_end_encounter()
@@ -1610,7 +1610,7 @@ func _apply_result(result: Dictionary) -> void:
 ## One side's damage orb for the HUD: `from_mine` says whose it is, `team` their battle
 ## team (for the surviving units' pips), `damage` the total it deals, `hp_after` the
 ## target's health once it lands.
-## ", with +7 for a 4-win streak" for a winner with this many wins in a row before this one.
+## ", with +5 for a 4-win streak" for a winner with this many wins in a row before this one.
 func _streak_note(win_streak: int) -> String:
 	if win_streak <= 0:
 		return ""

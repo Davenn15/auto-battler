@@ -57,12 +57,8 @@ class PartnerStatus extends Status:
 	func _init(p_effect: PartnerSupportEffect) -> void:
 		effect = p_effect
 
-	func on_kill(unit: BattleUnit, victim: BattleUnit) -> void:
+	func on_takedown(unit: BattleUnit, victim: BattleUnit) -> void:
 		_reward(unit, victim)
-
-	func on_gambit_damage(unit: BattleUnit, target: BattleUnit, _amount: float) -> void:
-		if not target.alive:
-			_reward(unit, target)
 
 	func _reward(unit: BattleUnit, victim: BattleUnit) -> void:
 		var id := victim.get_instance_id()

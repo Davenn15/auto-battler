@@ -4,7 +4,7 @@ extends Gambit
 ## within Radius. Damage is highest next to where it lands and falls off towards the edge.
 ## Damage = Damage + Might Scaling x Might, times the falloff share.
 ##   A (Devastating): the slam also stuns, longer closer to the center.
-##   A1: Mallet gains Ward Boost to all three Wards for a while after landing.
+##   A1: Mallet gains Ward Boost to its Might and Insight Wards for a while after landing.
 ##   A2: the slam ignores a share of enemy wards.
 
 ## How far Mallet can leap, in hex cells.
@@ -23,7 +23,7 @@ extends Gambit
 ## A: stun seconds next to Mallet and at the edge. 0 = no stun.
 @export var stun_center: float = 0.0
 @export var stun_edge: float = 0.0
-## A1: Might, Insight and Celerity Ward Mallet gains after landing, for Ward Boost Time
+## A1: Might and Insight Ward Mallet gains after landing, for Ward Boost Time
 ## seconds. 0 = none.
 @export var ward_boost: float = 0.0
 @export var ward_boost_time: float = 0.0
@@ -58,7 +58,7 @@ func execute(caster: BattleUnit) -> void:
 		if stun > 0.0 and dealt > 0.0 and enemy.alive:
 			enemy.stun(stun, caster)
 	if ward_boost > 0.0 and ward_boost_time > 0.0:
-		for ward in [Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]:
+		for ward in [Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD]:
 			caster.add_status(TimedStatStatus.new(ward, ward_boost, ward_boost_time))
 		caster.show_float_text("Braced", MalletFx.LIGHT)
 

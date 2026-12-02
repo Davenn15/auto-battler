@@ -1,7 +1,8 @@
 class_name HaywireGambit
 extends Gambit
 ## Scour goes haywire: dashes up to Dash Cells hexes to the spot where his blast would catch
-## the most enemies, then detonates, damaging every enemy within Radius Cells and dying
+## the most enemies, then detonates, dealing Pure Damage to every enemy within Radius Cells
+## (and with B2 Coiling them) and dying
 ## (unless something saves him from death, like his hero Ascension).
 ## He's dead afterwards, so he doesn't count toward the surviving Aura that damages the
 ## losing player. Damage per enemy = Damage + Might Scaling x Might.
@@ -11,9 +12,8 @@ extends Gambit
 @export var radius_cells: int = 1
 @export var damage: float = 250.0
 @export var might_scaling: float = 1.5
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
-## B2: the blast ignores the enemies' wards.
-@export var ignore_wards: bool = false
+## B2: every enemy the blast hits is Coiled for this many seconds (0: none).
+@export var coil_time: float = 0.0
 
 
 ## Only goes off if some spot in reach would catch an enemy, so he doesn't blow up for nothing.
@@ -36,9 +36,11 @@ func execute(caster: BattleUnit) -> void:
 	KeepsakeVfx.haywire_blast(caster, radius_cells)
 	caster.show_float_text("BOOM", HAYWIRE_COLOR)
 	for enemy in _enemies_near(caster, caster.cell):
-		var dealt := enemy.take_damage(hit, 0, damage_type, ignore_wards, caster)
+		var dealt := enemy.take_damage(hit, 0, Stats.DamageType.PURE, true, caster)   # always Pure Damage
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
+		if coil_time > 0.0 and enemy.alive:
+			Coil.apply(enemy, coil_time, caster)
 	# The blast kills him, unless something saves him from death (his hero Ascension).
 	caster.health = 0.0
 	if not caster._escapes_death():

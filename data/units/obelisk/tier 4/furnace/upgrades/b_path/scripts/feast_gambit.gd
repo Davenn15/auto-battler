@@ -4,10 +4,10 @@ extends Gambit
 ## Might Might, and moves Speed Multiplier times as fast. It marks the enemy with the most
 ## Keepsakes (ties go to the closer one) until that enemy dies, and rushes it: while the
 ## boost lasts it keeps the marked enemy as its target. The first time each combat Furnace
-## kills an enemy it marked, it eats that enemy's rightmost item: the enemy loses it for the
-## rest of the game, and Furnace gains its stats for the rest of the game.
-##   B2 (Bite Marked): attacks against marked enemies are compacting bites, dealing Bite
-##       Share of their max health as extra Might damage.
+## gets a Takedown on an enemy it marked, it eats that enemy's rightmost item: the enemy loses it for the
+## rest of the game, and Furnace gains its stats for the rest of the game. While the boost
+## lasts, every attack is a compacting bite, dealing Bite Share of the target's max health
+## as extra Might damage (FurnacePassive.FurnaceBite).
 
 const FEASTED_META := "furnace_feasted"
 
@@ -16,8 +16,7 @@ const FEASTED_META := "furnace_feasted"
 @export var wards: float = 30.0
 @export var might: float = 40.0
 @export var speed_multiplier: float = 2.0
-@export var bite_marked: bool = false
-@export_range(0.0, 1.0, 0.01) var bite_share: float = 0.08
+@export_range(0.0, 1.0, 0.01) var bite_share: float = 0.1
 
 
 func can_use(caster: BattleUnit) -> bool:
@@ -33,7 +32,7 @@ func execute(caster: BattleUnit) -> void:
 	for status in mark.statuses.duplicate():
 		if status is Marked and status.furnace_id == caster.get_instance_id():
 			mark.remove_status(status)
-	mark.add_status(Marked.new(caster, bite_share if bite_marked else 0.0))
+	mark.add_status(Marked.new(caster))
 	for status in caster.statuses.duplicate():
 		if status is Frenzy:
 			caster.remove_status(status)   # a fresh boost replaces the old one
@@ -73,6 +72,9 @@ class Frenzy extends Status:
 		mark = p_mark
 		time_left = p_gambit.duration
 
+	func get_hit_effect(unit: BattleUnit) -> HitEffect:
+		return FurnacePassive.FurnaceBite.new(unit, gambit.bite_share)
+
 	func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 		match stat:
 			Stats.Stat.CELERITY:
@@ -108,18 +110,16 @@ class Frenzy extends Status:
 			unit.target = mark
 
 
-## On the marked enemy: a rotating red crosshair. If Furnace kills it (its first such kill
-## this combat), Furnace eats its rightmost item.
+## On the marked enemy: a rotating red crosshair. If Furnace gets a Takedown on it (its first
+## such Takedown this combat), Furnace eats its rightmost item.
 class Marked extends Status:
 	var furnace   # untyped: may be freed
 	var furnace_id: int
-	var bite_share: float
 	var _sight: Crosshair
 
-	func _init(p_furnace: BattleUnit, p_bite: float) -> void:
+	func _init(p_furnace: BattleUnit) -> void:
 		furnace = p_furnace
 		furnace_id = p_furnace.get_instance_id()
-		bite_share = p_bite
 
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
@@ -138,7 +138,7 @@ class Marked extends Status:
 			_sight.queue_free()
 
 	func _on_died(dead: BattleUnit) -> void:
-		if not is_instance_valid(furnace) or not furnace.alive or dead.incoming_attacker != furnace:
+		if not is_instance_valid(furnace) or not furnace.alive or not dead.taken_down_by(furnace):   # a Takedown
 			return
 		if furnace.get_meta(FeastGambit.FEASTED_META, false) or dead.keepsakes.is_empty():
 			return

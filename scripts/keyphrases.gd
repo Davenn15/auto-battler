@@ -20,8 +20,9 @@ const PHRASES := [
 	# Capital C only: the mechanic is always written "Charge"; lowercase "charge" is just
 	# the ordinary word (Scour's beam "takes a moment to charge up").
 	["charge", "", "\\bCharge(?: [Rr]egen)?\\b"],
-	# Gambit, in the same pink as Charge: capital G only, like Charge.
-	["gambit", "", "\\bGambits?\\b"],
+	# Gambit, in the same pink as Charge: capital G only, like Charge. "New Gambit" mid-text
+	# (an upgrade that also gives a Gambit) is pink as a whole.
+	["gambit", "", "\\b(?:New )?Gambits?\\b"],
 	# The Beam keyword (see Beam): capital B only, so the ordinary word isn't coloured.
 	["beam", "", "\\bBeams?\\b"],
 	# The Hinder debuff (see HinderStatus).
@@ -36,6 +37,8 @@ const PHRASES := [
 	["pure", "", "\\bPure [Dd]amage\\b"],
 	# The Silence keyword (see Silence): no Gambit, no Charge.
 	["silence", "", "\\bSilenc(?:e|es|ed|ing)\\b"],
+	# The Coil keyword (see Coil): Hindered, no moving, no Gambit. Capital C only.
+	["coil", "", "\\bCoil(?:s|ed|ing)?\\b"],
 	# The Grit keyword (see Grit): part of each hit spread over a few seconds.
 	["grit", "", "\\bGrit\\b"],
 	# The Scar keyword (see Scar): part of each hit healed back a few seconds later.
@@ -54,6 +57,9 @@ const PHRASES := [
 	["spellwrack", "", "\\bSpellwrack\\b"],
 	["revive", "", "\\b(?:Reviv(?:e|es|ed|ing))\\b"],
 	["construct", "", "\\bConstructs?\\b"],
+	# Kill and Takedown (see BattleUnit's Kills and Takedowns): capital K / T only.
+	["kill", "", "\\bKills?\\b"],
+	["takedown", "", "\\bTakedowns?\\b"],
 	["stun", "", "\\b(?i:stun(?:s|ned|ning)?)\\b"],
 	# Vampirism (Stats.Stat.VAMPIRISM): in Might's red, with a two-fang icon.
 	["vampirism", "vampirism", "\\bVampirism\\b"],
@@ -113,6 +119,8 @@ static func extra_color(key: String) -> Color:
 			return RampingBurnStatus.StarburnStar.COLOR
 		"silence":
 			return Silence.COLOR
+		"coil":
+			return Coil.COLOR
 		"grit":
 			return Grit.COLOR
 		"scar":

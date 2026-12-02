@@ -33,6 +33,10 @@ static func apply(target: BattleUnit, amount: float, source, with_bonus: bool = 
 		pool = Pool.new()
 		target.add_status(pool)
 	pool.add(amount, source_id)
+	var source_unit := instance_from_id(source_id) as BattleUnit if source_id != 0 else null
+	if is_instance_valid(source_unit) and source_unit.team != target.team:
+		for status in source_unit._with(&"on_bleed_inflicted"):
+			status.on_bleed_inflicted(source_unit, target, amount)
 
 
 ## The Bleed left in `unit`'s pool (0 if none).
@@ -159,6 +163,7 @@ class Pool extends Status:
 			if unit.alive:
 				# Dealt before it leaves the pool, so a unit killed by its last Bleed still
 				# counts as Bleeding when it dies (Codger B1's Glory).
+				BattleUnit.set_damage_source(source_id, unit)   # its share is its source's (Kills, Takedowns)
 				dealt = unit.take_warded_damage(part, as_hit, Stats.DamageType.PURE)
 			_by_source[source_id] -= part
 			total -= part

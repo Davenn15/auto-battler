@@ -535,6 +535,83 @@ static func heal_flash(unit: BattleUnit) -> void:
 	node.set_meta("tween", tween)
 
 
+## Spirit Link: a green outline that swells in and fades, on every ally at once.
+const SPIRIT_LINK_COLOR := Color(0.49, 1.0, 0.69)
+
+static func spirit_link_flash(unit: BattleUnit) -> void:
+	if not enabled() or unit.sprite == null:
+		return
+	var node := _sprite_copy(unit, "VfxSpiritLink", "outline", 3)
+	(node.material as ShaderMaterial).set_shader_parameter("tint", SPIRIT_LINK_COLOR)
+	var old = node.get_meta("tween") if node.has_meta("tween") else null
+	if old is Tween and old.is_valid():
+		old.kill()
+	node.modulate.a = 0.0
+	var tween := node.create_tween()
+	tween.tween_property(node, "modulate:a", 1.0, 0.15)
+	tween.tween_property(node, "modulate:a", 0.0, 0.5)
+	node.set_meta("tween", tween)
+
+
+## Spiteful: a translucent red copy of Mallet that rises out of it and stays over it until
+## its last attack lands.
+const SPITE_COLOR := Color(0.88, 0.27, 0.23)
+
+static func spite_ghost(unit: BattleUnit) -> void:
+	if not enabled() or unit.sprite == null:
+		return
+	var node := _sprite_copy(unit, "VfxSpiteGhost", "silhouette")
+	node.texture = unit.sprite.texture
+	node.flip_h = unit.sprite.flip_h
+	node.offset = unit.sprite.offset
+	# These shaders set their own colour, so the copy's modulate alpha doesn't fade it: the
+	# fade goes through the tint's alpha instead.
+	var material := node.material as ShaderMaterial
+	node.position = Vector2.ZERO
+	var tween := node.create_tween().set_parallel()
+	tween.tween_method(func(a: float) -> void: material.set_shader_parameter("tint", Color(SPITE_COLOR, a)), 0.0, 0.4, 0.3)
+	tween.tween_property(node, "position:y", -6.0 / maxf(unit.sprite.scale.y, 0.01), 0.4) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+
+
+## Spiteful's last hit: red cracks bursting out across the ground under the target.
+static func spite_cracks(target: BattleUnit) -> void:
+	if not enabled() or not is_instance_valid(target):
+		return
+	var cracks := SpiteCracks.new()
+	_spawn(target, cracks, target.global_position + Vector2(0, 10))
+
+
+class SpiteCracks extends Node2D:
+	const TIME := 0.8
+	const REACH := 40.0
+	var _age := 0.0
+	var _angles: Array[float] = []
+
+	func _ready() -> void:
+		z_index = 5
+		for i in 6:
+			_angles.append(i * TAU / 6.0 + randf_range(-0.3, 0.3))
+
+	func _process(delta: float) -> void:
+		_age += delta
+		if _age >= TIME:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := _age / TIME
+		var grow := minf(1.0, t * 2.5)
+		var color := Color(KeepsakeVfx.SPITE_COLOR, 1.0 - t)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.35))   # flat on the ground
+		for a in _angles:
+			var tip := Vector2(cos(a), sin(a)) * REACH * grow
+			var bend := tip * 0.5 + Vector2(-sin(a), cos(a)) * 5.0
+			draw_polyline(PackedVector2Array([Vector2.ZERO, bend, tip]), color, 2.0, true)
+		draw_set_transform(Vector2.ZERO)
+
+
 ## Momentum and Stubborn: shown while their health condition holds.
 static func set_threshold_visual(unit: BattleUnit, visual: int, on: bool) -> void:
 	if not enabled() or unit.sprite == null:

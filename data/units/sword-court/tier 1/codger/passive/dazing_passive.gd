@@ -22,4 +22,3 @@ class DazingStatus extends Status:
 		if not is_instance_valid(target) or not target.alive:
 			return
 		target.stun(passive.stun_duration, unit)
-		CodgerMark.note(target, unit, target._stunned_time)

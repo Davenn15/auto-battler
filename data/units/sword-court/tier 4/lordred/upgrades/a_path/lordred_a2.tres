@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_6v1qq")
-description = "Killing with the cleave refills his Charge."
+description = "Getting a Kill with the cleave refills his Charge."
 gambit_overrides = Dictionary[String, float]({
 "refund_on_kill": 1.0
 })

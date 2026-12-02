@@ -95,6 +95,7 @@ const DAMAGE_FLASH_TIME := 0.35     # seconds the flash then takes to fade
 var _flash: ColorRect             # the current damage flash on the health bar
 var _flash_collecting := false    # true while it's still adding up hits
 var _flash_top: float             # health when the current flash started
+var _flash_bar := false           # set by take_damage: this hit flashes the bar even without a number (Beam ticks)
 var _flash_low: float             # lowest health since then
 
 const DAMAGE_FONT_MIN := 5.6        # font size for the smallest hits
@@ -233,6 +234,7 @@ func _ready() -> void:
 		return
 
 	_apply_data()
+	_setup_hover()
 	health = max_health
 	_setup_health_bar()
 	
@@ -410,7 +412,7 @@ func _apply_data() -> void:
 				* Stats.buff_multiplier(stat, buffs)
 	# Gains kept from earlier fights this match: stats first, then Glory on top of them.
 	for stat in match_stats:
-		if stat != MATCH_HEALTH:
+		if stat < MATCH_HEALTH:   # MATCH_HEALTH and up are counters, not stats
 			base_stats[stat] = base_stats.get(stat, 0.0) + match_stats[stat]
 	if army_boost > 0.0:   # the Aura-sink boost: base attributes
 		for stat in [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY]:
@@ -510,6 +512,50 @@ func _setup_health_ticks() -> void:
 func _update_health_ticks() -> void:
 	if _health_ticks != null and is_instance_valid(_health_ticks):
 		_health_ticks.queue_redraw()
+
+
+## Little notches above the health bar marking a health share where something will happen
+## (Controller's drones). Each is keyed so its status can take it away again; a removed
+## notch fades out.
+var _health_markers: HealthMarkers = null
+
+func set_health_marker(key: String, share: float, color: Color) -> void:
+	if not KeepsakeVfx.enabled() or health_bar == null:
+		return
+	if _health_markers == null:
+		_health_markers = HealthMarkers.new()
+		_health_markers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_health_markers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		health_bar.add_child(_health_markers)
+	_health_markers.markers[key] = {"share": share, "color": color, "alpha": 1.0}
+	_health_markers.queue_redraw()
+
+
+func clear_health_marker(key: String) -> void:
+	if _health_markers == null or not _health_markers.markers.has(key):
+		return
+	var marker: Dictionary = _health_markers.markers[key]
+	var tween := _health_markers.create_tween()
+	tween.tween_method(func(a: float) -> void:
+		marker["alpha"] = a
+		_health_markers.queue_redraw(), 1.0, 0.0, 0.35)
+	tween.tween_callback(func() -> void: _health_markers.markers.erase(key))
+
+
+## Small downward triangles sitting just above the bar, one per marker.
+class HealthMarkers extends Control:
+	const WIDTH := 5.0
+	const HEIGHT := 4.0
+	var markers := {}
+
+	func _draw() -> void:
+		for marker in markers.values():
+			if marker["alpha"] <= 0.0:
+				continue
+			var x: float = size.x * marker["share"]
+			var color := Color(marker["color"], marker["color"].a * marker["alpha"])
+			draw_colored_polygon(PackedVector2Array([Vector2(x - WIDTH / 2.0, -HEIGHT - 0.5),
+					Vector2(x + WIDTH / 2.0, -HEIGHT - 0.5), Vector2(x, -0.5)]), color)
 
 
 ## The tick lines, drawn on the screen's real pixel grid. The game is stretched by a
@@ -1019,10 +1065,15 @@ func get_credit_id() -> int:
 func get_summoner_id() -> int:
 	return _summoner_id if is_summon else 0
 
-## Kills the unit outright, for effects that end it rather than damage it.
-func kill() -> void:
+## Kills the unit outright, for effects that end it rather than damage it. `by`: the unit
+## whose effect did it (an execute), which scores the Kill and a Takedown.
+func kill(by: BattleUnit = null) -> void:
 	if not alive:
 		return
+	killer_id = 0
+	if is_instance_valid(by):
+		note_damaged_by(by.get_instance_id())
+		killer_id = by.get_instance_id()
 	health = 0.0
 	_update_health_bar()
 	_die()
@@ -1627,7 +1678,7 @@ func _switch_step_cell() -> void:
 ## in range, lands that attack before casting its Gambit. The balance sim can turn it off
 ## (--no-finish-attack) to compare.
 static var finish_attack_before_gambit := true
-const FINISH_ATTACK_SHARE := 0.5
+const FINISH_ATTACK_SHARE := 0.75
 ## Test rule: casting a Gambit restarts the attack wind-up, so the next attack comes a full
 ## attack cooldown after the cast. The balance sim can turn it off (--no-gambit-resets-attack).
 static var gambit_resets_attack := true
@@ -1865,9 +1916,6 @@ func notify_attack_hit(enemy: BattleUnit, dealt: float) -> void:
 		return   # a dodge: nothing that happens "on hit" should trigger
 	for status in statuses.duplicate():
 		status.on_attack_hit(self, enemy, dealt)
-	if not enemy.alive:
-		for status in statuses.duplicate():
-			status.on_kill(self, enemy)
 
 
 ## True wile any status says this unit's damage skips wards.
@@ -1888,6 +1936,7 @@ static func damage_bonus(source, p_target: BattleUnit, amount: float) -> float:
 		source = instance_from_id(source) if source != 0 else null
 	if not is_instance_valid(source) or not source is BattleUnit or not is_instance_valid(p_target):
 		return amount
+	set_damage_source(source, p_target)   # the damage that follows is `source`'s (Kills, Takedowns)
 	for status in source.statuses:
 		amount = status.modify_damage_against(source, p_target, amount)
 	return amount
@@ -1903,6 +1952,7 @@ static func gambit_damage_dealt(caster, p_target: BattleUnit, dealt: float) -> v
 		caster = instance_from_id(caster)
 	if dealt <= 0.0 or not is_instance_valid(caster) or not caster is BattleUnit or not is_instance_valid(p_target):
 		return
+	p_target.note_damaged_by(caster.get_instance_id(), true)
 	# Extra Gambit damage (Voltaic Rings): a share of what landed, dealt again as it was
 	# (Wards already applied), and not counted as Gambit damage itself.
 	var bonus := 0.0
@@ -1995,6 +2045,109 @@ func _setup_melee_motion() -> void:
 	add_child(melee_motion)
 	move_child(melee_motion, sprite.get_index())
 	sprite.reparent(melee_motion, false)   # the motion node sits at (0, 0), so nothing shifts
+
+## Hovering units (UnitData.hovers) float on a node of their own above the melee motion,
+## so the bob never fights lunges, jolts or Knock-ups. Picture only: shots still hit the
+## sprite at rest (SpriteEdge), and sims never make one.
+var hover_motion: HoverBob
+
+var ground_shadow: HoverShadow
+
+## Every unit gets a shadow on the ground; hovering ones also get the bob.
+func _setup_hover() -> void:
+	if ground_shadow != null or melee_motion == null or not KeepsakeVfx.enabled():
+		return
+	var shadow := HoverShadow.new()
+	shadow.name = "GroundShadow"
+	shadow.unit = self
+	ground_shadow = shadow
+	add_child(shadow)
+	move_child(shadow, melee_motion.get_index())   # under the body
+	if data == null or not data.hovers:
+		return
+	hover_motion = HoverBob.new()
+	hover_motion.name = "HoverMotion"
+	hover_motion.unit = self
+	hover_motion.shadow = shadow
+	add_child(hover_motion)
+	move_child(hover_motion, melee_motion.get_index())
+	melee_motion.reparent(hover_motion, false)
+
+
+## Lifts everything above it off the ground and bobs it slowly up and down.
+class HoverBob extends Node2D:
+	const LIFT := 10.0    # pixels off the ground at the middle of the bob
+	const BOB := 3.0      # pixels up and down from there
+	const SPEED := 2.2    # radians a second (about one bob every 2.9 seconds)
+	var unit: BattleUnit
+	var shadow: HoverShadow
+	var _time := randf() * TAU   # units don't bob in step
+
+	func _process(delta: float) -> void:
+		_time = fmod(_time + delta * SPEED, TAU)
+		var rise := LIFT + BOB * sin(_time)
+		position.y = -rise
+		if shadow != null:
+			shadow.rise = (rise - (LIFT - BOB)) / (2.0 * BOB)   # 0 at the lowest, 1 at the highest
+
+
+## A soft ellipse on the ground under every unit; under a hovering one it gets smaller
+## and fainter as the unit rises.
+class HoverShadow extends Node2D:
+	const WIDTH := 0.42        # share of the sprite's width
+	const SQUASH := 0.32       # height / width
+	const ALPHA := 0.32
+	const RISE_SHRINK := 0.25  # how much smaller at the top of the bob
+	var unit: BattleUnit
+	var rise := 0.0
+	var foot := Vector2.ZERO   # {x: sprite width, y: ground line}
+	var _drawn := Vector3(-1.0, -1.0, -1.0)
+
+	## Redraws only when something changed (the sprite resized, or the bob moved).
+	func _process(_delta: float) -> void:
+		foot = unit.sprite_foot()
+		var now := Vector3(foot.x, foot.y, rise)
+		if now != _drawn:
+			_drawn = now
+			queue_redraw()
+
+	func _draw() -> void:
+		if foot.x <= 0.0:
+			return
+		var k := 1.0 - RISE_SHRINK * rise
+		var radius := foot.x * WIDTH * 0.5 * k
+		draw_set_transform(Vector2(0.0, foot.y), 0.0, Vector2(1.0, SQUASH))
+		draw_circle(Vector2.ZERO, radius, Color(0, 0, 0, ALPHA * k * 0.6))
+		draw_circle(Vector2.ZERO, radius * 0.7, Color(0, 0, 0, ALPHA * k))
+
+
+static var _foot_rows := {}   # Texture2D -> lowest solid pixel row (from the sprite's mask)
+
+## {x: drawn sprite width, y: where its lowest solid pixel touches the ground}, unit-local.
+func sprite_foot() -> Vector2:
+	if sprite == null or sprite.texture == null:
+		return Vector2.ZERO
+	var tex := sprite.texture
+	if not _foot_rows.has(tex):
+		var row := float(tex.get_height())
+		var bitmap := SpriteEdge.mask(tex)
+		if bitmap != null:
+			var size := bitmap.get_size()
+			row = 0.0
+			for y in range(size.y - 1, -1, -1):
+				var found := false
+				for x in size.x:
+					if bitmap.get_bit(x, y):
+						found = true
+						break
+				if found:
+					row = float(y + 1)
+					break
+		_foot_rows[tex] = row
+	var body_scale := rest_sprite_scale()
+	var top := -float(tex.get_height()) * 0.5 if sprite.centered else 0.0
+	return Vector2(tex.get_width() * body_scale.x,
+			rest_sprite_position.y + (top + _foot_rows[tex] + rest_sprite_offset.y) * body_scale.y)
 
 ## Set by effects that draw their own swing for an extra attack (Ghost Strike, Mage
 ## Hunter), so the unit's normal white swing doesn't play on top of it.
@@ -2395,6 +2548,7 @@ func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.D
 		pass_through: bool = false) -> float:
 	if not alive or previewing:
 		return 0.0   # previewing: the planner's preview, where nothing lands
+	_take_source(attacker)
 	if damage_type == Stats.DamageType.PURE:
 		ignore_ward = true
 	elif ignore_ward and not pass_through:
@@ -2430,7 +2584,10 @@ func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.D
 	incoming_damage_type = damage_type
 	incoming_is_hit = true
 	incoming_wrack_level = wrack_level
+	# A Beam's ticks show one running number, not one each, but still flash the health bar.
+	_flash_bar = show_numbers or (attacker != null and is_instance_valid(attacker) and Beam.has_attack_beam(attacker))
 	var dealt := _apply_damage(amount, Stats.damage_color(damage_type, wrack_level), wrack_level, show_numbers)
+	_flash_bar = false
 	incoming_attacker = null
 	last_hit_attacker = attacker
 	_note_direct_damage(self, dealt, show_numbers)
@@ -2446,6 +2603,86 @@ func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.D
 
 ## Who dealt the last hit through take_damage (null: no attacker, as for Gambit damage).
 var last_hit_attacker: BattleUnit = null
+
+
+# ---------- Kills and Takedowns ----------
+# When an enemy dies, a unit scores:
+#   a Kill if its damage (attack, Gambit, anything of its own) landed the final blow;
+#   a Takedown if it damaged that enemy within the last TAKEDOWN_WINDOW seconds (the
+#   final blow counts too).
+# Statuses hear of them through Status.on_kill and Status.on_takedown. A unit's damage is
+# its own, so a summon's damage is the summon's, not its summoner's.
+
+const TAKEDOWN_WINDOW := 3.0
+
+## Who damaged this unit, by instance id, and when (this unit's own combat clock).
+var _damaged_by := {}
+## The same for Gambit damage only (see gambit_damage_dealt).
+var _gambit_damaged_by := {}
+## The instance id of whoever landed the final blow (0: no one, e.g. its own burn).
+var killer_id := 0
+## Whose damage the hit being taken is (an instance id), worked out as it starts.
+var _incoming_source_id := 0
+
+## The next damage `target` takes without an attacker is `source`'s. damage_bonus calls
+## this, so damage from anything that applies its source's bonuses is credited.
+static var _pending_source_id := 0
+static var _pending_target_id := 0
+
+static func set_damage_source(source, target: BattleUnit) -> void:
+	if source is int:
+		source = instance_from_id(source) if source != 0 else null
+	if not is_instance_valid(source) or not source is BattleUnit or not is_instance_valid(target):
+		_pending_target_id = 0
+		return
+	_pending_source_id = source.get_instance_id()
+	_pending_target_id = target.get_instance_id()
+	_pending_frame = Engine.get_physics_frames()
+
+static var _pending_frame := -1
+
+
+func _take_source(attacker: BattleUnit) -> void:
+	if is_instance_valid(attacker):
+		_incoming_source_id = attacker.get_instance_id()
+	elif _pending_target_id == get_instance_id() and _pending_frame == Engine.get_physics_frames():
+		_incoming_source_id = _pending_source_id
+	else:
+		_incoming_source_id = 0
+	_pending_target_id = 0
+
+
+## Notes that the unit with instance id `id` just damaged this one (`gambit`: with Gambit damage).
+func note_damaged_by(id: int, gambit: bool = false) -> void:
+	if id == 0 or id == get_instance_id():
+		return
+	_damaged_by[id] = _combat_time
+	if gambit:
+		_gambit_damaged_by[id] = _combat_time
+
+
+## True if `unit` damaged this one recently enough for a Takedown (`gambit`: with Gambit damage).
+func taken_down_by(unit: BattleUnit, gambit: bool = false) -> bool:
+	var log := _gambit_damaged_by if gambit else _damaged_by
+	var id := unit.get_instance_id()
+	return log.has(id) and _combat_time - log[id] <= TAKEDOWN_WINDOW + 0.001
+
+
+## Dying: tells the enemy who landed the final blow of its Kill, and everyone who damaged it
+## recently of their Takedown.
+func _announce_kill_and_takedowns() -> void:
+	if not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group("units"):
+		var unit := node as BattleUnit
+		if unit == null or not unit.alive or unit.team == team:
+			continue
+		if unit.get_instance_id() == killer_id:
+			for status in unit.statuses.duplicate():
+				status.on_kill(unit, self)
+		if taken_down_by(unit):
+			for status in unit.statuses.duplicate():
+				status.on_takedown(unit, self)
 
 
 ## `source` Wracked `target` with damage: both sides' statuses hear of it
@@ -2486,6 +2723,7 @@ func support_duration(p_target: BattleUnit, duration: float, from_gambit: bool) 
 func take_warded_damage(amount: float, show_numbers: bool = false, damage_type: int = Stats.DamageType.MIGHT) -> float:
 	if not alive:
 		return 0.0
+	_take_source(null)
 	incoming_attacker = null
 	incoming_damage_type = damage_type
 	last_damage_type = damage_type   # for the meter's colours
@@ -2514,6 +2752,10 @@ var dodged_damage := 0.0
 func _apply_damage(amount: float, number_color: Color, wrack_level: int, show_numbers: bool) -> float:
 	if previewing:
 		return 0.0   # the planner's preview: nothing lands
+	var source_id := _incoming_source_id   # kept here: statuses below may deal damage of their own
+	_incoming_source_id = 0
+	if _pending_target_id == get_instance_id():
+		_pending_target_id = 0   # a bonus worked out during this hit is used up with it
 	incoming_color = number_color
 	var dealt := minf(amount, health + get_shield())
 	var shield_before := get_shield()
@@ -2543,9 +2785,13 @@ func _apply_damage(amount: float, number_color: Color, wrack_level: int, show_nu
 	if taken > 0.0 and is_inside_tree():
 		get_tree().call_group("damage_tracker", "record_taken", get_instance_id(), taken, incoming_damage_type)
 	health -= amount
+	if taken > 0.0:
+		note_damaged_by(source_id)
+	if health <= 0.0:
+		killer_id = source_id
 	_update_health_bar()
 	_update_pending_bar()
-	if show_numbers:
+	if show_numbers or _flash_bar:
 		_flash_health_loss(effective_before, health - get_pending_damage())
 	if health <= 0.0 and not _escapes_death():
 		_die()
@@ -2944,6 +3190,11 @@ func _run_gambit() -> void:
 		status.on_gambit_played(self)
 	if not alive:
 		return
+	# The target may have died (or turned untargetable) during the cast time: pick a new
+	# one now, so a targeted Gambit isn't wasted.
+	if not _is_valid_target(target):
+		target = _choose_target()
+		_blocked_time = 0.0
 	var before := statuses.duplicate()
 	var timer_before := _attack_timer
 	origin = DamageSource.name_of(gambit, get_instance_id())
@@ -3053,6 +3304,7 @@ func _die() -> void:
 	alive = false
 	remove_from_group("units")
 	grid.vacate_all(self)   # every cell it holds, even one a teleport mid-step left reserved
+	_announce_kill_and_takedowns()
 	for status in statuses.duplicate():
 		status.on_death(self)
 	died.emit(self)

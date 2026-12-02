@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_1ayyr"]
 script = ExtResource("2_pyx55")
-description = "Gain {amount} Might per kill."
+description = "Gain {amount} Might per Takedown."
 effect_overrides = {
 "amount": 20.0
 }
@@ -18,6 +18,6 @@ keepsake_name = "Mighty Mallet"
 might = 50.0
 vampirism = 0.1
 effect = ExtResource("2_effect")
-description = "Whenever you kill an enemy, gain {amount} Might."
+description = "Whenever you get a Takedown, gain {amount} Might."
 empowerments = Array[ExtResource("2_pyx55")]([SubResource("Resource_1ayyr")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

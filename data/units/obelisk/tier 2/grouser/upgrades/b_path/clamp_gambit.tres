@@ -4,10 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-damage = 120.0
-might_scaling = 2.0
-ward_shred = 10.0
-shred_duration = 6.0
-gambit_name = "Clamp"
+gambit_name = "Constrict"
 cast_time = 0.2
-description = "Clamps his claw on his target, dealing {damage+might_scaling} damage and reducing its wards by {ward_shred} for {shred_duration} seconds. Neither of them can attack, move or cast until it lets go after {hold_time|cc} seconds."
+description = "Grouser wraps itself around its target for {duration|cc} seconds, Coiling it and reducing each of its Wards by {ward_shred}. Meanwhile it stays on that target, and its attacks are constricting squeezes that deal {squeeze_share%} of the target's max health as extra Might damage."

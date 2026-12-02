@@ -1,19 +1,30 @@
 class_name FurnacePassive
 extends Passive
-## Furnace's passive: as each combat starts, it eats its rightmost Keepsake (a Shard counts),
-## destroying it for the rest of the game and gaining that Keepsake's stats (Health
-## included) for the rest of the game. Also carries Furnace's compacting bites: its attacks
-## on an enemy it has wrapped (or marked, with B2) deal extra damage equal to a share of
-## that enemy's max health (see FurnaceBite).
+## Furnace's passive: every Tick seconds it deals Health Share of each enemy within Range
+## Cells's max health to them as Might damage. Also home to what Furnace's B path shares:
+## eating Keepsakes (eat, with a count kept all game for B2) and its compacting bites
+## (FurnaceBite).
 
 ## Furnace's hot pink-red, from its sprite's core, a pale pink, and its cables' steel grey.
 const COLOR := Color("ff3a6a")
 const LIGHT := Color("ffb0c4")
 const CABLE := Color("c9c9d1")
+## The key in a unit's match_stats / match_gains counting the Keepsakes it has eaten this
+## game (not a Stats.Stat; see BattleUnit.MATCH_HEALTH).
+const MATCH_EATEN := 101
+
+@export var range_cells: int = 1
+@export var tick_seconds: float = 0.25
+@export_range(0.0, 0.1, 0.001) var health_share: float = 0.005
 
 
 func on_battle_start(unit: BattleUnit) -> void:
-	unit.add_status(Core.new())
+	unit.add_status(Heat.new(self))
+
+
+## How many Keepsakes `unit` has eaten this game, this fight included.
+static func eaten_count(unit: BattleUnit) -> int:
+	return int(unit.match_stats.get(MATCH_EATEN, 0.0) + unit.match_gains.get(MATCH_EATEN, 0.0))
 
 
 ## Eats `keepsake` off `unit` (taking it off for the rest of the match) and gives `eater` its
@@ -31,6 +42,11 @@ static func eat(eater: BattleUnit, unit: BattleUnit, keepsake: Keepsake) -> void
 		if bonuses[stat] != 0.0:
 			eater.gain_match_stat(stat, bonuses[stat])
 	eater.gain_match_health(keepsake.health)
+	eater.match_gains[MATCH_EATEN] = eater.match_gains.get(MATCH_EATEN, 0.0) + 1.0
+	for status in eater.statuses.duplicate():
+		if status.has_method(&"on_keepsake_eaten"):
+			status.on_keepsake_eaten(eater)
+	KeepsakeForge.destroyed_item(eater, keepsake)   # Shrapnel Forge
 	if KeepsakeVfx.enabled():
 		var fx := EatFx.new()
 		fx.icon = keepsake.get_icon()
@@ -42,43 +58,48 @@ static func eat(eater: BattleUnit, unit: BattleUnit, keepsake: Keepsake) -> void
 		eater.show_float_text("Ate " + keepsake.get_display_name(), FurnacePassive.LIGHT)
 
 
-class Core extends Status:
-	var _ate := false
+## The heat: every tick, a share of each nearby enemy's max health as Might damage.
+class Heat extends Status:
+	var passive: FurnacePassive
+	var _timer := 0.0
+
+	func _init(p_passive: FurnacePassive) -> void:
+		passive = p_passive
 
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
 
-	func tick(unit: BattleUnit, _delta: float) -> void:
-		if _ate or not unit.active or unit.previewing:
+	func tick(unit: BattleUnit, delta: float) -> void:
+		if not unit.active or unit.previewing or not unit.alive:
 			return
-		_ate = true
-		if not unit.keepsakes.is_empty():
-			FurnacePassive.eat(unit, unit, unit.keepsakes[-1])
+		_timer += delta
+		if _timer < passive.tick_seconds:
+			return
+		_timer -= passive.tick_seconds
+		for node in unit.get_tree().get_nodes_in_group("units"):
+			var enemy := node as BattleUnit
+			if enemy == null or not enemy.alive or enemy.team == unit.team or not enemy.active:
+				continue
+			if unit.grid.get_distance(unit.cell, enemy.cell) > passive.range_cells:
+				continue
+			var dealt := enemy.take_damage(enemy.max_health * passive.health_share, 0, Stats.DamageType.MIGHT, false, unit, false)
+			unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 
-	func get_hit_effect(unit: BattleUnit) -> HitEffect:
-		return FurnaceBite.new(unit)
 
-
-## Furnace's compacting bite: on landing, if its target is wrapped by it (or marked by it
-## with B2), extra Might damage equal to the share of the target's max health.
+## Furnace's compacting bite: on landing, extra Might damage equal to Share of the target's
+## max health.
 class FurnaceBite extends HitEffect:
 	var furnace   # untyped: may be freed
-	var furnace_id: int
 	var credit_id: int
+	var share: float
 
-	func _init(p_furnace: BattleUnit) -> void:
+	func _init(p_furnace: BattleUnit, p_share: float) -> void:
 		furnace = p_furnace
-		furnace_id = p_furnace.get_instance_id()
 		credit_id = p_furnace.get_credit_id()
+		share = p_share
 
 	func apply(target: BattleUnit, _dealt: float, _wrack_level: int) -> void:
-		if not is_instance_valid(target) or not target.alive:
-			return
-		var share := 0.0
-		for status in target.statuses:
-			if (status is WrapGambit.Wrapped or status is FeastGambit.Marked) and status.furnace_id == furnace_id:
-				share = maxf(share, status.bite_share)
-		if share <= 0.0:
+		if not is_instance_valid(target) or not target.alive or share <= 0.0:
 			return
 		var attacker := furnace as BattleUnit if is_instance_valid(furnace) else null
 		var dealt := target.take_damage(target.max_health * share, 0, Stats.DamageType.MIGHT, false, attacker)

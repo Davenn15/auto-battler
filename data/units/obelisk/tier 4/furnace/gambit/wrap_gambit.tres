@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-gambit_name = "Cable Wrap"
+gambit_name = "Tangling Wires"
 cast_time = 0.3
-description = "Wraps its cables around its target for {duration|cc} seconds, Hindering them by {hinder_share%}. Furnace's attacks against wrapped enemies become compacting bites that deal {bite_share%} of their max health as additional Might damage."
+description = "Furnace gains {ward_bonus} of each Ward for {ward_duration} seconds, then extends its tangling wires and Coils all enemies within {range_cells} hexes for {duration|cc} seconds, Hindering them by {hinder_share%}."

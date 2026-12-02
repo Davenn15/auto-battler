@@ -22,7 +22,7 @@ class ScavengeStatus extends Status:
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
 
-	func on_direct_damage_dealt(unit: BattleUnit, target: BattleUnit, _amount: float) -> void:
+	func on_takedown(unit: BattleUnit, target: BattleUnit) -> void:
 		if not is_instance_valid(target) or target.alive or target.team == unit.team:
 			return
 		var id := target.get_instance_id()

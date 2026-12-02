@@ -49,7 +49,7 @@ class TriggerStatus extends Status:
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
 
-	func on_direct_damage_dealt(unit: BattleUnit, target: BattleUnit, _amount: float) -> void:
+	func on_kill(unit: BattleUnit, target: BattleUnit) -> void:   # a Kill: the final blow was its own
 		if effect.trigger != Trigger.KILLS or not is_instance_valid(target) or target.alive or target.team == unit.team:
 			return
 		if _killed.has(target.get_instance_id()):
