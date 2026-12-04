@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/sword-court/tier 4/geomond/upgrades/b_path/scripts/rock_armor_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/geomond_rock_armor.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.45
 duration = 8.0
 shield_share = 0.25
 shield_insight_scaling = 1.0
@@ -14,4 +18,4 @@ pulse_damage = 40.0
 pulse_insight_scaling = 0.3
 gambit_name = "Rock Armor"
 cast_time = 0.5
-description = "Shields himself in rocky armor for {duration} seconds: a Shield of {shield_share%} of his max health plus {shield_insight_scaling%} of his Insight, and +{ward_bonus} Might Ward and Insight Ward. While the Shield holds, he pulses seismic waves every {pulse_interval} seconds, dealing {pulse_damage+pulse_insight_scaling} Might damage to enemies within {pulse_radius} cells."
+description = "Shields himself in rocky armor for {duration} seconds: a Shield of {shield_share%} of his max health plus {shield_insight_scaling%} of his Insight, and Bolsters his Might Ward and Insight Ward by {ward_bonus}. While the Shield holds, he pulses seismic waves every {pulse_interval} seconds, dealing {pulse_damage+pulse_insight_scaling} Might damage to enemies within {pulse_radius} cells."

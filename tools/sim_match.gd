@@ -92,7 +92,7 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 				damage[0] = MatchRules.draw_damage(round_number, r["top_aura"])
 				damage[1] = MatchRules.draw_damage(round_number, r["bottom_aura"])
 		for i in 2:
-			players[i].hp -= damage[i]
+			players[i].hp -= MatchRules.health_loss(players[i], damage[i])   # Last Chance
 			MatchRules.pay_income(players[i], round_number)
 		combats.append({"round": round_number, "winner": r["winner"], "time": snappedf(r["time"], 0.1),
 				"armies": [_army_text(players[0].last_fielded), _army_text(players[1].last_fielded)],

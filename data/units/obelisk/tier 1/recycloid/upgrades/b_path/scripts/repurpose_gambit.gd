@@ -38,6 +38,7 @@ func execute(caster: BattleUnit) -> void:
 	copy.buffs = record["buffs"]
 	copy.auto_place = false
 	caster.get_parent().add_child(copy)   # _ready builds it from its data
+	GambitPower.summon_stats(caster, copy.base_stats)   # Gambit Power: a stronger copy
 	for item in record["items"]:
 		copy.equip(item)
 	KeepsakeForge.duplicated(caster, record["items"])   # Shrapnel Forge

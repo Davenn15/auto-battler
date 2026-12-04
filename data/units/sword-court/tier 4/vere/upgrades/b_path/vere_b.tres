@@ -8,6 +8,6 @@
 [resource]
 script = ExtResource("1_mhh1g")
 upgrade_name = "Stellar"
-description = "New Gambit: Starfall. Gains {ward_bonus} Celerity Ward and Insight Ward and channels stars over the area with the most enemies, which then fall as Attacks."
+description = "New Gambit: Starfall. Bolsters her Celerity Ward and Insight Ward by {ward_bonus} and channels stars over the area with the most enemies, which then fall as Attacks."
 gambit = ExtResource("1_4pkfq")
 next_choices = Array[ExtResource("1_mhh1g")]([ExtResource("3_8g3ph"), ExtResource("4_rf0gu")])

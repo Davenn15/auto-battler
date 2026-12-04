@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://cwymvpradqm06" path="res://data/units/sword-court/tier 4/vere/upgrades/b_path/scripts/starfall_gambit.gd" id="1_rfu3o"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/vere_starfall.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_rfu3o")
+sound = ExtResource("22_snd")
 cast_range_cells = 5
 radius_cells = 2
 channel_time = 3.0
@@ -12,4 +15,4 @@ drop_interval = 0.15
 ward_bonus = 60.0
 gambit_name = "Starfall"
 cast_time = 0.5
-description = "Gains {ward_bonus} Celerity Ward and Insight Ward and channels for {channel_time} seconds over the area with the most enemies, rooted. Every {star_interval} seconds a star appears over a random enemy there. When the channel ends, the stars fall one after another, each an Attack on its enemy."
+description = "Bolsters her Celerity Ward and Insight Ward by {ward_bonus} and channels for {channel_time} seconds over the area with the most enemies, rooted. Every {star_interval} seconds a star appears over a random enemy there. When the channel ends, the stars fall one after another, each an Attack on its enemy."

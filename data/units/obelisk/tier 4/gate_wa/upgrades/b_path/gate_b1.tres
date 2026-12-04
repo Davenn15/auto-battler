@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Renewed"
-description = "Revived allies come back with full Charge."
+description = "Reconstructed allies come back with full Charge."
 gambit_overrides = Dictionary[String, float]({
 "full_charge": 1.0
 })

@@ -1,6 +1,6 @@
 class_name BarbedFrenzyGambit
 extends Gambit
-## Cerceval: for Duration seconds he gains Celerity and Vampirism, and his attacks become
+## Cerceval: for Duration seconds he gains Celerity, and his attacks become
 ## blades that pierce every enemy in a line (see BarbedBlade): full damage to the first,
 ## Pierce Share to each one after.
 ##   A: each attack also throws two smaller side blades (Side Blade Share damage).
@@ -8,7 +8,6 @@ extends Gambit
 
 @export var duration: float = 5.0
 @export var celerity: float = 50.0
-@export var vampirism: float = 0.2
 @export_range(0.0, 1.0, 0.05) var pierce_share: float = 0.6
 ## A: side blades' damage share (0 = none) and angle either side, in degrees.
 @export_range(0.0, 1.0, 0.05) var side_blade_share: float = 0.0
@@ -54,8 +53,6 @@ class FrenzyStatus extends Status:
 	func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 		if stat == Stats.Stat.CELERITY and with_celerity:
 			return value + gambit.celerity
-		if stat == Stats.Stat.VAMPIRISM:
-			return value + gambit.vampirism
 		return value
 
 	func create_projectile(_unit: BattleUnit) -> Projectile:

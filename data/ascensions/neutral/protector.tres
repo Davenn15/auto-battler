@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/received_support_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_protector"]
+script = ExtResource("2")
+share = 0.2
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Neutral Protector"
+description = "Choose one of your units: it gains {might_ward} of each Ward, and healing and shielding are {share%} more effective on it."
+tier = 2
+target = 1
+might_ward = 15.0
+celerity_ward = 15.0
+insight_ward = 15.0
+effect = SubResource("Resource_protector")

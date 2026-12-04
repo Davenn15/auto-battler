@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PentUpGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 3/fydd and fain/upgrades/b_path/scripts/pent_up_gambit.gd" id="1"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/fydd_pent_up.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1")
+sound = ExtResource("22_snd")
+gambit_name = "Pent Up"
+description = "Stuns his target for {stun_time|cc} seconds."

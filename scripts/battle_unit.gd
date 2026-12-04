@@ -14,6 +14,11 @@ signal status_added(unit: BattleUnit, status: Status)
 signal permanent_stats_gained(unit: BattleUnit, gains: Dictionary, copied: bool)
 ## Emitted when this unit gains a stack of Glory (see gain_glory).
 signal glory_earned(unit: BattleUnit)
+## Emitted when one of this unit's Wards is Bolstered (raised in combat) by `amount`, by
+## `source` (the status doing it). See WardTracker.
+signal wards_bolstered(unit: BattleUnit, stat: Stats.Stat, amount: float, source: Status)
+## Emitted when one of this unit's Wards is Broken (lowered in combat) by `amount` (positive).
+signal wards_broken(unit: BattleUnit, stat: Stats.Stat, amount: float, source: Status)
 ## Emitted when this unit is stunned or silenced (Codger's passive watches for it).
 signal crowd_controlled(unit: BattleUnit)
 ## Emitted when this unit CASTS its Gambit: its Charge is full and spent, and its cast time
@@ -38,6 +43,10 @@ static var view_rotation := 0.0
 ## True while the colours are swapped, so the local player's units are blue even when
 ## they're team 2.
 static var swap_team_colors := false
+## The local player's team: only its units play their own attack sounds; the other side
+## uses the shared melee and ranged sounds, so a busy fight isn't doubled up. 0: every unit
+## plays its own (outside a match, e.g. the menu brawl).
+static var sound_team := 0
 
 
 ## Health bar and shot colour for `team`, after any swap.
@@ -175,7 +184,20 @@ var statuses: Array[Status] = []
 @export var passives: Array[Passive] = []
 
 var gambit: Gambit
+## A unit with two Gambits (Dorrigan): the second one, with its own Charge bar filled by the
+## same gains as the first (see gain_charge). Each is cast when its own bar is full. While
+## the Second Gambit is being cast and played it's swapped into `gambit` / `charge` /
+## `max_charge` (_second_in), so everything that looks at the unit's Gambit sees it; the
+## first goes back once it's played.
+var second_gambit: Gambit
+var second_charge: float = 0.0
+var second_max_charge: float = 100.0
+var second_charge_bar: ProgressBar
+var _second_fill: StyleBoxFlat
+var _second_in := false   # the Second Gambit is swapped in (being cast or played)
+const SECOND_CHARGE_COLOR := Color("2fe0d0")   # turquoise
 var _casting: bool = false
+var _gambit_sound_early := false   # its sound started during the cast (see Gambit.sound_lead)
 var _cast_timer: float = 0.0
 var max_charge: float = 100.0
 var starting_charge: float = 0.0
@@ -244,6 +266,7 @@ func _ready() -> void:
 	update_glory_badge()
 	
 	charge = starting_charge
+	second_charge = starting_charge
 	_setup_charge_bar()
 	
 	_setup_attack_bar()
@@ -321,23 +344,9 @@ func lose_item_for_match(keepsake: Keepsake) -> void:
 	match_items_lost.append(keepsake)
 
 
-## Glory a unit can gain per combat, before statuses change it (Status.modify_glory_cap).
-const GLORY_CAP := 1
-
-
-## How many Glory stacks this unit can still gain this combat counts against.
-func glory_cap() -> int:
-	var cap := GLORY_CAP
-	for status in statuses:
-		cap = status.modify_glory_cap(self, cap)
-	return maxi(cap, 0)
-
-
-## Gains a stack of Glory for the rest of the match: now and in every later fight. Returns
-## false if it's already gained as many as it can this combat.
-func gain_glory() -> bool:
-	if glory_gained >= glory_cap():
-		return false
+## Gains a stack of Glory for the rest of the match: now and in every later fight. There's
+## no limit per combat: each source decides how often it gives Glory.
+func gain_glory() -> void:
 	glory_gained += 1
 	var gains := {}
 	for stat in GLORY_STATS:
@@ -359,13 +368,11 @@ func gain_glory() -> bool:
 	for status in statuses.duplicate():
 		status.on_glory_gained(self)
 	glory_earned.emit(self)
-	return true
 
 
-## The Glory badge: every stack the unit has (earlier fights and this one), dimmed once it
-## can't gain more this combat.
+## The Glory badge: every stack the unit has (earlier fights and this one).
 func update_glory_badge() -> void:
-	KeepsakeVfx.glory_badge(self, glory + glory_gained, active and glory_gained >= glory_cap())
+	KeepsakeVfx.glory_badge(self, glory + glory_gained)
 
 ## Copies stats from the UnitData resource, if one is assigned.
 func _apply_data() -> void:
@@ -402,6 +409,9 @@ func _apply_data() -> void:
 		overrides.merge(upgrade.gambit_overrides, true)
 	if gambit != null and not (bonuses.is_empty() and overrides.is_empty()):
 		gambit = _gambit_with_changes(gambit, bonuses, overrides)
+	second_gambit = Upgrade.second_gambit_after(data, chosen)
+	second_max_charge = data.second_max_charge
+	_second_in = false
 	max_charge = data.max_charge
 	starting_charge = data.starting_charge
 	charge_on_attack = data.charge_on_attack
@@ -464,11 +474,18 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(-40, 44), data.display_name,
 				HORIZONTAL_ALIGNMENT_CENTER, 80.0, 14)
 
+## Absolute draw layer of the unit's bar plate: above every effect (they use 20 at most).
+const BAR_Z := 28
+
 func _setup_health_bar() -> void:
 	health_bar = find_child("HealthBar", true, false) as ProgressBar
 	if health_bar == null:
 		push_warning("%s: no ProgressBar named 'HealthBar' found under this unit." % name)
 		return
+	# The bars (and everything on the plate) draw over every visual effect, whoever owns it,
+	# so they're always readable. Under the planning fog (30) and hover tips (100).
+	health_bar.z_as_relative = false
+	health_bar.z_index = BAR_Z
 
 	# Color the fill by team (1 = blue, 2 = red).
 	var fill := StyleBoxFlat.new()
@@ -962,6 +979,11 @@ func _layout_plate() -> void:
 		charge_bar.position = Vector2(0, y)
 		charge_bar.size = Vector2(width, CHARGE_HEIGHT)
 		y += CHARGE_HEIGHT + PLATE_GAP
+		if second_charge_bar != null:
+			second_charge_bar.visible = true
+			second_charge_bar.position = Vector2(0, y)
+			second_charge_bar.size = Vector2(width, CHARGE_HEIGHT)
+			y += CHARGE_HEIGHT + PLATE_GAP
 	if attack_bar != null and attack_bar.visible:
 		attack_bar.position = Vector2(0, y)
 		attack_bar.size = Vector2(width, ATTACK_HEIGHT)
@@ -995,6 +1017,13 @@ func _layout_plate() -> void:
 		var row := count * _keepsake_icon_size() + maxf(count - 1, 0) * _keepsake_icon_gap()
 		_keepsake_icons.position = Vector2(_plate.position.x + (PLATE_WIDTH - row) / 2.0,
 				-PLATE_PAD - 1.0 - _keepsake_icon_size())
+
+## The plate (the panel behind the unit's bars), in the unit's own coordinates. Empty
+## while it isn't shown. Counter badges line up against it (KeepsakeVfx.SideBadge).
+func plate_rect() -> Rect2:
+	if _plate == null or health_bar == null or not health_bar.is_visible_in_tree():
+		return Rect2()
+	return Rect2(to_local(_plate.global_position), _plate.size)
 
 ## Which keepsake badge is at `world` (with a little slack, as they're small), or -1.
 func keepsake_index_at(world: Vector2, slack: float = 3.0) -> int:
@@ -1348,7 +1377,9 @@ func start_combat() -> void:
 		push_warning("%s: stored cell %s doesn't match its position (cell %s). Something placed or moved it without place_at()." % [name, cell, actual])
 		if grid.has_cell(actual):
 			place_at(actual)
+	_restore_first_gambit()
 	charge = starting_charge
+	second_charge = starting_charge
 	_update_charge_bar()
 	active = true
 	_combat_time = 0.0
@@ -1371,6 +1402,7 @@ func _apply_battle_start_effects() -> void:
 	clear_statuses()
 	add_status(Grit.new())
 	add_status(Scar.new())
+	add_status(WardTracker.new())
 	for passive in passives:
 		origin = DamageSource.name_of(passive, get_instance_id())
 		passive.on_battle_start(self)
@@ -1396,6 +1428,7 @@ func _apply_battle_start_effects() -> void:
 
 func stop_combat() -> void:
 	_casting = false
+	_restore_first_gambit()
 	_update_charge_bar()
 	active = false   # a step already in progress still finishes, so units stay on-grid
 	_locked_time = 0.0
@@ -1456,6 +1489,9 @@ func _physics_process(delta: float) -> void:
 				return
 		_cast_timer -= delta
 		_update_charge_bar()
+		if not _gambit_sound_early and gambit.sound != null and _cast_timer <= gambit.sound_lead:
+			_gambit_sound_early = true   # its wind-up plays out over the end of the cast
+			play_sound(gambit.sound)
 		if _cast_timer <= 0.0:
 			_finish_gambit()
 		elif Swiftness.has(self):
@@ -1468,6 +1504,10 @@ func _physics_process(delta: float) -> void:
 		target = _choose_target()
 		_blocked_time = 0.0
 	if _ready_to_gambit() and not _finishing_attack():
+		_begin_gambit()
+		return
+	if _ready_to_second_gambit() and not _finishing_attack():
+		_swap_gambits()   # the Second Gambit is played as `gambit` until it's done
 		_begin_gambit()
 		return
 	if target == null:
@@ -1489,6 +1529,8 @@ func _physics_process(delta: float) -> void:
 	if dist <= attack_range:
 		if _attack_timer <= 0.0:
 			_attack(target)
+		else:
+			_maybe_wind_up(target)
 		return
 	if is_immobile():
 		target = _enemy_in_range()   # can't walk to it: switch to one it can reach, if any
@@ -1807,23 +1849,48 @@ func dash_to(dest: Vector2i, time: float) -> void:
 	await get_tree().create_timer(time, true, true).timeout
 
 ## A stat's current value: the unit's base, then every status's adjustments, then any
-## final adjustments.
+## final adjustments. Wards can go below 0 (Broken), every other stat stops at 0.
 func get_stat(stat: Stats.Stat) -> float:
 	var value := get_stat_before_final(stat)
 	for status in _with(&"modify_final_stat"):
 		value = status.modify_final_stat(self, stat, value)
-	if stat == Stats.Stat.MIGHT_WARD or stat == Stats.Stat.INSIGHT_WARD or stat == Stats.Stat.CELERITY_WARD:
-		value += maxf(get_stat(Stats.Stat.IMMOVABILITY) - 100.0, 0.0) * Stats.IMMOVABILITY_WARDS   # Immovability over 100
+	if Stats.is_ward(stat):
+		return value + maxf(get_stat(Stats.Stat.IMMOVABILITY) - 100.0, 0.0) * Stats.IMMOVABILITY_WARDS   # Immovability over 100
 	return maxf(value, 0.0)
 
 
 ## A stat after every status's normal adjustment but before final ones. For statuses
 ## that turn one stat into another; everything else should use get_stat.
+## Wards: stats from outside combat first, then percent Bolsters and Breaks, then flat ones.
 func get_stat_before_final(stat: Stats.Stat) -> float:
+	if Stats.is_ward(stat):
+		var ward := ward_before_percent(stat) * ward_percent_factor(stat)
+		for status in _with(&"modify_stat"):
+			if status.is_combat_stat_change():
+				ward = status.modify_stat(self, stat, ward)
+		return ward
 	var value: float = base_stats.get(stat, 0.0)
 	for status in _with(&"modify_stat"):
 		value = status.modify_stat(self, stat, value)
 	return value
+
+
+## A Ward before anything that happened in combat: base plus Keepsake, Ascension and Shard
+## stats. Percent Bolsters and Breaks scale this.
+func ward_before_percent(stat: Stats.Stat) -> float:
+	var ward: float = base_stats.get(stat, 0.0)
+	for status in _with(&"modify_stat"):
+		if not status.is_combat_stat_change():
+			ward = status.modify_stat(self, stat, ward)
+	return ward
+
+
+## Every status's percent Bolster or Break to a Ward, multiplied together (x1 for none).
+func ward_percent_factor(stat: Stats.Stat) -> float:
+	var factor := 1.0
+	for status in _with(&"ward_percent"):
+		factor *= 1.0 + status.ward_percent(self, stat)
+	return maxf(factor, 0.0)
 
 ## Wrack damage against a particular target, after statuses that care who's being hit.
 func get_wrack_damage_against(victim: BattleUnit) -> float:
@@ -1886,13 +1953,21 @@ func _attack(enemy: BattleUnit, extra_damage: float = 0.0, extra_wrack_chance: f
 		hit_effects.append_array(extra_hit_effects)
 		hit_effects = repeat_hit_effects(hit_effects)
 	var hit_damage := base_damage * Stats.wrack_multiplier(wrack_level, get_wrack_damage_against(enemy))
+	var own_sound: AudioStream = data.attack_sound if data != null and _plays_own_attack_sounds() else null
 	if ranged or projectile != null:
-		play_sound(Sfx.RANGED_ATTACK)
 		_fire_projectile(enemy, hit_damage, wrack_level, shot_color, hit_effects, projectile)
 		return wrack_level
-	play_sound(Sfx.MELEE_ATTACK)
-	_play_melee_swing(enemy.global_position)
+	play_sound(own_sound if own_sound != null else Sfx.MELEE_ATTACK, Sfx.ATTACK_VOLUME_DB)
+	_play_melee_swing(enemy.global_position, enemy)
 	KeepsakeVfx.hit_mark(enemy, (enemy.global_position - global_position).angle(), team_color(team))
+	if enemy.try_parry_melee(self):
+		# Parried: the enemy takes only part of it, and the rest comes straight back. Like a
+		# Parried projectile, it carries no Hit Effects and counts as no hit.
+		var taken := enemy.take_damage(hit_damage * Projectile.PARRY_TAKEN, wrack_level, get_attack_damage_type(), ignores_wards(), self)
+		get_tree().call_group("damage_tracker", "record_damage", get_credit_id(), taken, true, attack_source())
+		var back := take_damage(hit_damage * (1.0 - Projectile.PARRY_TAKEN), wrack_level, get_attack_damage_type(), ignores_wards(), enemy)
+		get_tree().call_group("damage_tracker", "record_damage", enemy.get_credit_id(), back, true, "Parry")
+		return wrack_level
 	var dealt := enemy.take_damage(hit_damage, wrack_level, get_attack_damage_type(), ignores_wards(), self)
 	get_tree().call_group("damage_tracker", "record_damage", get_credit_id(), dealt, true, attack_source())
 	gain_charge_from_attack(dealt, enemy)
@@ -1932,7 +2007,7 @@ func ignores_wards() -> bool:
 ## damage dealt without one (Gambits, Hit Effects, damage over time...) passes its amount
 ## through this first. `source` may be the unit, its instance id, or a freed unit.
 static func damage_bonus(source, p_target: BattleUnit, amount: float) -> float:
-	if source is int:
+	if typeof(source) == TYPE_INT:   # not `is int`: `is` errors on a freed source
 		source = instance_from_id(source) if source != 0 else null
 	if not is_instance_valid(source) or not source is BattleUnit or not is_instance_valid(p_target):
 		return amount
@@ -1948,7 +2023,7 @@ static func damage_bonus(source, p_target: BattleUnit, amount: float) -> float:
 ## `caster` may be the unit, its instance id, or a freed unit (then nothing happens).
 ## New Gambits that deal damage should call it too.
 static func gambit_damage_dealt(caster, p_target: BattleUnit, dealt: float) -> void:
-	if caster is int:
+	if typeof(caster) == TYPE_INT:   # not `is int`: `is` errors on a freed caster
 		caster = instance_from_id(caster)
 	if dealt <= 0.0 or not is_instance_valid(caster) or not caster is BattleUnit or not is_instance_valid(p_target):
 		return
@@ -1958,8 +2033,12 @@ static func gambit_damage_dealt(caster, p_target: BattleUnit, dealt: float) -> v
 	var bonus := 0.0
 	for status in caster.statuses:
 		bonus += status.gambit_damage_bonus(caster)
+	bonus += caster.gambit_power()   # Gambit Power: Gambit damage
 	if bonus > 0.0 and p_target.alive:
-		p_target.take_damage(dealt * bonus, 0, p_target.last_damage_type, true, null, true, true)
+		set_damage_source(caster, p_target)   # the caster's for Kills and Takedowns
+		var extra := p_target.take_damage(dealt * bonus, 0, p_target.last_damage_type, true, null, true, true)
+		if extra > 0.0:   # on the meter as the Gambit's
+			caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), extra, true, caster.gambit)
 	# A Wracking Gambit hit (one with no attacker) counts as the caster Wracking.
 	if p_target.last_hit_attacker == null and p_target.incoming_wrack_level > 0:
 		BattleUnit.note_wrack(caster, p_target)
@@ -2011,10 +2090,20 @@ func _fire_projectile(enemy: BattleUnit, hit_damage: float, wrack_level: int, co
 				break
 	if projectile == null:
 		projectile = Projectile.new()
+	# A special shot can have its own sound (Von Carrow's pistol); otherwise the unit's own.
+	# The other side's units use the shared sound for both (see sound_team).
+	var own_sound: AudioStream = null
+	if _plays_own_attack_sounds():
+		own_sound = projectile.fire_sound if projectile.fire_sound != null else (data.attack_sound if data != null else null)
+	play_sound(own_sound if own_sound != null else Sfx.RANGED_ATTACK, Sfx.ATTACK_VOLUME_DB)
 	projectile.ignore_ward = projectile.ignore_ward or ignores_wards()
 	projectile.setup(self, enemy, hit_damage, color, wrack_level, get_attack_damage_type(), hit_effects)
 	get_tree().current_scene.add_child(projectile)
 	projectile.global_position = global_position
+	# A unit's own attack animation dresses up plain shots (never a status's special shot).
+	if data != null and data.attack_animation != null and projectile._is_comet() and KeepsakeVfx.enabled():
+		data.attack_animation.play_ranged(self, enemy, projectile, get_attack_cooldown())
+		return
 	KeepsakeVfx.fire_pulse(self, get_attack_cooldown())
 
 
@@ -2063,6 +2152,7 @@ func _setup_hover() -> void:
 	ground_shadow = shadow
 	add_child(shadow)
 	move_child(shadow, melee_motion.get_index())   # under the body
+	KeywordFx.attach(self, melee_motion)   # Bolster, Break, Hinder and Reave's shared look
 	if data == null or not data.hovers:
 		return
 	hover_motion = HoverBob.new()
@@ -2153,13 +2243,46 @@ func sprite_foot() -> Vector2:
 ## Hunter), so the unit's normal white swing doesn't play on top of it.
 var hide_next_swing: bool = false
 
-func _play_melee_swing(target_pos: Vector2) -> void:
+## The enemy this unit's attack animation has started winding up at (see AttackAnimation),
+## until the attack lands. Untyped: it may be freed. Picture only.
+var _wound_up_at = null
+var _wound_up_until := 0.0   # combat time by which its hit should have come; later = stale
+
+
+## Starts the unit's own attack animation's wind-up when its attack is that close to ready,
+## so the blow lands on screen as the damage does. Picture only: never changes the attack.
+func _maybe_wind_up(enemy: BattleUnit) -> void:
+	if _wound_up_at != null and _combat_time <= _wound_up_until:
+		return   # already winding up for this hit
+	_wound_up_at = null   # a wind-up whose hit never came (stunned, lost the target)
+	if data == null or data.attack_animation == null or attack_range > 1:
+		return
+	if previewing or not KeepsakeVfx.enabled():
+		return
+	var interval := get_attack_cooldown()
+	var lead := data.attack_animation.wind_up_time(interval)
+	if lead <= 0.0 or _attack_timer > lead or not can_attack_now(enemy):
+		return
+	if _attack_timer < lead * 0.7:
+		return   # too late to wind up in full (it just got in range): the hit plays on its own
+
+	_wound_up_at = enemy
+	_wound_up_until = _combat_time + lead + 0.1
+	data.attack_animation.wind_up(self, enemy, (enemy.global_position - global_position).angle(), interval)
+
+
+func _play_melee_swing(target_pos: Vector2, enemy: BattleUnit = null) -> void:
+	var wound_up: bool = _wound_up_at != null and is_same(_wound_up_at, enemy) and _combat_time <= _wound_up_until
+	_wound_up_at = null
 	if hide_next_swing:
 		return
 	var color := Color.WHITE
 	for status in statuses:
 		color = status.modify_swing_color(self, color)
 	var aim := (target_pos - global_position).angle()
+	if data != null and data.attack_animation != null and enemy != null:
+		data.attack_animation.play(self, enemy, aim, get_attack_cooldown(), color, wound_up)
+		return
 	KeepsakeVfx.swing(self, aim, color)
 	KeepsakeVfx.lunge(self, aim, get_attack_cooldown())
 
@@ -2265,6 +2388,8 @@ func hide_attack_bar() -> void:
 func hide_charge_bar() -> void:
 	if charge_bar != null:
 		charge_bar.visible = false
+	if second_charge_bar != null:
+		second_charge_bar.visible = false
 		_layout_plate()
 
 
@@ -2353,6 +2478,15 @@ func is_targetable() -> bool:
 		if status.blocks_targeting(self):
 			return false
 	return true
+
+## Gives this unit's statuses a chance to Parry an incoming melee attack from `attacker`.
+func try_parry_melee(attacker: BattleUnit) -> bool:
+	if attacker.team == team:
+		return false
+	for status in statuses.duplicate():
+		if status.try_parry_melee(self, attacker):
+			return true
+	return false
 
 ## Gives this unit's statuses a chance to send an incoming projectile away.
 func try_reflect(projectile: Projectile) -> bool:
@@ -2570,27 +2704,36 @@ func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.D
 		dodged_damage = 0.0
 		return 0.0   # nothing dealt: no meter credit, no lifesteal, no charge from damage
 	# Wards come first. Shields and other effects apply to what's left.
+	var ward_mult := 1.0
 	if not ignore_ward:
 		var ward := get_stat(Stats.ward_stat_for(damage_type))
 		if attacker != null:
 			for status in attacker.statuses:
 				ward = status.modify_target_ward(attacker, self, ward, wrack_level)
-		amount *= Stats.ward_multiplier(ward)
+		ward_mult = Stats.ward_multiplier(ward)
+		amount *= ward_mult
 	if attacker != null:
 		for status in attacker.statuses:
 			amount = status.modify_damage_dealt(attacker, self, amount)
 		amount = damage_bonus(attacker, self, amount)
+	# The hit as it would be with no Wards (the attacker's bonuses still in), for
+	# on_damage_survived.
+	_incoming_unwarded = amount / ward_mult if ward_mult > 0.0 else amount
 	incoming_attacker = attacker
 	incoming_damage_type = damage_type
 	incoming_is_hit = true
 	incoming_wrack_level = wrack_level
 	# A Beam's ticks show one running number, not one each, but still flash the health bar.
 	_flash_bar = show_numbers or (attacker != null and is_instance_valid(attacker) and Beam.has_attack_beam(attacker))
+	var hit_source_id := _incoming_source_id
 	var dealt := _apply_damage(amount, Stats.damage_color(damage_type, wrack_level), wrack_level, show_numbers)
 	_flash_bar = false
 	incoming_attacker = null
 	last_hit_attacker = attacker
 	_note_direct_damage(self, dealt, show_numbers)
+	if dealt > 0.0:
+		for status in _with(&"on_damage_taken").duplicate():
+			status.on_damage_taken(self, dealt, hit_source_id)
 	if attacker != null and dealt > 0.0 and is_instance_valid(attacker):
 		for status in _with(&"on_damaged_by").duplicate():
 			status.on_damaged_by(self, attacker, dealt)
@@ -2598,6 +2741,9 @@ func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.D
 			status.on_damage_landed(attacker, self, dealt)
 		if wrack_level > 0:
 			BattleUnit.note_wrack(attacker, self)
+	# The statuses above may have dealt damage of their own (the lodged pureblade's extra
+	# Pure, thorns): put back this hit's type, which the meter reads right after this returns.
+	last_damage_type = damage_type
 	return dealt
 
 
@@ -2630,7 +2776,7 @@ static var _pending_source_id := 0
 static var _pending_target_id := 0
 
 static func set_damage_source(source, target: BattleUnit) -> void:
-	if source is int:
+	if typeof(source) == TYPE_INT:   # not `is int`: `is` errors on a freed source
 		source = instance_from_id(source) if source != 0 else null
 	if not is_instance_valid(source) or not source is BattleUnit or not is_instance_valid(target):
 		_pending_target_id = 0
@@ -2701,6 +2847,8 @@ static func note_wrack(source: BattleUnit, p_target: BattleUnit) -> void:
 ## (Status.modify_outgoing_support); tells them it happened (on_support_given, and
 ## on_support_wracked if it Wracked).
 func outgoing_support(p_target: BattleUnit, amount: float, is_shield: bool, from_gambit: bool, wrack_level: int = 0) -> float:
+	if from_gambit:
+		amount *= 1.0 + gambit_power()   # Gambit Power: Gambit shields and heals
 	for status in statuses:
 		amount = status.modify_outgoing_support(self, p_target, amount, is_shield, from_gambit)
 	if amount > 0.0:
@@ -2748,6 +2896,8 @@ var dodging_attacker: BattleUnit = null
 var taking_hit := false
 ## During Status.on_dodge: the damage the dodged hit would have dealt, after Wards.
 var dodged_damage := 0.0
+## The hit take_damage is passing on, as it would be without Wards (-1: none set).
+var _incoming_unwarded := -1.0
 
 func _apply_damage(amount: float, number_color: Color, wrack_level: int, show_numbers: bool) -> float:
 	if previewing:
@@ -2766,6 +2916,10 @@ func _apply_damage(amount: float, number_color: Color, wrack_level: int, show_nu
 	# (Status.reduces_damage) are skipped. Shields still soak it, since it's still damage
 	# being dealt, and statuses that only watch, pass on or add to damage still run.
 	var pure := incoming_damage_type == Stats.DamageType.PURE
+	# The whole hit before any mitigation, Wards included (on_damage_survived). Damage that
+	# comes already warded (take_warded_damage) counts as it arrives.
+	var incoming := _incoming_unwarded if _incoming_unwarded >= 0.0 else amount
+	_incoming_unwarded = -1.0
 	for status in statuses.duplicate():
 		if pure and status.reduces_damage(self):
 			continue
@@ -2795,6 +2949,9 @@ func _apply_damage(amount: float, number_color: Color, wrack_level: int, show_nu
 		_flash_health_loss(effective_before, health - get_pending_damage())
 	if health <= 0.0 and not _escapes_death():
 		_die()
+	if alive and incoming > 0.0:
+		for status in _with(&"on_damage_survived").duplicate():
+			status.on_damage_survived(self, incoming)
 	return dealt
 
 ## A status may save the unit from a hit that would kill it (Status.prevents_death, e.g.
@@ -3006,6 +3163,12 @@ func get_health_regen() -> float:
 		regen = status.modify_final_health_regen(self, regen)
 	return maxf(regen, 0.0)
 
+## Gambit Power: the share (0.2 = 20%) the unit's Gambit is stronger by. See GambitPower for
+## everything it boosts.
+func gambit_power() -> float:
+	return get_stat(Stats.Stat.GAMBIT_POWER)
+
+
 ## The ability whose effects are being set up right now (a Passive, Keepsake or Ascension
 ## starting combat, or a Gambit's opening): statuses added meanwhile take its name, for
 ## the damage meter.
@@ -3157,7 +3320,21 @@ func _setup_charge_bar() -> void:
 	charge_bar.add_theme_stylebox_override("fill", fill)
 	charge_bar.min_value = 0.0
 	charge_bar.max_value = max_charge
+	_setup_second_charge_bar()
 	_update_charge_bar()
+
+
+## A unit with two Gambits gets a second, turquoise Charge bar right under the first.
+func _setup_second_charge_bar() -> void:
+	if second_gambit == null or second_charge_bar != null or charge_bar == null:
+		return
+	second_charge_bar = charge_bar.duplicate() as ProgressBar
+	second_charge_bar.name = "SecondChargeBar"
+	_second_fill = StyleBoxFlat.new()
+	_second_fill.bg_color = SECOND_CHARGE_COLOR
+	second_charge_bar.add_theme_stylebox_override("fill", _second_fill)
+	charge_bar.get_parent().add_child(second_charge_bar)
+	charge_bar.get_parent().move_child(second_charge_bar, charge_bar.get_index() + 1)
 
 
 func _update_charge_bar() -> void:
@@ -3165,13 +3342,21 @@ func _update_charge_bar() -> void:
 		return   # lean sim mode: nothing is watching
 	if charge_bar == null:
 		return
-	if _casting and _cast_total > 0.0:
-		# Drains from full to empty over the Act time.
-		charge_bar.value = max_charge * clampf(_cast_timer / _cast_total, 0.0, 1.0)
-	else:
-		charge_bar.value = charge
+	# The top bar is always the First Gambit's, the second bar the Second's, whichever is
+	# swapped in; the one being cast drains over the Act time.
+	var draining := _casting and _cast_total > 0.0
+	var drain := clampf(_cast_timer / _cast_total, 0.0, 1.0) if draining else 0.0
+	var first_bar := second_charge_bar if _second_in else charge_bar
+	var other_bar := charge_bar if _second_in else second_charge_bar
+	first_bar.max_value = max_charge
+	first_bar.value = max_charge * drain if draining else charge
+	if other_bar != null:
+		other_bar.max_value = second_max_charge
+		other_bar.value = second_charge
 	if _charge_fill != null:
-		_charge_fill.bg_color = CASTING_COLOR if (_casting and _cast_total > 0.0) else CHARGE_COLOR
+		_charge_fill.bg_color = CASTING_COLOR if (draining and not _second_in) else CHARGE_COLOR
+	if _second_fill != null:
+		_second_fill.bg_color = CASTING_COLOR if (draining and _second_in) else SECOND_CHARGE_COLOR
 
 func _ready_to_gambit() -> bool:
 	if gambit == null or charge < max_charge:
@@ -3184,7 +3369,9 @@ func _ready_to_gambit() -> bool:
 ## Runs the Action and marks any statuses it attached, so they block charge gain.
 func _run_gambit() -> void:
 	# The Gambit is played: its cast time is over and it starts now.
-	play_sound(Sfx.GAMBIT_PLAY)
+	if not _gambit_sound_early:
+		play_sound(gambit.sound if gambit.sound != null else Sfx.GAMBIT_PLAY)
+	_gambit_sound_early = false
 	gambit_played.emit(self)
 	for status in statuses.duplicate():
 		status.on_gambit_played(self)
@@ -3198,6 +3385,7 @@ func _run_gambit() -> void:
 	var before := statuses.duplicate()
 	var timer_before := _attack_timer
 	origin = DamageSource.name_of(gambit, get_instance_id())
+	GambitPower.apply(self)   # its durations, for this play's Gambit Power
 	gambit.execute(self)   # statuses its opening adds are named after it
 	origin = ""
 	# The next attack winds up from the start after a cast, sized after the Gambit has run
@@ -3214,8 +3402,11 @@ func _run_gambit() -> void:
 			status.from_gambit = true
 	for status in statuses.duplicate():
 		status.on_gambit_finished(self)
+	_restore_first_gambit()
+	_update_charge_bar()
 
 func _begin_gambit() -> void:
+	_gambit_sound_early = false
 	gambit_cast.emit(self)
 	charge = 0.0
 	_update_charge_bar()
@@ -3236,6 +3427,45 @@ func _finish_gambit() -> void:
 	_casting = false
 	_run_gambit()
 
+
+## True when the Second Gambit's own bar is full and it can be cast (as _ready_to_gambit).
+func _ready_to_second_gambit() -> bool:
+	if second_gambit == null or _second_in or second_charge < second_max_charge:
+		return false
+	for status in _with(&"blocks_gambit"):
+		if status.blocks_gambit(self):
+			return false
+	return second_gambit.can_use(self)
+
+
+## Exchanges the First and Second Gambits, with their Charge and max Charge.
+func _swap_gambits() -> void:
+	var g := gambit
+	gambit = second_gambit
+	second_gambit = g
+	var c := charge
+	charge = second_charge
+	second_charge = c
+	var m := max_charge
+	max_charge = second_max_charge
+	second_max_charge = m
+	_second_in = not _second_in
+	if charge_bar != null:
+		charge_bar.max_value = max_charge if not _second_in else second_max_charge
+	if second_charge_bar != null:
+		second_charge_bar.max_value = second_max_charge if not _second_in else max_charge
+
+
+## Puts the First Gambit back in its slot, if the Second is swapped in.
+func _restore_first_gambit() -> void:
+	if _second_in:
+		_swap_gambits()
+
+
+## Either Gambit of a unit with two: [First, Second], whichever is swapped in now.
+func first_and_second_gambits() -> Array:
+	return [second_gambit, gambit] if _second_in else [gambit, second_gambit]
+
 ## Adds charge, capped at max (no overflow).
 func gain_charge(amount: float) -> void:
 	if previewing:
@@ -3250,6 +3480,8 @@ func gain_charge(amount: float) -> void:
 		amount = status.modify_charge_gain(self, amount)
 	var before := charge
 	charge = minf(charge + amount, max_charge)
+	if second_gambit != null:
+		second_charge = minf(second_charge + amount, second_max_charge)   # every gain fills both bars
 	_update_charge_bar()
 	if charge > before:
 		for status in statuses.duplicate():
@@ -3278,6 +3510,17 @@ func gain_charge_from_hit(taken: float) -> void:
 		amount = status.modify_hit_charge(self, amount)
 	gain_charge(amount)
 
+## Adds a flat `amount` of Charge (to both bars for a unit with two Gambits), ignoring
+## Insight and anything that blocks charge gain, like fill_charge. Dorrigan B1.
+func grant_charge(amount: float) -> void:
+	if not alive or previewing or amount <= 0.0:
+		return
+	charge = minf(charge + amount, max_charge)
+	if second_gambit != null:
+		second_charge = minf(second_charge + amount, second_max_charge)
+	_update_charge_bar()
+
+
 ## Sets charge to full, ignoring anything that blocks charge gain. For effects that
 ## refund a Gambit outright.
 func fill_charge() -> void:
@@ -3294,10 +3537,15 @@ func set_max_charge(value: float) -> void:
 	_update_charge_bar()
 
 ## Plays a sound effect for this unit (see Sfx), unless it's only the planner's preview.
-func play_sound(stream: AudioStream) -> void:
+## True if this unit's attacks play its own sounds (see sound_team).
+func _plays_own_attack_sounds() -> bool:
+	return sound_team == 0 or team == sound_team
+
+
+func play_sound(stream: AudioStream, volume_db: float = 0.0) -> void:
 	if previewing or not is_inside_tree():
 		return
-	Sfx.play(get_tree(), stream)
+	Sfx.play(get_tree(), stream, volume_db)
 
 
 func _die() -> void:

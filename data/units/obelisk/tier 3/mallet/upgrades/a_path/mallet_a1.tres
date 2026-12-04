@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "After landing from its slam, Mallet gains {ward_boost} Might Ward and {ward_boost} Insight Ward for {ward_boost_time} seconds."
+description = "After landing from its slam, Mallet Bolsters its Might Ward and Insight Ward by {ward_boost} for {ward_boost_time} seconds."
 gambit_overrides = Dictionary[String, float]({
 "ward_boost": 60.0,
 "ward_boost_time": 4.0

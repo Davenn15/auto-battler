@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Dilectable"
-description = "Gorge lasts {duration} seconds, and Gormant gains {ward_bonus} to each Ward while it lasts."
+description = "Gorge lasts {duration} seconds, and Gormant Bolsters each Ward by {ward_bonus} while it lasts."
 next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])
 gambit_bonuses = Dictionary[String, float]({
 "duration": 3.0,

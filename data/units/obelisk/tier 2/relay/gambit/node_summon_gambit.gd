@@ -55,6 +55,7 @@ func summon(caster: BattleUnit, cell: Vector2i) -> void:
 	node._summon_max_health = node_profile.max_health
 	for stat in Stats.Stat.values():
 		node._summon_stats[stat] = node_profile.get_base_stat(stat)
+	GambitPower.summon_stats(caster, node._summon_stats)   # Gambit Power: stronger Nodes
 	node.set_meta(NODE_META, caster.get_instance_id())
 	caster.get_parent().add_child(node)
 	node.place_at(cell)

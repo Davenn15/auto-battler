@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://b1p0t63vf50ak" path="res://data/units/sword-court/tier 2/prancelot/gambit/crescendo_gambit.gd" id="1_dy6vt"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/prancelot_tremolo_swell.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_dy6vt")
+sound = ExtResource("22_snd")
+sound_lead = 0.6
 cast_time = 0.75
 description = "Plays faster for {duration} seconds: +{celerity_bonus} Celerity and notes {note_potency%} as strong."
 metadata/_custom_type_script = "uid://b1p0t63vf50ak"

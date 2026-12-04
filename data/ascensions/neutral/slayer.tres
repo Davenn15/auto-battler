@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/attack_reave_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_slayer"]
+script = ExtResource("2")
+cut = 0.3
+duration = 2.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Neutral Slayer"
+description = "Choose one of your units: it gains {might} Might and {celerity} Celerity, and its attacks Reave the target {cut%} for {duration} seconds."
+tier = 2
+target = 1
+might = 20.0
+celerity = 10.0
+effect = SubResource("Resource_slayer")

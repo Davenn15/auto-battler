@@ -56,6 +56,8 @@ var _encounter_cards: HBoxContainer
 ## The minimized Encounter: a tab under the board that brings the cards back (see
 ## MatchGame.view_board_in_encounter).
 var _encounter_tab: Button
+var _encounter_minimize: Button   # "View board" (hidden while choosing a quest)
+var _encounter_back: Button   # Glorious Quest's quest cards: back to the unit pick
 var _unit_pick: PanelContainer
 var _unit_pick_text: RichTextLabel
 var _unit_pick_bench: HBoxContainer
@@ -273,9 +275,13 @@ static func describe_shop_unit(data: UnitData, owned: ArmyUnit, shop_note := tru
 	for passive in passives:
 		lines.append(_ability_text("Passive", UnitInfoPanel._ability_name(passive, passive.passive_name, "Passive"), passive.description,
 				_unit_context(DescriptionContext.of(passive), data, owned, false)))
-	if gambit != null:
-		lines.append(_ability_text("Gambit", UnitInfoPanel._ability_name(gambit, gambit.gambit_name, "Gambit"), gambit.description,
-				_unit_context(DescriptionContext.of(gambit), data, owned, true)))
+	var second := Upgrade.second_gambit_after(data, chosen)
+	for g in [gambit, second]:
+		if g == null:
+			continue
+		var label := "Gambit" if second == null else ("First Gambit" if g == gambit else "Second Gambit")
+		lines.append(_ability_text(label, UnitInfoPanel._ability_name(g, g.gambit_name, "Gambit"), g.description,
+				_unit_context(DescriptionContext.of(g), data, owned, true)))
 	if owned != null and shop_note:
 		lines.append("")
 		lines.append("[b]You own it:[/b] buying it buffs its stats (upgrade it from its own menu).")
@@ -898,6 +904,7 @@ func _build_encounter() -> void:
 	minimize.tooltip_text = "Hide the cards to look at your board (and your opponent's last army). Click a unit to see its details."
 	minimize.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	minimize.pressed.connect(func(): game.view_board_in_encounter(true))
+	_encounter_minimize = minimize
 	var balance := Control.new()
 	balance.custom_minimum_size.x = minimize.get_combined_minimum_size().x
 	title_row.add_child(balance)
@@ -928,6 +935,15 @@ func _build_encounter() -> void:
 	_encounter_cards = HBoxContainer.new()
 	_encounter_cards.add_theme_constant_override("separation", 10)
 	column.add_child(_encounter_cards)
+	# Glorious Quest's quest cards: back to choosing the unit.
+	_encounter_back = Button.new()
+	_encounter_back.text = "Back"
+	_encounter_back.focus_mode = Control.FOCUS_NONE
+	_encounter_back.tooltip_text = "Choose a different unit (or right-click)."
+	_encounter_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_encounter_back.visible = false
+	_encounter_back.pressed.connect(func(): game.cancel_quest_pick())
+	column.add_child(_encounter_back)
 
 
 const ENCOUNTER_CARD := Vector2(190, 130)
@@ -945,32 +961,10 @@ func show_encounter(title: String) -> void:
 	_encounter_title.text = title
 	_encounter_reserve.text = "[center]You have %s[/center]" % reserve_text(game.player.reserve, 13)
 	var can_reroll := game.can_reroll_ascensions()
+	_set_quest_mode(false)
 	for slot in offers.size():
 		var ascension := offers[slot]
-		var card := Button.new()
-		card.custom_minimum_size = ENCOUNTER_CARD
-		card.pressed.connect(func(): game.choose_ascension(slot))
-		_tier_outline(card, ascension)
-		var text := KeywordLabel.new()   # keywords show their box on hover
-		text.bbcode_enabled = true
-		text.mouse_filter = Control.MOUSE_FILTER_PASS   # hovers reach its keywords; clicks still reach the card
-		text.scroll_active = false   # never scrolls: the cards grow to fit (see _place_encounter)
-		text.fit_content = true
-		text.position = Vector2(8, 17)   # below the tier chip
-		text.size = Vector2(ENCOUNTER_CARD.x - 16, 0)
-		text.add_theme_font_size_override("normal_font_size", 12)
-		text.add_theme_font_size_override("bold_font_size", 14)
-		var for_text := ""
-		if ascension.is_chosen():
-			for_text = "  [color=#%s]Pick a unit[/color]" % ascension.pick_color().to_html(false)
-		elif ascension.favors_beams:
-			for_text = "  [color=#c8b46e]For Beams[/color]"
-		var heroes := ""   # a hero one names its unit(s) on their own line, under its name
-		if not ascension.is_chosen() and not ascension.favors_beams and not ascension.affected_units.is_empty():
-			heroes = "[center][color=#c8b46e]%s[/color][/center]" % ascension.affected_names()
-		var for_units := "[center][color=#%s]Tier %d[/color]%s[/center]" % [AscensionTierLook.color_of(ascension).to_html(false), AscensionTierLook.tier_of(ascension), for_text]
-		text.text = "[center][b]%s[/b][/center]%s%s\n%s" % [ascension.get_display_name(), heroes, for_units, Keyphrases.format(ascension.description, ascension.description_context())]
-		card.add_child(text)
+		var card := _ascension_card(ascension, func(): game.choose_ascension(slot))
 		# The card, with its own reroll button above it (all share one rising price), so the
 		# buttons stay level however tall the cards grow.
 		var stack := VBoxContainer.new()
@@ -992,6 +986,62 @@ func show_encounter(title: String) -> void:
 			stack.move_child(reroll, 0)
 		_encounter_cards.add_child(stack)
 	_place_encounter.call_deferred()
+
+
+## Glorious Quest: after its unit is confirmed, the Encounter panel shows the quests on
+## offer as cards instead (no rerolls), with a Back button to the unit pick.
+func show_quests(ascension: Ascension, unit: ArmyUnit, quests: Array[Ascension]) -> void:
+	_encounter_tab.visible = false
+	for child in _encounter_cards.get_children():
+		_encounter_cards.remove_child(child)
+		child.queue_free()
+	_encounter_title.text = "%s: %s embarks on a quest" % [ascension.get_display_name(), unit.display_name()]
+	_set_quest_mode(true)
+	for i in quests.size():
+		var card := _ascension_card(quests[i], func(): game.choose_quest(i))
+		var stack := VBoxContainer.new()   # as the Encounter's cards are kept (see _place_encounter)
+		stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		stack.add_child(card)
+		_encounter_cards.add_child(stack)
+	_encounter.visible = true
+	_place_encounter.call_deferred()
+
+
+## The Encounter panel's quest look: Back instead of View board and the Reserve line.
+func _set_quest_mode(on: bool) -> void:
+	_encounter_minimize.visible = not on
+	_encounter_reserve.visible = not on
+	_encounter_back.visible = on
+
+
+## One Encounter card: the Ascension's name, tier (and who it's for) and description,
+## outlined in its tier's colour. Pressing it calls `on_pressed`.
+func _ascension_card(ascension: Ascension, on_pressed: Callable) -> Button:
+	var card := Button.new()
+	card.custom_minimum_size = ENCOUNTER_CARD
+	card.pressed.connect(on_pressed)
+	_tier_outline(card, ascension)
+	var text := KeywordLabel.new()   # keywords show their box on hover
+	text.bbcode_enabled = true
+	text.mouse_filter = Control.MOUSE_FILTER_PASS   # hovers reach its keywords; clicks still reach the card
+	text.scroll_active = false   # never scrolls: the cards grow to fit (see _place_encounter)
+	text.fit_content = true
+	text.position = Vector2(8, 17)   # below the tier chip
+	text.size = Vector2(ENCOUNTER_CARD.x - 16, 0)
+	text.add_theme_font_size_override("normal_font_size", 12)
+	text.add_theme_font_size_override("bold_font_size", 14)
+	var for_text := ""
+	if ascension.is_chosen() and ascension.quest_of == null:   # a quest's unit is already picked
+		for_text = "  [color=#%s]Pick a unit[/color]" % ascension.pick_color().to_html(false)
+	elif ascension.favors_beams:
+		for_text = "  [color=#c8b46e]For Beams[/color]"
+	var heroes := ""   # a hero one names its unit(s) on their own line, under its name
+	if not ascension.is_chosen() and not ascension.favors_beams and not ascension.affected_units.is_empty():
+		heroes = "[center][color=#c8b46e]%s[/color][/center]" % ascension.affected_names()
+	var for_units := "[center][color=#%s]Tier %d[/color]%s[/center]" % [AscensionTierLook.color_of(ascension).to_html(false), AscensionTierLook.tier_of(ascension), for_text]
+	text.text = "[center][b]%s[/b][/center]%s%s\n%s" % [ascension.get_display_name(), heroes, for_units, Keyphrases.format(ascension.description, ascension.description_context())]
+	card.add_child(text)
+	return card
 
 
 ## Gives an Encounter card its tier look (AscensionTierLook): a 1px outline in the tier's
@@ -1551,7 +1601,7 @@ func _refresh_top() -> void:
 	# Health is on the bars by the board, money in the shop.
 	_top.text = "[b]Round %d[/b] · %s%s" % [MatchRules.display_round(game.round_number), phase_name, online_bits]
 	_money.text = "%s  %s  [font_size=10][color=#9a9aa5](%s given / %d)[/color][/font_size]" % [aura_text(p.aura, 13), reserve_text(p.reserve, 13),
-			aura_text(p.aura_received, 10), MatchRules.max_aura_received()]
+			aura_text(p.aura_received, 10), MatchRules.max_aura_received(p)]
 	_health_bars.show_players(p, game.ai, _next_combat_round())
 
 
@@ -1698,8 +1748,8 @@ const INTRO_PANEL_GAP := 24.0
 ## Before a fight: a big countdown (3, 2, 1, then GAMBIT) drawn on the board itself, under
 ## the units and effects, and, for each player who picked an Ascension at the Encounter
 ## just before, a panel with their picks to the right of their half of the board.
-func show_combat_intro(left_name: String, left_picks: Array[Ascension], right_name: String,
-		right_picks: Array[Ascension], seconds: float) -> void:
+func show_combat_intro(left_name: String, left_picks: Array[Ascension], left_army: Array[ArmyUnit], right_name: String,
+		right_picks: Array[Ascension], right_army: Array[ArmyUnit], seconds: float) -> void:
 	hide_combat_intro()
 	_intro = Control.new()
 	_intro.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1710,10 +1760,9 @@ func show_combat_intro(left_name: String, left_picks: Array[Ascension], right_na
 	var mine := BattleUnit.team_color(game.my_team)
 	var theirs := BattleUnit.team_color(3 - game.my_team)
 	var board := _board_screen_rect()
-	if not left_picks.is_empty():
-		_intro_picks_panel(left_name, left_picks, mine, board, true)
-	if not right_picks.is_empty():
-		_intro_picks_panel(right_name, right_picks, theirs, board, false)
+	# Every combat: each army's worth beside its name, then its new picks (or "No pick").
+	_intro_picks_panel(left_name, left_picks, left_army, mine, board, true)
+	_intro_picks_panel(right_name, right_picks, right_army, theirs, board, false)
 	var count := BoardText.new()
 	count.font_size = COUNT_FONT_SIZE
 	count.modulate.a = 0.0
@@ -1740,11 +1789,11 @@ func show_combat_intro(left_name: String, left_picks: Array[Ascension], right_na
 
 ## One player's Ascension picks in a small panel just right of the board, centred on the
 ## half of the board that's theirs on screen (`bottom`: the lower half).
-func _intro_picks_panel(player_name: String, picks: Array[Ascension], color: Color, board: Rect2, bottom: bool) -> void:
+func _intro_picks_panel(player_name: String, picks: Array[Ascension], army: Array[ArmyUnit], color: Color, board: Rect2, bottom: bool) -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", _frame(10))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(_intro_side(player_name, picks, color))
+	panel.add_child(_intro_side(player_name, picks, army, color))
 	panel.modulate.a = 0.0   # hidden until placed
 	_intro.add_child(panel)
 	# The descriptions only know their real height once they've been laid out (before
@@ -1805,12 +1854,29 @@ class BoardText extends Node2D:
 
 ## One side's column in the countdown panel: the player's name in their colour, then each
 ## Ascension they picked with its description (or "No pick" if they picked none).
-func _intro_side(player_name: String, picks: Array[Ascension], color: Color) -> Control:
+func _intro_side(player_name: String, picks: Array[Ascension], army: Array[ArmyUnit], color: Color) -> Control:
 	var side := VBoxContainer.new()
 	side.custom_minimum_size = Vector2(230, 0)
 	side.add_theme_constant_override("separation", 3)
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	side.add_child(_label(player_name, 15, color))
+	# The name, with the army's worth on the right of the same row: Aura in its units,
+	# Reserve in the items they carry.
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_label := _label(player_name, 15, color)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(name_label)
+	var worth := RichTextLabel.new()
+	worth.bbcode_enabled = true
+	worth.fit_content = true
+	worth.scroll_active = false
+	worth.autowrap_mode = TextServer.AUTOWRAP_OFF
+	worth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	worth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	worth.add_theme_font_size_override("normal_font_size", 13)
+	worth.text = "%s   %s" % [aura_text(ArmyUnit.army_aura_value(army), 13), reserve_text(ArmyUnit.army_reserve_value(army), 13)]
+	header.add_child(worth)
+	side.add_child(header)
 	if picks.is_empty():
 		side.add_child(_label("No pick", 12, Color(0.55, 0.55, 0.6)))
 	for ascension in picks:

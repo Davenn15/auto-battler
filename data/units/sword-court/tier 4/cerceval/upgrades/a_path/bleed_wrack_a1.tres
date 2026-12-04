@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+cap = 0.6
 step = 10.0
 passive_name = "Scent of Blood"
 description = "+{per_step%} Wrack Chance for every {step} Bleed on enemies within his attack range (up to +{cap%})."

@@ -35,6 +35,10 @@ enum Placement { FRONT, SECOND_ROW, BACK, RANGED }
 
 @export var gambit: Gambit
 @export var max_charge: float = 100.0
+## A second Gambit (Dorrigan), with its own Charge bar: every Charge gain fills both bars,
+## and each Gambit is cast when its own bar is full. Starts with Starting Charge too.
+@export var second_gambit: Gambit
+@export var second_max_charge: float = 100.0
 @export var starting_charge: float = 0.0
 @export var charge_on_attack: float = 7       # flat, when this unit's attack hits
 @export var charge_on_hit: float = 2.5           # flat, when this unit takes an attack hit
@@ -43,6 +47,10 @@ enum Placement { FRONT, SECOND_ROW, BACK, RANGED }
 @export var sprite: Texture2D
 ## Floats off the ground: a gentle bob over a shadow that shrinks as it rises. Picture only.
 @export var hovers: bool = false
+## Its own melee attack animation, in place of the generic swing and lunge (none = generic).
+@export var attack_animation: AttackAnimation
+## Its own attack sound (none = the generic melee or ranged one).
+@export var attack_sound: AudioStream
 
 
 @export_group("Attributes")

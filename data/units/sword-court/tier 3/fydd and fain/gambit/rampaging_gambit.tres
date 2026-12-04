@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RampagingGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 3/fydd and fain/gambit/rampaging_gambit.gd" id="1"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/fydd_and_fain_rampaging.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1")
+sound = ExtResource("22_snd")
+gambit_name = "Rampaging"
+description = "Fydd and Fain go on a rampage for {duration} seconds, gaining {celerity} Celerity, attacking random enemies in range, and with their Buff Tally bonuses {amplify%} bigger. The first time the rampage ends each combat, they gain Glory if they are alive."

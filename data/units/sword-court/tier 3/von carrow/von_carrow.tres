@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://60ywa7hdtg26" path="res://data/units/sword-court/tier 3/von carrow/upgrades/a_path/von_carrow_a.tres" id="7_0x5b2"]
 [ext_resource type="Resource" uid="uid://b0ohxsk6vb4kc" path="res://data/units/sword-court/tier 3/von carrow/upgrades/b_path/von_carrow_b.tres" id="8_p10ub"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/von carrow/von_carrow_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/von_carrow_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_snjjq")
 insight_ward = 25.0
@@ -22,6 +25,8 @@ gambit = ExtResource("1_4h1u2")
 max_charge = 65.0
 starting_charge = 20.0
 sprite = ExtResource("5_0x5b2")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 115.0
 insight = 80.0
 celerity = 105.0

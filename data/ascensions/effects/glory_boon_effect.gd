@@ -1,11 +1,9 @@
 class_name GloryBoonEffect
 extends Passive
-## An Ascension effect (Sword Court's Glory payoffs): units in the army can gain Extra Cap
-## more Glory each combat, and whenever one gains Glory it gets a Shield of Shield Share of
-## its max health (for Shield Duration seconds) and/or a burst of Charge Share of its max
-## Charge. Army units only.
+## An Ascension effect (Sword Court's Glory payoffs): whenever a unit in the army gains
+## Glory it gets a Shield of Shield Share of its max health (for Shield Duration seconds)
+## and/or a burst of Charge Share of its max Charge. Army units only.
 
-@export var extra_cap: int = 1
 @export_range(0.0, 1.0, 0.05) var shield_share: float = 0.0
 @export var shield_duration: float = 4.0
 @export_range(0.0, 1.0, 0.05) var charge_share: float = 0.0
@@ -25,9 +23,6 @@ class BoonStatus extends Status:
 
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
-
-	func modify_glory_cap(_unit: BattleUnit, cap: int) -> int:
-		return cap + effect.extra_cap
 
 	func on_glory_gained(unit: BattleUnit) -> void:
 		if effect.shield_share > 0.0:

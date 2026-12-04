@@ -2,11 +2,15 @@
 
 [ext_resource type="Script" uid="uid://d4b6a1x4xixwq" path="res://data/units/sword-court/tier 3/sumpton/gambit/blade_toss_gambit.gd" id="1_0d2xj"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/sumpton_handout.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_0d2xj")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 blades = 8
 toss_interval = 0.2
 gambit_name = null
 cast_time = 1.0
-description = "Tosses {blades} blades to allies within {range_cells} cells. Each blade gives +{attribute_bonus} to an attribute and +{ward_bonus} to its matching Ward for the rest of combat."
+description = "Tosses {blades} blades to allies within {range_cells} cells. Each blade gives +{attribute_bonus} to an attribute and Bolsters its matching Ward by {ward_bonus} for the rest of combat."
 metadata/_custom_type_script = "uid://d4b6a1x4xixwq"

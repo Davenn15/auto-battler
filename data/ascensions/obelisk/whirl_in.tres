@@ -14,7 +14,7 @@ duration = 4.0
 [resource]
 script = ExtResource("1")
 ascension_name = "Whirl In"
-description = "When Glaive plays his Gambit, he dashes to the hex within {range_cells} cells that's next to the most enemies and gains {wards} to each Ward for {duration} seconds."
+description = "When Glaive plays his Gambit, he dashes to the hex within {range_cells} cells that's next to the most enemies and Bolsters each Ward by {wards} for {duration} seconds."
 tier = 1
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

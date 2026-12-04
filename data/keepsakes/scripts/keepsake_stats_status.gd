@@ -11,3 +11,8 @@ func _init(p_keepsake: Keepsake) -> void:
 
 func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 	return value + keepsake.get_stat_bonuses().get(stat, 0.0)
+
+
+## Stats from outside combat: not a Bolster or Break.
+func is_combat_stat_change() -> bool:
+	return false

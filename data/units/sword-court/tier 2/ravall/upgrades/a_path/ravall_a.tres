@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2_pass"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/a_path/loyal_passive.tres" id="3_p"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/a_path/ravall_a1.tres" id="4_a1"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/a_path/ravall_a2.tres" id="5_a2"]
+
+[resource]
+script = ExtResource("1_up")
+upgrade_name = "Loyal"
+description = "Companion's Hit Effect also gives Ravall and his Companion 3 Might Ward and 3 Celerity Ward."
+passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
+next_choices = Array[ExtResource("1_up")]([ExtResource("4_a1"), ExtResource("5_a2")])

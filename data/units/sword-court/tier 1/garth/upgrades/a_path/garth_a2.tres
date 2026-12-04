@@ -6,6 +6,6 @@
 
 [resource]
 script = ExtResource("1_tpi5a")
-description = "Garth gains another {might_ward} Might Ward, {insight_ward} Insight Ward and {celerity_ward} Celerity Ward while shielded."
+description = "While shielded, Garth Bolsters his Might Ward by another {might_ward}, Insight Ward by {insight_ward} and Celerity Ward by {celerity_ward}."
 passives = Array[ExtResource("2_utl85")]([ExtResource("3_utl85")])
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

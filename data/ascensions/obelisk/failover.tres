@@ -12,7 +12,7 @@ health_share = 0.7
 [resource]
 script = ExtResource("1")
 ascension_name = "Failover"
-description = "The first time M-Path dies each combat, he immediately Revives with {health_share%} of his max health."
+description = "The first time M-Path dies each combat, he is immediately Reconstructed with {health_share%} of his max health."
 tier = 2
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

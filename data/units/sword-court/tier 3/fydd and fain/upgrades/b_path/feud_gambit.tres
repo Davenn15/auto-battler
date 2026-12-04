@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FeudGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 3/fydd and fain/upgrades/b_path/scripts/feud_gambit.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/fydd and fain/upgrades/b_path/pent_up_gambit.tres" id="2"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/fydd_and_fain_feud.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 1.0
+pent_up = ExtResource("2")
+cast_time = 1.0
+gambit_name = "The Feud"
+description = "Fydd and Fain part ways for the rest of combat, splitting their current health evenly (both keep the same max health, keepsakes and other stats). Fydd gains {fydd_wards} to each Ward, becomes melee, and his Gambit becomes Pent Up: stun his target for 1.5 seconds. Fain gains {fain_celerity} Celerity, becomes melee, gains Hit Effect: inflict Bleed {fain_bleed}, and has no Gambit."

@@ -6,4 +6,4 @@
 script = ExtResource("1")
 gambit_name = "Tangling Wires"
 cast_time = 0.3
-description = "Furnace gains {ward_bonus} of each Ward for {ward_duration} seconds, then extends its tangling wires and Coils all enemies within {range_cells} hexes for {duration|cc} seconds, Hindering them by {hinder_share%}."
+description = "Furnace Bolsters each Ward by {ward_bonus} for {ward_duration} seconds, then extends its tangling wires and Coils all enemies within {range_cells} hexes for {duration|cc} seconds, Hindering them by {hinder_share%}."

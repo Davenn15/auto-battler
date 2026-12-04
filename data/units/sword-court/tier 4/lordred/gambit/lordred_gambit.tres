@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://ce25uodbfvhj7" path="res://data/units/sword-court/tier 4/lordred/gambit/escalating_cleave_gambit.gd" id="1_ei7aq"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/lordred_cleave.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_ei7aq")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 bonus_damage = 90.0
 max_health_percent = 0.1
 damage_growth = 0.45

@@ -23,11 +23,9 @@ const UNIT_SCENE := preload("uid://b3w2tay7iu387")   # scenes/battle_unit.tscn
 @export_range(0.0, 3.0, 0.25) var reserve_scale: float = 1.0
 @export_dir var units_dir: String = "res://data/units"
 @export_dir var keepsakes_dir: String = "res://data/keepsakes"
-## Units each team always gets, filled out randomly after them. One per entry: a name,
-## optionally followed by a path, like "merribold b", "garth a1", "silt base" or just
-## "wesper" for a random path. If they cost more than the rolled ARV, the ARV goes up.
-@export var team_1_units: Array[String] = []
-@export var team_2_units: Array[String] = []
+## Units each team always gets are picked in-game with the Force units button (see
+## ForceUnitsPanel); the teams are filled out randomly after them. If they cost more than
+## the rolled ARV, the ARV goes up.
 
 @onready var battle_manager: BattleManager = $"Battle Manager"
 @onready var grid: BattleGrid = $BattleGrid
@@ -44,6 +42,7 @@ func _ready() -> void:
 	add_child(EscapeMenu.new())
 	if BattleTestPanel.available():   # testing tools, from the editor only (F1)
 		$CanvasLayer/UI.add_child(BattleTestPanel.new($CanvasLayer/UI/UnitInfoPanel, battle_manager))
+	_add_force_units(roster_for_picker())
 	var used_seed := team_seed if team_seed != 0 else randi()
 	seed(used_seed)
 	_spawn_teams(randi_range(arv_min, arv_max), used_seed)
@@ -55,19 +54,9 @@ func _ready() -> void:
 func _spawn_teams(arv: int, used_seed: int) -> void:
 	var roster := RandomTeams.load_roster(units_dir)
 	var forced := {1: [], 2: []}
-	var errors: PackedStringArray = []
 	for team in forced:
-		for text in (team_1_units if team == 1 else team_2_units):
-			var wanted := RandomTeams.parse_pick(roster, text)
-			if wanted.has("error"):
-				errors.append("Team %d: %s" % [team, wanted["error"]])
-			else:
-				forced[team].append(wanted)
+		forced[team] = ForceUnitsPanel.picks[team].duplicate()
 		arv = maxi(arv, RandomTeams.min_cost(forced[team]))
-	if not errors.is_empty():
-		lineup_panel.set_message("\n".join(errors), Color(1.0, 0.5, 0.5))
-		fight_button.disabled = true
-		return
 
 	var pools := RandomTeams.load_keepsakes(keepsakes_dir)
 	var reserve := RandomTeams.reserve_budget(arv, reserve_scale)
@@ -100,6 +89,36 @@ func _spawn(pick: Dictionary, team: int, cell: Vector2i, keepsakes: Array = []) 
 	for keepsake in keepsakes:   # after add_child: equip recomputes health from the data
 		unit.equip(keepsake)
 	unit.place_at(cell)
+
+
+## Every unit the picker offers (the roster teams are built from).
+func roster_for_picker() -> Array[UnitData]:
+	return RandomTeams.load_roster(units_dir)
+
+
+## The Force units button, to the right of New teams, and the window it opens.
+func _add_force_units(roster: Array[UnitData]) -> void:
+	var panel := ForceUnitsPanel.new()
+	panel.roster = roster
+	panel.visible = false
+	panel.roll_pressed.connect(get_tree().reload_current_scene)
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.anchor_left = 0.5
+	button.anchor_right = 0.5
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = reroll_button.offset_right + 12.0
+	button.offset_top = reroll_button.offset_top
+	button.offset_bottom = reroll_button.offset_bottom
+	button.offset_right = button.offset_left + 130.0
+	var label := func(): button.text = "Force units" + (" (%d)" % ForceUnitsPanel.count() if ForceUnitsPanel.count() > 0 else "")
+	label.call()
+	button.pressed.connect(func(): panel.visible = not panel.visible)
+	panel.visibility_changed.connect(label)
+	panel.picks_changed.connect(label)
+	$CanvasLayer/UI.add_child(button)
+	$CanvasLayer/UI.add_child(panel)
 
 
 func _on_fight_pressed() -> void:

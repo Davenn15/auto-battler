@@ -37,6 +37,7 @@ func _ready() -> void:
 	Net.leave()
 	BattleUnit.view_rotation = 0.0
 	BattleUnit.swap_team_colors = false
+	BattleUnit.sound_team = 0   # the menu brawl: every unit plays its own attack sounds
 	MatchGame.spectating = false
 	Engine.time_scale = 1.0
 	_carry_over_settings()

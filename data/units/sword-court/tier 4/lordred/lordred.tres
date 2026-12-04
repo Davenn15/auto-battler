@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 4/lordred/upgrades/a_path/lordred_a.tres" id="7_eq5kh"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 4/lordred/upgrades/b_path/lordred_b.tres" id="8_frb6k"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/lordred/lordred_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/lordred_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_qm605")
 display_name = "lordred"
@@ -21,6 +24,8 @@ gambit = ExtResource("1_fsych")
 max_charge = 60.0
 starting_charge = 10.0
 sprite = ExtResource("5_eq5kh")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 110.0
 insight = 80.0
 celerity = 80.0

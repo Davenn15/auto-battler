@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 4/geomond/upgrades/a_path/geomond_a.tres" id="7_o2q6g"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 4/geomond/upgrades/b_path/geomond_b.tres" id="8_sqitd"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/geomond/geomond_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/geomond_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_q583n")
 display_name = "geomond"
@@ -19,6 +22,8 @@ passives = Array[ExtResource("1_onfqp")]([ExtResource("3_igapt")])
 gambit = ExtResource("1_8a4om")
 starting_charge = 30.0
 sprite = ExtResource("5_o2q6g")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 hovers = true
 might = 125.0
 insight = 130.0

@@ -23,7 +23,7 @@ const COLOR := Color(0.78, 0.12, 0.14)   # the keyword's colour
 static func apply(target: BattleUnit, amount: float, source, with_bonus: bool = true) -> void:
 	if not is_instance_valid(target) or not target.alive or target.previewing or amount <= 0.0:
 		return
-	var source_id: int = source if source is int else (source.get_instance_id() if is_instance_valid(source) else 0)
+	var source_id: int = source if typeof(source) == TYPE_INT else (source.get_instance_id() if is_instance_valid(source) else 0)
 	if with_bonus:
 		amount = BattleUnit.damage_bonus(source_id, target, amount)
 	if amount <= 0.0:

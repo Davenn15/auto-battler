@@ -14,6 +14,8 @@ var reserve: int = MatchRules.START_RESERVE
 var sunk_aura := 0
 ## Combats won in a row (a loss resets it); raises the round part of your loss damage.
 var win_streak := 0
+## Last Chance saves already spent (see MatchRules.health_loss).
+var death_saves_used := 0
 ## True only for the person playing on this computer: spending makes a sound (see spent).
 var plays_sounds := false
 
@@ -94,6 +96,7 @@ func copy() -> PlayerState:
 	other.aura_received = aura_received
 	other.sunk_aura = sunk_aura
 	other.win_streak = win_streak
+	other.death_saves_used = death_saves_used
 	other.reserve = reserve
 	other.units = ArmyUnit.copy_army(units)
 	other.inventory = inventory.duplicate()

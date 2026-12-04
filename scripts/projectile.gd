@@ -36,6 +36,7 @@ var is_attack: bool = true   # false for shots that aren't attacks (no charge, n
 var gambit_damage: bool = false   # its damage counts as Gambit damage (Trompero B's blades), see BattleUnit.gambit_damage_dealt
 var team: int = 0   # the shooter's team, so areas like BUBL(R)'s Warding bubble can slow enemy shots
 var speed: float = SPEED   # pixels/sec at full speed (Prancelot's notes are slower)
+var fire_sound: AudioStream = null   # played when it's fired, in place of the shooter's attack sound
 
 func setup(p_shooter: BattleUnit, p_target: BattleUnit, p_damage: float, p_color: Color, p_wrack_level: int = 0, p_type: int = 0, p_hit_effects: Array[HitEffect] = []) -> void:
 	hit_effects = p_hit_effects
@@ -162,16 +163,26 @@ static func slow_at(node: Node, point: Vector2, p_team: int) -> float:
 func _after_hit() -> void:
 	queue_free()
 
-## Sends this shot back at whoever fired it (or at `to`, when given: Wesper B1 fires
-## deflected shots at her own target), now belonging to `by`. Its damage stays the same,
-## but it rolls for wrack again at `wrack_chance` and drops the shooter's on-hit effects.
-## Returns false if there's nobody to send it at.
+## Share of a Parried shot's damage the Parrying unit still takes; the rest flies back.
+const PARRY_TAKEN := 0.25
+
+
+## Parry: `by` takes PARRY_TAKEN of this shot's damage and sends the rest back at whoever
+## fired it (or at `to`, when given: Wesper B1 fires Parried shots at her own target), now
+## belonging to `by`. It rolls for wrack again at `wrack_chance` and drops the shooter's
+## on-hit effects. Returns false if there's nobody to send it at (then nothing happens).
 func reflect(by: BattleUnit, wrack_chance: float, to: BattleUnit = null) -> bool:
-	var shooter := instance_from_id(shooter_id) as BattleUnit
+	var original := instance_from_id(shooter_id) as BattleUnit
+	var shooter := original
 	if is_instance_valid(to) and to.alive and to.team != by.team:
 		shooter = to
 	if shooter == null or not shooter.alive:
 		return false
+	var taken := by.take_damage(damage * PARRY_TAKEN, wrack_level, damage_type, ignore_ward, original)
+	get_tree().call_group("damage_tracker", "record_damage", credit_id, taken, true, _source_label())
+	if gambit_damage:
+		BattleUnit.gambit_damage_dealt(shooter_id, by, taken)
+	damage *= 1.0 - PARRY_TAKEN
 	var rolled := Stats.roll_wrack(wrack_chance)
 	if rolled > wrack_level:   # only the extra levels add damage
 		damage *= Stats.wrack_multiplier(rolled - wrack_level, by.get_stat(Stats.Stat.WRACK_DAMAGE))

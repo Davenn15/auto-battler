@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://clopy65v0opx" path="res://data/units/sword-court/tier 3/von carrow/gambit/explosive_shot_gambit.gd" id="1_rvo8f"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/von_carrow_cone_shot.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_rvo8f")
+sound = ExtResource("22_snd")
+sound_lead = 0.45
 far_multiplier = 0.6
 might_scaling = 0.8
 range_cells = 3

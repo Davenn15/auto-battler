@@ -34,6 +34,13 @@ const DRAIN_TIME := 0.4
 const DANGER_GLOW := Color(1.0, 0.12, 0.08)
 const DANGER_PERIOD := 1.6   # seconds per pulse of the low-health glow
 const SHATTER_TIME := 1.0
+## Last Chance: the gold of the wings and the capsule that saves the bar.
+const SAVE_GOLD := Color("ffd24d")
+const SAVE_EDGE := Color("8a6a10")
+const SAVE_GLASS := Color("ffe48a")
+const CAPSULE_IN_TIME := 0.3    # the capsule closing around the bar
+const CAPSULE_HOLD := 0.35      # cracked, holding the bar at 1
+const CAPSULE_BREAK_TIME := 0.7
 
 var max_hp := MatchRules.START_HP
 ## What each bar shows. Normally the real HP; held at the old value until an orb hits.
@@ -47,6 +54,10 @@ var _danger := {true: false, false: false}
 var _streak := {true: 0, false: 0}
 ## Per bar: shattered by a killing orb (not drawn any more).
 var _shattered := {true: false, false: false}
+## Per bar: a Last Chance save is ready (the gold wings left of the bar), and how visible
+## the wings are (they fade out when the save is spent).
+var _save_ready := {true: false, false: false}
+var _wings_alpha := {true: 1.0, false: 1.0}
 var _time := 0.0
 ## The damage animation's pieces (pips, orbs, a shattered bar) go on this layer, above the
 ## board, its units and the HUD, while the bars themselves stay behind the board.
@@ -74,11 +85,21 @@ func show_players(mine: PlayerState, theirs: PlayerState, next_combat_round: int
 	if not _holding:
 		_shown[true] = maxi(mine.hp, 0)
 		_shown[false] = maxi(theirs.hp, 0)
+		# The save is spent before the damage animation plays, so the wings stay up while
+		# the bars are held, until the capsule breaks.
+		_save_ready[true] = MatchRules.has_death_save(mine)
+		_save_ready[false] = MatchRules.has_death_save(theirs)
+		for side in [true, false]:
+			if _save_ready[side]:
+				_wings_alpha[side] = 1.0
 	_streak[true] = mine.win_streak
 	_streak[false] = theirs.win_streak
-	# The smallest loss is the round part with the other player's streak bonus.
-	_danger[true] = mine.hp > 0 and mine.hp <= MatchRules.round_damage(next_combat_round, theirs.win_streak)
-	_danger[false] = theirs.hp > 0 and theirs.hp <= MatchRules.round_damage(next_combat_round, mine.win_streak)
+	# The smallest loss is the round part with the other player's streak bonus. A Last
+	# Chance save left (its wings still up) means no loss can kill them yet.
+	_danger[true] = mine.hp > 0 and mine.hp <= MatchRules.round_damage(next_combat_round, theirs.win_streak) \
+			and not _save_ready[true]
+	_danger[false] = theirs.hp > 0 and theirs.hp <= MatchRules.round_damage(next_combat_round, mine.win_streak) \
+			and not _save_ready[false]
 	set_process(_danger[true] or _danger[false])
 	queue_redraw()
 
@@ -107,7 +128,7 @@ func hold(hp: Dictionary) -> void:
 ## Plays the damage animation and waits for it, then lets the bars follow the players
 ## again. Each hit is {"from_mine": bool (the side sending it), "round_damage": int,
 ## "survivors": [{"at": Vector2 (screen), "aura": int}], "damage": int, "hp_after": int
-## (the target's)}. Two hits play at once (a draw).
+## (the target's), "saved": bool (Last Chance stopped it at 1)}. Two hits play at once (a draw).
 func play_damage(hits: Array) -> void:
 	if hits.is_empty() or not KeepsakeVfx.enabled():
 		_holding = false
@@ -155,18 +176,39 @@ func _play_one(hit: Dictionary, index: int, count: int, running: Array, gather_w
 	orb.pulse()
 	await get_tree().create_timer(GATHER_TIME).timeout
 	var target := bar_center(not from_mine)
+	var hit_mine := not from_mine
+	# Last Chance: a gold capsule closes around the bar while the orb flies at it.
+	var capsule: Capsule = null
+	if hit.get("saved", false):
+		capsule = Capsule.new()
+		capsule.setup(Rect2(target - BAR_SIZE / 2.0, BAR_SIZE).grow(7.0))
+		_fx.add_child(capsule)
 	var fly := orb.create_tween()
 	fly.tween_property(orb, "position", target, LAUNCH_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	await fly.finished
 	orb.burst()
 	Sfx.play(get_tree(), Sfx.ORB_HIT)
-	var hit_mine := not from_mine
+	if capsule != null:
+		capsule.crack(target)
 	var drain := create_tween()
 	drain.tween_method(_set_shown.bind(hit_mine), float(_shown[hit_mine]), float(maxi(hit["hp_after"], 0)), DRAIN_TIME)
 	await drain.finished
+	if capsule != null:
+		# The capsule holds the bar at 1, then breaks; the wings fade with it.
+		await get_tree().create_timer(CAPSULE_HOLD).timeout
+		capsule.break_apart()
+		var fade := create_tween()
+		fade.tween_method(_set_wings.bind(hit_mine), 1.0, 0.0, CAPSULE_BREAK_TIME)
+		await fade.finished
+		_save_ready[hit_mine] = false
 	if hit["hp_after"] <= 0:
 		await _shatter(hit_mine)
 	running[0] -= 1
+
+
+func _set_wings(alpha: float, mine: bool) -> void:
+	_wings_alpha[mine] = alpha
+	queue_redraw()
 
 
 ## A killing blow: the bar breaks into pieces that fly apart and fall, then it's gone.
@@ -207,6 +249,8 @@ func _draw_bar(mine: bool) -> void:
 	var share := clampf(float(_shown[mine]) / max_hp, 0.0, 1.0)
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x * share, rect.size.y)), MINE if mine else THEIRS)
 	draw_rect(rect.grow(2.0), BORDER, false, 1.0)
+	if _save_ready[mine] and _wings_alpha[mine] > 0.0:
+		draw_wings(self, Vector2(rect.position.x - 20.0, rect.get_center().y), _wings_alpha[mine])
 	if _font == null:
 		return
 	var text := "%s   %d / %d" % [_names[mine], _shown[mine], max_hp]
@@ -232,6 +276,131 @@ func _draw_danger_glow(rect: Rect2) -> void:
 	glow.shadow_size = roundi(lerpf(6.0, 12.0, pulse))
 	glow.set_corner_radius_all(3)
 	draw_style_box(glow, rect.grow(2.0))
+
+
+## One wing of the Last Chance icon, pointing left from the centre: a swept top edge and
+## three feather lobes underneath.
+const WING := [Vector2(-1, -2), Vector2(-4, -5.5), Vector2(-8, -7.5), Vector2(-13, -8),
+		Vector2(-11, -4.5), Vector2(-12.5, -3), Vector2(-9, -1), Vector2(-10, 0.5),
+		Vector2(-6.5, 1.5), Vector2(-6.5, 3), Vector2(-3, 2.5), Vector2(-1, 1)]
+
+
+## The Last Chance wings, centred on `at`: two gold wings with a pale heart between them.
+static func draw_wings(canvas: CanvasItem, at: Vector2, alpha: float) -> void:
+	for side in [-1.0, 1.0]:
+		var poly := PackedVector2Array()
+		for p in WING:
+			poly.append(at + Vector2(p.x * side, p.y))
+		canvas.draw_colored_polygon(poly, Color(SAVE_GOLD, alpha))
+		var outline := poly.duplicate()
+		outline.append(poly[0])
+		canvas.draw_polyline(outline, Color(SAVE_EDGE, alpha), 1.2, true)
+		# Feather lines.
+		canvas.draw_line(at + Vector2(-3.5 * side, -1.0), at + Vector2(-9.5 * side, -4.0), Color(SAVE_EDGE, alpha * 0.7), 1.0, true)
+		canvas.draw_line(at + Vector2(-3.0 * side, 0.5), at + Vector2(-7.5 * side, -0.5), Color(SAVE_EDGE, alpha * 0.7), 1.0, true)
+	canvas.draw_circle(at, 2.2, Color(1.0, 0.96, 0.8, alpha))
+
+
+## Last Chance's barrier: a gold glass capsule that closes around a health bar, cracks where
+## the orb lands, then breaks into falling gold shards.
+class Capsule extends Node2D:
+	const GRAVITY := 480.0
+	var _rect: Rect2
+	var _time := 0.0
+	var _cracks: Array = []    # PackedVector2Array polylines
+	var _crack_time := -1.0
+	var _breaking := false
+	var _break_time := 0.0
+	var _pieces: Array = []    # {poly, pos, vel, rot, spin}
+
+	func setup(rect: Rect2) -> void:
+		_rect = rect
+
+	func _ready() -> void:
+		z_index = 30
+
+	## Jagged cracks running out from `at` along the glass.
+	func crack(at: Vector2) -> void:
+		_crack_time = 0.0
+		for i in 7:
+			var angle := TAU * i / 7.0 + randf_range(-0.3, 0.3)
+			var dir := Vector2(cos(angle), sin(angle) * 0.35).normalized()
+			var line := PackedVector2Array([at])
+			var p := at
+			for step in 4:
+				p += dir * randf_range(14.0, 30.0) + Vector2(randf_range(-4.0, 4.0), randf_range(-3.0, 3.0))
+				p = p.clamp(_rect.position, _rect.end)
+				line.append(p)
+			_cracks.append(line)
+
+	func break_apart() -> void:
+		_breaking = true
+		var columns := 12
+		var rows := 2
+		var w := _rect.size.x / columns
+		var h := _rect.size.y / rows
+		for cx in columns:
+			for cy in rows:
+				var center := _rect.position + Vector2((cx + 0.5) * w, (cy + 0.5) * h)
+				var poly := PackedVector2Array()
+				for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					poly.append(Vector2(corner.x * w / 2.0, corner.y * h / 2.0) + Vector2(randf_range(-3.0, 3.0), randf_range(-2.0, 2.0)))
+				var out := (center - _rect.get_center()).normalized()
+				_pieces.append({"poly": poly, "pos": center, "vel": out * randf_range(70.0, 200.0) + Vector2(0, randf_range(-140.0, -30.0)),
+						"rot": 0.0, "spin": randf_range(-8.0, 8.0)})
+
+	func _process(delta: float) -> void:
+		_time += delta
+		if _crack_time >= 0.0:
+			_crack_time += delta
+		if _breaking:
+			_break_time += delta
+			for piece in _pieces:
+				piece["vel"].y += GRAVITY * delta
+				piece["pos"] += piece["vel"] * delta
+				piece["rot"] += piece["spin"] * delta
+			if _break_time >= MatchHealthBars.CAPSULE_BREAK_TIME:
+				queue_free()
+		queue_redraw()
+
+	func _draw() -> void:
+		if _breaking:
+			var fade := clampf(1.0 - _break_time / MatchHealthBars.CAPSULE_BREAK_TIME, 0.0, 1.0)
+			if _break_time < 0.12:   # a gold flash
+				draw_rect(_rect.grow(5.0 * _break_time / 0.12), Color(MatchHealthBars.SAVE_GLASS, 0.7 * (1.0 - _break_time / 0.12)))
+			for piece in _pieces:
+				draw_set_transform(piece["pos"], piece["rot"])
+				draw_colored_polygon(piece["poly"], Color(MatchHealthBars.SAVE_GOLD, 0.45 * fade))
+				var edge: PackedVector2Array = piece["poly"].duplicate()
+				edge.append(piece["poly"][0])
+				draw_polyline(edge, Color(MatchHealthBars.SAVE_GLASS, 0.9 * fade), 1.0)
+			draw_set_transform(Vector2.ZERO, 0.0)
+			return
+		# Closing in: it starts a little larger and settles onto the bar as it fades in.
+		var t := clampf(_time / MatchHealthBars.CAPSULE_IN_TIME, 0.0, 1.0)
+		var rect := _rect.grow(lerpf(10.0, 0.0, t))
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(MatchHealthBars.SAVE_GOLD, 0.1 * t)
+		box.border_color = Color(MatchHealthBars.SAVE_GLASS, 0.95 * t)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(int(rect.size.y / 2.0))
+		# A soft outer glow: a faint wider rim (a shadow would fill the inside too).
+		var glow := StyleBoxFlat.new()
+		glow.bg_color = Color(0, 0, 0, 0)
+		glow.border_color = Color(MatchHealthBars.SAVE_GOLD, 0.25 * t)
+		glow.set_border_width_all(4)
+		glow.set_corner_radius_all(int(rect.size.y / 2.0) + 4)
+		draw_style_box(glow, rect.grow(4.0))
+		draw_style_box(box, rect)
+		# A shine along the top.
+		draw_line(rect.position + Vector2(rect.size.y * 0.6, 3.5), Vector2(rect.end.x - rect.size.y * 0.6, rect.position.y + 3.5),
+				Color(1, 1, 1, 0.35 * t), 1.5, true)
+		if _crack_time >= 0.0:
+			var flash := clampf(1.0 - _crack_time / 0.2, 0.0, 1.0)
+			for line in _cracks:
+				draw_polyline(line, Color(1.0, 0.97, 0.85, 0.9), 1.5, true)
+			if flash > 0.0:
+				draw_circle(_cracks[0][0], 14.0 * (1.0 - flash) + 4.0, Color(1, 1, 1, 0.6 * flash))
 
 
 ## A shattered health bar: shards of it (some still in the bar's colour) burst out from

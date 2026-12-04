@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 2/balmede/upgrades/b_path/balmede_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://c8amsh75sgqw6" path="res://assets/balmede.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/balmede/balmede_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/balmede_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "balmede"
@@ -20,6 +23,8 @@ gambit = ExtResource("5")
 max_charge = 90.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 75.0
 celerity = 80.0
 might_ward = 45.0

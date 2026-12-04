@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://d351fys8cvb8f" path="res://data/units/sword-court/tier 4/gallavost/upgrades/a_path/gallavost_a.tres" id="7_csvwi"]
 [ext_resource type="Resource" uid="uid://dd44dsrtthyiw" path="res://data/units/sword-court/tier 4/gallavost/upgrades/b_path/gallavost_b.tres" id="8_tf4ku"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/gallavost/gallavost_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/gallavost_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_spty5")
 display_name = "gallavost"
@@ -21,6 +24,8 @@ gambit = ExtResource("1_micm6")
 max_charge = 110.0
 starting_charge = 50.0
 sprite = ExtResource("3_spty5")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 110.0
 insight = 90.0
 celerity = 90.0

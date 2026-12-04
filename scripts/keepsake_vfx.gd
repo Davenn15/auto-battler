@@ -313,6 +313,21 @@ static func refuse(unit: BattleUnit) -> void:
 
 ## A fresh tween for the unit's MeleeMotion node. A new lunge or jolt replaces the one
 ## still playing (starting from wherever it got to), so two never fight over the node.
+## The motion tween for a unit's own attack animation (AttackAnimation). While it runs, the
+## hit jolt leaves the unit alone, so being hit mid-swing doesn't cancel the swing.
+static func attack_tween(unit: BattleUnit) -> Tween:
+	var tween := _motion_tween(unit)
+	unit.melee_motion.set_meta(&"attack_tween", tween)
+	return tween
+
+
+static func _in_attack_animation(unit: BattleUnit) -> bool:
+	if not unit.melee_motion.has_meta(&"attack_tween"):
+		return false
+	var tween: Tween = unit.melee_motion.get_meta(&"attack_tween")
+	return tween != null and tween.is_valid() and tween.is_running()
+
+
 static func _motion_tween(unit: BattleUnit) -> Tween:
 	if unit.melee_motion.has_meta(&"motion_tween"):
 		var old: Tween = unit.melee_motion.get_meta(&"motion_tween")
@@ -349,7 +364,7 @@ static func hit_mark(target: BattleUnit, aim: float, color: Color) -> void:
 	tween.tween_property(slash, "scale", Vector2.ONE, HIT_MARK_TIME * 0.25)
 	tween.tween_property(slash, "modulate:a", 0.0, HIT_MARK_TIME * 0.75)
 	tween.tween_callback(slash.queue_free)
-	if target.melee_motion != null:
+	if target.melee_motion != null and not _in_attack_animation(target):
 		var push := Vector2.from_angle(aim - target.global_rotation) * HIT_JOLT_DISTANCE
 		var jolt := _motion_tween(target)
 		jolt.tween_property(target.melee_motion, "position", push, HIT_JOLT_TIME * 0.4)
@@ -846,7 +861,7 @@ static func gift_icon(from: Vector2, to_unit: BattleUnit, item: Keepsake) -> voi
 	tween.tween_callback(icon.queue_free)
 
 
-## Mono-Virus: a small purple badge at the unit's lower right showing how many stacks it
+## Mono-Virus: a purple disc beside the plate (see SideBadge) showing how many stacks it
 ## carries. Call again whenever the count changes; clear it with clear(unit, key).
 static func virus_badge(unit: BattleUnit, key: String, stacks: int) -> void:
 	if not enabled() or not is_instance_valid(unit):
@@ -855,9 +870,9 @@ static func virus_badge(unit: BattleUnit, key: String, stacks: int) -> void:
 	if badge == null or badge.is_queued_for_deletion():
 		badge = StackBadge.new()
 		badge.name = key
-		badge.z_index = 13
-		var size := _sprite_size(unit)
-		badge.position = Vector2(size.x * 0.5 - 2.0, size.y * 0.5 - 6.0)
+		badge.unit = unit
+		badge.z_as_relative = false
+		badge.z_index = SideBadge.Z   # beside the plate, over every unit's bars
 		unit.add_child(badge)
 	badge.color = MonoVirusStatus.SETTINGS.color
 	if badge.count != stacks:
@@ -867,8 +882,8 @@ static func virus_badge(unit: BattleUnit, key: String, stacks: int) -> void:
 
 
 ## Glory: a small gold laurel with the unit's Glory stacks, by the top-right of its sprite.
-## `capped` dims it: the unit can't gain more Glory this combat. 0 stacks removes it.
-static func glory_badge(unit: BattleUnit, stacks: int, capped: bool) -> void:
+## 0 stacks removes it.
+static func glory_badge(unit: BattleUnit, stacks: int) -> void:
 	if not enabled() or not is_instance_valid(unit) or unit.sprite == null:
 		return
 	var badge := unit.get_node_or_null("VfxGloryBadge") as GloryBadge
@@ -886,11 +901,10 @@ static func glory_badge(unit: BattleUnit, stacks: int, capped: bool) -> void:
 	if badge.count != stacks and badge.count > 0:
 		badge.pop = 0.0   # a little bounce for a new stack
 	badge.count = stacks
-	badge.modulate = Color(1, 1, 1, 0.45) if capped else Color.WHITE
 	badge.queue_redraw()
 
 
-## Bleed: a blood drop at the bottom-left of the sprite showing how much Bleed is left in
+## Bleed: a blood drop beside the plate (see SideBadge) showing how much Bleed is left in
 ## the unit's pool (see Bleed). `pop` bounces it, for Bleed just added. 0 removes it.
 static func bleed_badge(unit: BattleUnit, amount: float, pop: bool = false) -> void:
 	if not enabled() or not is_instance_valid(unit):
@@ -904,9 +918,9 @@ static func bleed_badge(unit: BattleUnit, amount: float, pop: bool = false) -> v
 	if badge == null or badge.is_queued_for_deletion():
 		badge = BloodDropBadge.new()
 		badge.name = "VfxBleedBadge"
-		badge.z_index = 13
-		var size := _sprite_size(unit)
-		badge.position = Vector2(-size.x * 0.5 + 2.0, size.y * 0.5 - 8.0)
+		badge.unit = unit
+		badge.z_as_relative = false
+		badge.z_index = SideBadge.Z   # beside the plate, over every unit's bars
 		unit.add_child(badge)
 	if badge.count != count:
 		badge.count = count
@@ -1816,29 +1830,79 @@ class Pincer extends Node2D:
 			draw_circle(Vector2(0, -size * 0.2), 4.0 * fade + 1.0, Color(1, 1, 1, 0.9 * fade))
 
 
-class StackBadge extends Node2D:
+## A counter badge beside the unit's plate (its bars), to the left: Bleed's blood drop on
+## top, Mono-Virus's disc under it, both one fixed size and stacked about the plate's
+## middle; one alone sits level with the plate. A number too long for the badge gets
+## smaller text, never a bigger badge. Drawn just over the plates, so other units' bars
+## and damage numbers never cover it. Places itself every frame, so it follows the plate
+## as it moves or grows.
+class SideBadge extends Node2D:
 	const POP_TIME := 0.15
-	const FONT_SIZE := 11
-	var color := Color.WHITE
+	const FONT_SIZE := 8      # the number's size when it fits
+	const MIN_FONT_SIZE := 5  # the smallest it shrinks to
+	const RADIUS := 6.0
+	const TEXT_ROOM := 2.0 * RADIUS - 1.5   # widest a number may be
+	const GAP := 1.0     # between the two badges
+	const MARGIN := 1.5  # between a badge and the plate
+	const Z := BattleUnit.BAR_Z + 5   # absolute: over every bar and its parts
+	var unit: BattleUnit
 	var count := 0
 	var pop := POP_TIME   # time since the count last changed
+	var radius := RADIUS
+	var order := 0        # 0: the top one (Bleed), 1: under it (Mono-Virus)
+	var pop_size := 0.35
 
 	func _process(delta: float) -> void:
 		if pop < POP_TIME:
 			pop += delta
-			scale = Vector2.ONE * (1.0 + 0.35 * (1.0 - minf(pop / POP_TIME, 1.0)))
+			scale = Vector2.ONE * (1.0 + pop_size * (1.0 - minf(pop / POP_TIME, 1.0)))
+		_place()
+
+	func _place() -> void:
+		if not is_instance_valid(unit):
+			return
+		var plate := unit.plate_rect()
+		visible = plate.size.x > 0.0
+		if not visible:
+			return
+		var paired := false
+		for child in unit.get_children():
+			if child is SideBadge and child != self and not child.is_queued_for_deletion():
+				paired = true
+		var y := plate.get_center().y
+		if paired:
+			y += (RADIUS + GAP / 2.0) * (-1.0 if order == 0 else 1.0)
+		var at := Vector2(plate.position.x - MARGIN - RADIUS, y)
+		if at != position:
+			position = at
 			queue_redraw()
 
-	func _draw() -> void:
+	## The number, centred on `center`, in the biggest size up to FONT_SIZE that fits.
+	func _draw_number(center: Vector2, rim: Color) -> void:
 		var text := str(count)
 		var font := ThemeDB.fallback_font
-		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, FONT_SIZE)
-		var radius := maxf(7.0, text_size.x / 2.0 + 3.0)
-		draw_circle(Vector2.ZERO, radius + 1.5, Color(0.08, 0.02, 0.12, 0.95))   # dark rim
+		var font_size := FONT_SIZE
+		var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+		while size.x > TEXT_ROOM and font_size > MIN_FONT_SIZE:
+			font_size -= 1
+			size = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+		var at := center + Vector2(-size.x / 2.0, font.get_ascent(font_size) / 2.0 - 1.0)
+		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 2, rim)
+		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
+
+
+## The Mono-Virus counter: a disc in the virus's colour with the stack count.
+class StackBadge extends SideBadge:
+	const RIM := Color(0.08, 0.02, 0.12, 0.95)
+	var color := Color.WHITE
+
+	func _init() -> void:
+		order = 1
+
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, radius + 1.0, RIM)   # dark rim
 		draw_circle(Vector2.ZERO, radius, color.darkened(0.25))
-		var at := Vector2(-text_size.x / 2.0, font.get_ascent(FONT_SIZE) / 2.0 - 1.0)
-		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 3, Color(0.08, 0.02, 0.12))
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color.WHITE)
+		_draw_number(Vector2.ZERO, RIM)
 
 
 ## The Glory counter: two gold laurel branches curving up around a small gold-rimmed disc
@@ -1882,43 +1946,37 @@ class GloryBadge extends Node2D:
 ## The Bleed counter: a small blood drop (a smooth teardrop: rounded bottom, sides
 ## tapering into a point at the top) with the amount in its round part. It widens a little
 ## for longer numbers.
-class BloodDropBadge extends Node2D:
-	const POP_TIME := 0.15
-	const FONT_SIZE := 8
+class BloodDropBadge extends SideBadge:
 	const RIM := Color(0.12, 0.01, 0.02, 0.95)
 	const POINTS := 40
-	var count := 0
-	var pop := POP_TIME   # time since Bleed was last added
+	## The drop's widest point is this share of its half-height either side.
+	const WIDEST := 0.77
+	## Where its round part's middle is, down from its centre, as a share of its half-height.
+	const BELLY := 0.35
 
-	func _process(delta: float) -> void:
-		if pop < POP_TIME:
-			pop += delta
-			scale = Vector2.ONE * (1.0 + 0.3 * (1.0 - minf(pop / POP_TIME, 1.0)))
-			queue_redraw()
+	func _init() -> void:
+		order = 0
+		pop_size = 0.3
 
 	func _draw() -> void:
-		var text := str(count)
-		var font := ThemeDB.fallback_font
-		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, FONT_SIZE)
-		# Half the drop's height; its widest point is 0.75 of this either side.
-		var half := maxf(7.0, text_size.x / 1.35 + 1.5)
-		var outline := _drop(half)
+		# As wide as the disc beside it, with its round part where the disc's middle would
+		# be; the point rises above.
+		var half := radius / WIDEST
+		var offset := Vector2(0, -half * BELLY)
+		var outline := _drop(half, offset)
 		draw_colored_polygon(outline, Bleed.COLOR)
 		outline.append(outline[0])
-		draw_polyline(outline, RIM, 1.2, true)
-		draw_circle(Vector2(-half * 0.3, half * 0.05), half * 0.12, Color(1, 1, 1, 0.35))   # a glint
-		# The number sits in the round lower part.
-		var at := Vector2(-text_size.x / 2.0, half * 0.32 + font.get_ascent(FONT_SIZE) / 2.0 - 1.0)
-		draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, 2, RIM)
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color.WHITE)
+		draw_polyline(outline, RIM, 1.5, true)
+		draw_circle(offset + Vector2(-half * 0.3, half * 0.05), half * 0.12, Color(1, 1, 1, 0.35))   # a glint
+		_draw_number(Vector2.ZERO, RIM)
 
-	## The teardrop curve x = sin(t) sin(t/2), y = -cos(t), scaled by `half`: the point at
-	## the top (t = 0), the round bottom at t = PI.
-	func _drop(half: float) -> PackedVector2Array:
+	## The teardrop curve x = sin(t) sin(t/2), y = -cos(t), scaled by `half` and moved by
+	## `offset`: the point at the top (t = 0), the round bottom at t = PI.
+	func _drop(half: float, offset: Vector2) -> PackedVector2Array:
 		var points := PackedVector2Array()
 		for i in POINTS:
 			var t := TAU * i / POINTS
-			points.append(Vector2(sin(t) * sin(t / 2.0), -cos(t)) * half)
+			points.append(offset + Vector2(sin(t) * sin(t / 2.0), -cos(t)) * half)
 		return points
 
 

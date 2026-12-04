@@ -55,6 +55,9 @@ var _health_bar: ProgressBar
 var _health_text: Label
 var _charge_bar: ProgressBar
 var _charge_text: Label
+## The Second Gambit's Charge (Dorrigan), turquoise like the bar over her.
+var _second_bar: ProgressBar
+var _second_text: Label
 var _text: RichTextLabel
 var _marker: Line2D   # the ring under the selected unit; a child of that unit
 
@@ -143,6 +146,9 @@ func _ready() -> void:
 	bars = _bar_row(column, "Charge", CHARGE_COLOR)
 	_charge_bar = bars[0]
 	_charge_text = bars[1]
+	bars = _bar_row(column, "Second", BattleUnit.SECOND_CHARGE_COLOR)
+	_second_bar = bars[0]
+	_second_text = bars[1]
 
 	# Stats / Abilities tabs.
 	var tabs := HBoxContainer.new()
@@ -331,10 +337,19 @@ func _refresh() -> void:
 	if shield > 0.0:
 		_health_text.text += "  +%d shield" % roundi(shield)
 	_charge_bar.get_parent().visible = u.gambit != null
+	_second_bar.get_parent().visible = u.second_gambit != null
+	# First bar = First Gambit's, whichever Gambit is swapped in (see BattleUnit._second_in).
+	var bars := [[u.charge, u.max_charge], [u.second_charge, u.second_max_charge]]
+	if u._second_in:
+		bars.reverse()
 	if u.gambit != null:
-		_charge_bar.max_value = maxf(u.max_charge, 1.0)
-		_charge_bar.value = u.charge
-		_charge_text.text = "%d / %d" % [roundi(u.charge), roundi(u.max_charge)]
+		_charge_bar.max_value = maxf(bars[0][1], 1.0)
+		_charge_bar.value = bars[0][0]
+		_charge_text.text = "%d / %d" % [roundi(bars[0][0]), roundi(bars[0][1])]
+	if u.second_gambit != null:
+		_second_bar.max_value = maxf(bars[1][1], 1.0)
+		_second_bar.value = bars[1][0]
+		_second_text.text = "%d / %d" % [roundi(bars[1][0]), roundi(bars[1][1])]
 
 	_refresh_keepsake_row(u)
 	var text := _stat_table(u)
@@ -504,9 +519,16 @@ func _abilities_text(u: BattleUnit) -> String:
 	for passive in u.passives:
 		lines.append(_ability_line("Passive", _ability_name(passive, passive.passive_name, "Passive"), passive.description,
 				DescriptionContext.of(passive).with_unit(u)))
-	if u.gambit != null:   # the unit's own Gambit: its upgrades' bonuses are already in it
-		lines.append(_ability_line("Gambit", _ability_name(u.gambit, u.gambit.gambit_name, "Gambit"), u.gambit.description,
-				DescriptionContext.of(u.gambit).with_unit(u, true)))
+	# The unit's own Gambits: their upgrades' bonuses are already in them. A unit with two
+	# (Dorrigan) shows both, First and Second.
+	var gambits := u.first_and_second_gambits()
+	for i in gambits.size():
+		var g: Gambit = gambits[i]
+		if g == null:
+			continue
+		var label := "Gambit" if gambits[1] == null else ("First Gambit" if i == 0 else "Second Gambit")
+		lines.append(_ability_line(label, _ability_name(g, g.gambit_name, "Gambit"), g.description,
+				DescriptionContext.of(g).with_unit(u, true)))
 	for ascension in u.ascensions:
 		if ascension.is_chosen():
 			lines.append(_ability_line("Ascension", ascension.get_display_name(), ascension.description,
@@ -611,6 +633,8 @@ func _stat_table(u: BattleUnit) -> String:
 		extra.append([Stats.STAT_NAMES[Stats.Stat.GRIT], _stat_value(u, Stats.Stat.GRIT)])
 	if _shown_stat(u, Stats.Stat.SCAR) > 0.0:
 		extra.append([Stats.STAT_NAMES[Stats.Stat.SCAR], "%d%%" % roundi(_shown_stat(u, Stats.Stat.SCAR))])
+	if _shown_stat(u, Stats.Stat.GAMBIT_POWER) > 0.0:
+		extra.append([Stats.STAT_NAMES[Stats.Stat.GAMBIT_POWER], "%d%%" % roundi(_shown_stat(u, Stats.Stat.GAMBIT_POWER) * 100.0)])
 	extra.append(["Damage", _attack_type_text(u)])
 	extra.append(["Range", "[b]%d[/b]" % u.attack_range])
 	extra.append(["Attack every", "[b]%.2fs[/b]" % u.get_attack_cooldown()])
@@ -723,7 +747,7 @@ static func _format(stat: Stats.Stat, value: float, bare: bool = false) -> Strin
 	match stat:
 		Stats.Stat.WRACK_DAMAGE:
 			return ("%d%%" if bare else "+%d%%") % roundi(value * 100.0)
-		Stats.Stat.WRACK_CHANCE, Stats.Stat.VAMPIRISM:
+		Stats.Stat.WRACK_CHANCE, Stats.Stat.VAMPIRISM, Stats.Stat.GAMBIT_POWER:
 			return "%d%%" % roundi(value * 100.0)
 	return str(roundi(value))
 

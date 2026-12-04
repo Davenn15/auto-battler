@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 chance = 0.3
-description = "{chance%} chance to reflect each projectile that hits him back at its shooter."
+description = "{chance%} chance to Parry each projectile that hits him."

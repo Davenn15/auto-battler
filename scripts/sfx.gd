@@ -31,6 +31,9 @@ const MATCH_LOSE := preload("res://assets/sfx/match_lose.wav")   # the match is 
 const BUS := &"Sounds"
 ## Most copies of one sound playing at the same time.
 const MAX_SAME := 3
+## How much quieter every attack sound plays (melee hits and shots, a unit's own or the
+## shared ones), so attacks sit in the background and Gambit sounds stand out.
+const ATTACK_VOLUME_DB := -6.0
 
 
 ## Plays `stream` once. `volume_db` adjusts it (0 = as recorded); `pitch_jitter` is how far

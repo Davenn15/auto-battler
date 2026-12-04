@@ -30,9 +30,8 @@ var _worker := false
 var _dir := ""
 var _id := 0
 var _busy := false
-var _poll := 0.0
-var _parent_check := 0.0
-var _idle := 0.0
+var _parent_check := 0.0   # real seconds (see _now) of the next check on the game
+var _idle_since := 0.0     # real seconds when the last job finished (or the worker started)
 
 
 func _ready() -> void:
@@ -65,24 +64,25 @@ func _ready() -> void:
 
 
 ## Worker: looks for a job every POLL_TIME, and quits if the game that started it is gone.
-func _process(delta: float) -> void:
+## Idle, it sleeps between looks: the copy runs uncapped (--fixed-fps), so without that it
+## would spin a whole CPU core while waiting. For the same reason its timers use real
+## time, not frame deltas (thousands of frames a second made "30 minutes idle" pass in
+## about 7 real seconds, so copies quit between planning phases).
+func _process(_delta: float) -> void:
 	if not _worker or _busy:
 		return
-	_idle += delta
-	_parent_check -= delta
-	if _parent_check <= 0.0:
-		_parent_check = PARENT_CHECK
+	OS.delay_msec(int(POLL_TIME * 1000.0))
+	var now := _now()
+	if now >= _parent_check:
+		_parent_check = now + PARENT_CHECK
 		var beat := _dir.path_join("heartbeat")
-		if not FileAccess.file_exists(beat) 				or Time.get_unix_time_from_system() - FileAccess.get_modified_time(beat) > STALE_BEAT:
+		if not FileAccess.file_exists(beat) \
+				or Time.get_unix_time_from_system() - FileAccess.get_modified_time(beat) > STALE_BEAT:
 			get_tree().quit()
 			return
-		if _idle > IDLE_QUIT or FileAccess.file_exists(_path("quit")):
+		if now - _idle_since > IDLE_QUIT or FileAccess.file_exists(_path("quit")):
 			get_tree().quit()
 			return
-	_poll -= delta
-	if _poll > 0.0:
-		return
-	_poll = POLL_TIME
 	var job_path := _path("job")
 	if not FileAccess.file_exists(job_path):
 		return
@@ -91,7 +91,6 @@ func _process(delta: float) -> void:
 	if typeof(job) != TYPE_DICTIONARY:
 		return
 	_busy = true
-	_idle = 0.0
 	seed(int(job.get("seed", 0)))
 	var results: Array = await _run(job)
 	results.append({"ticket": job.get("ticket", -1)})   # which job this answers
@@ -99,6 +98,12 @@ func _process(delta: float) -> void:
 	_write(_path("out") + ".tmp", results)
 	DirAccess.rename_absolute(_path("out") + ".tmp", _path("out"))
 	_busy = false
+	_idle_since = _now()
+
+
+## Seconds since this copy started, in real time.
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 func _path(kind: String) -> String:

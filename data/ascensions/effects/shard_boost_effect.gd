@@ -64,6 +64,10 @@ class ShardBoostStatus extends Status:
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
 
+	## Stats from outside combat: not a Bolster or Break.
+	func is_combat_stat_change() -> bool:
+		return false
+
 	func modify_stat(unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 		var per: float = _bonuses.get(stat, 0.0)
 		if per == 0.0:

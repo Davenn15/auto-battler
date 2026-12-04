@@ -74,6 +74,8 @@ func execute(caster: BattleUnit) -> void:
 		caster.add_status(no_charge)
 		caster.attack_now(enemy)
 		caster.remove_status(no_charge)
+		if not _alive(caster):
+			continue   # the rest fizzle on the next pass
 		await caster.get_tree().create_timer(drop_interval, true, true).timeout
 	_fade(circle)
 
@@ -103,6 +105,8 @@ func _enemies_in_circle(caster: BattleUnit, center: Vector2i) -> Array[BattleUni
 
 func _living_enemies(caster: BattleUnit) -> Array[BattleUnit]:
 	var result: Array[BattleUnit] = []
+	if not caster.is_inside_tree():
+		return result
 	for node in caster.get_tree().get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit != null and unit.alive and unit.team != caster.team and caster._is_valid_target(unit):
@@ -136,9 +140,10 @@ func _fade(ring) -> void:   # untyped: the ring may already be gone if the battl
 	tween.tween_callback(ring.queue_free)
 
 
-## Untyped on purpose: the unit may have been freed by the time this is called.
+## Untyped on purpose: the unit may have been freed by the time this is called. Off the
+## board counts as gone too (new teams rolled mid-channel): it has no tree to wait on.
 func _alive(unit) -> bool:
-	return is_instance_valid(unit) and unit.alive
+	return is_instance_valid(unit) and unit.alive and unit.is_inside_tree()
 
 
 ## On her only while a star strikes: that attack gives her no Charge.

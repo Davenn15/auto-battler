@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1_gdpk0")
 upgrade_name = "Ruinous"
-description = "Lordred gains Might, Insight and Celerity as his health falls, up to +{max_bonus} each."
+description = "Lordred has Determination: +{max_bonus} Might, Insight and Celerity."
 passives = Array[ExtResource("2_i8coe")]([ExtResource("5_k2fum")])
 next_choices = Array[ExtResource("1_gdpk0")]([ExtResource("2_sht3d"), ExtResource("3_b2wfp")])
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

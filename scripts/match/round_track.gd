@@ -21,6 +21,7 @@ const SKIPPED_COLOR := Color(0.4, 0.4, 0.45)
 const FACTION_COLORS := {
 	"Sword Court": Color(1.0, 0.82, 0.35),
 	"Obelisk": Color(0.4, 0.9, 1.0),
+	"Admonistration": Color("c25a85"),
 }
 
 var round_number := 1

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/a_path/dorrigan_a1.tres" id="2_a1"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/a_path/dorrigan_a2.tres" id="3_a2"]
+
+[resource]
+script = ExtResource("1_up")
+upgrade_name = "Torrential"
+description = "The enemy her pureblade is lodged in is 50% Reaved."
+gambit_bonuses = Dictionary[String, float]({
+"reave": 0.5
+})
+next_choices = Array[ExtResource("1_up")]([ExtResource("2_a1"), ExtResource("3_a2")])

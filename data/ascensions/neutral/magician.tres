@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/charge_motes_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_magician"]
+script = ExtResource("2")
+charge_per_motes = 20.0
+heal = 30.0
+heal_insight_scaling = 0.3
+damage = 30.0
+damage_insight_scaling = 0.3
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Neutral Magician"
+description = "Choose one of your units: it gains {insight} Insight and {gambit_power%} Gambit Power. For every {charge_per_motes} Charge it spends, it sends a healing mote to its nearest ally that heals {heal+heal_insight_scaling}, and a harming mote to its nearest enemy that deals {damage+damage_insight_scaling} Insight damage."
+tier = 2
+target = 1
+insight = 20.0
+gambit_power = 0.2
+effect = SubResource("Resource_magician")

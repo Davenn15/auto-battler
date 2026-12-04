@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2_pass"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/a_path/soul_blade_passive.tres" id="3_sbp"]
+
+[resource]
+script = ExtResource("1_up")
+description = "Dorrigan gains Hit Effect: Fire a soul blade at the enemy her pureblade is lodged in (or her attack target if none), dealing a Soul Torrent blade's damage."
+passives = Array[ExtResource("2_pass")]([ExtResource("3_sbp")])

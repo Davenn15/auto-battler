@@ -4,15 +4,14 @@
 [ext_resource type="Resource" uid="uid://drcljvl0scfme" path="res://data/units/sword-court/tier 3/trompero/upgrades/a_path/trompero_a1.tres" id="2_7c2f4"]
 [ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2_fasmv"]
 [ext_resource type="Resource" uid="uid://c76xe2kg3p00l" path="res://data/units/sword-court/tier 3/trompero/upgrades/a_path/trompero_a2.tres" id="3_yb7m6"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/trompero/upgrades/a_path/trompero_wrack_chance.tres" id="4_wc"]
 
 [resource]
 script = ExtResource("1_vgg6c")
 upgrade_name = "Sorcerous"
-description = "The ring is bigger ({radius_cells} cells) and has Spellwrack."
+description = "Trompero gains Spellwrack and 30% Wrack Chance."
+passives = Array[ExtResource("2_fasmv")]([ExtResource("4_wc")])
 next_choices = Array[ExtResource("1_vgg6c")]([ExtResource("2_7c2f4"), ExtResource("3_yb7m6")])
-gambit_bonuses = Dictionary[String, float]({
-"radius_cells": 1.0
-})
 gambit_overrides = Dictionary[String, float]({
 "can_wrack": 1.0
 })

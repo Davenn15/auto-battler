@@ -152,6 +152,24 @@ static func _stats_to_dict(stats: Dictionary) -> Dictionary:
 	return out
 
 
+## Aura spent on `army`'s units (buy costs plus upgrades).
+static func army_aura_value(army: Array[ArmyUnit]) -> int:
+	var total := 0
+	for unit in army:
+		total += unit.aura_value()
+	return total
+
+
+## Reserve worth of the Shards and Keepsakes `army`'s units carry (not the inventory).
+static func army_reserve_value(army: Array[ArmyUnit]) -> int:
+	var total := 0
+	for unit in army:
+		for item in unit.items:
+			if item != null:
+				total += item.get_reserve_value()
+	return total
+
+
 static func army_to_array(army: Array[ArmyUnit]) -> Array:
 	return army.map(func(u): return u.to_dict())
 

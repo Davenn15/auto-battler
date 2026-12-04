@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TorrentGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/dorrigan/gambit/torrent_gambit.gd" id="1_torrent"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/dorrigan_torrent.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1_torrent")
+sound = ExtResource("22_snd")
+sound_lead = 0.42
+cast_time = 0.7
+scaling = 0.5
+damage = 50.0
+gambit_name = "Soul Torrent"
+description = "Unleashes a torrent of {blades} soul blades from her soul orb at the enemy her pureblade is lodged in, each dealing {damage+scaling} Insight damage. Can only be cast while her pureblade is lodged in an enemy."

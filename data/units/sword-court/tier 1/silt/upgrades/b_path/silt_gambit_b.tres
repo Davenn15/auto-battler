@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://ci21lhcorw03o" path="res://data/units/sword-court/tier 1/silt/upgrades/b_path/scripts/orbiting_knife_gambit.gd" id="1_lrrkg"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/silt_knives.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_lrrkg")
+sound = ExtResource("22_snd")
 duration = 5.0
 ally_count = 1
 cast_time = 0.75

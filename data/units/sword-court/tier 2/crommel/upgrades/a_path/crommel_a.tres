@@ -11,6 +11,6 @@ upgrade_name = "Piercing"
 description = "The bolt is wider."
 next_choices = Array[ExtResource("1_qoymj")]([ExtResource("2_57upr"), ExtResource("3_cuyr4")])
 gambit_bonuses = Dictionary[String, float]({
-"bolt_radius": 12.0
+"bolt_radius": 20.0
 })
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

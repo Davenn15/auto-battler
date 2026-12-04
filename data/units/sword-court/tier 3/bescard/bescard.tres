@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 3/bescard/upgrades/a_path/bescard_a.tres" id="7_cxw56"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 3/bescard/upgrades/b_path/bescard_b.tres" id="8_2bcig"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/bescard/bescard_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/bescard_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("4_udata")
 celerity_ward = 30.0
@@ -16,11 +19,13 @@ display_name = "bescard"
 placement = 0
 tier = 3
 upgrades = Array[ExtResource("6_jm8m8")]([ExtResource("7_cxw56"), ExtResource("8_2bcig")])
-max_health = 1200.0
+max_health = 1150.0
 passives = Array[ExtResource("2_pass")]([ExtResource("3_ahpcu")])
 gambit = ExtResource("1_7v07i")
 starting_charge = 40.0
 sprite = ExtResource("5_sprite")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 110.0
 celerity = 110.0
 might_ward = 30.0

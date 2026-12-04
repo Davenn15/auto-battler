@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 1/garth/upgrades/a_path/garth_a.tres" id="7_pcru5"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 1/garth/upgrades/b_path/garth_b.tres" id="8_g2t55"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/garth/garth_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/garth_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("4_pcru5")
 display_name = "garth"
@@ -19,6 +22,8 @@ gambit = ExtResource("1_xvfta")
 max_charge = 85.0
 starting_charge = 25.0
 sprite = ExtResource("5_g2t55")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 65.0
 celerity = 90.0
 might_ward = 40.0

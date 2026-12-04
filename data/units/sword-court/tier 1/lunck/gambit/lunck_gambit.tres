@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://vxih1jw4ope2" path="res://data/units/sword-court/tier 1/lunck/gambit/rally_shield_gambit.gd" id="1_7mb1l"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/lunck_shield.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_7mb1l")
+sound = ExtResource("22_snd")
 cast_time = 1.0
 description = "Shields every ally within his aura, himself included, for {shield_amount|shield} for {duration|shieldtime} seconds."
 metadata/_custom_type_script = "uid://vxih1jw4ope2"

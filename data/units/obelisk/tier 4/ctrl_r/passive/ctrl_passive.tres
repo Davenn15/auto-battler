@@ -6,4 +6,4 @@
 script = ExtResource("1")
 ward_cap = 60.0
 passive_name = "Command Link"
-description = "Whenever Controller is hit, it gains {ward_per_hit} Ward of that hit's damage type for {ward_duration} seconds (up to +{ward_cap} per type). The first time it drops below 66% health, and again below 33%, it launches a siphon drone that drains {drain_share%} of an enemy's max health and heals Controller that much."
+description = "Whenever Controller is hit, it Bolsters its Ward of that hit's damage type by {ward_per_hit} for {ward_duration} seconds (up to +{ward_cap} per type). The first time it drops below 66% health, and again below 33%, it launches a siphon drone that drains {drain_share%} of an enemy's max health and heals Controller that much."

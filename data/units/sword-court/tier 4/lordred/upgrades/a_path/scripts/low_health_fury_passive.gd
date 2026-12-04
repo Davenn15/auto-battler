@@ -3,7 +3,7 @@ extends Passive
 ## Lordred A (Ruinous): gains Might, Insight and Celerity the lower his health is.
 ## Lordred B (Vainglorious), with Boost Wards: gains Wards instead.
 
-## The bonus to each stat as health nears zero. At half health he has half of it.
+## The bonus to each stat at full Determination (25% health or below).
 @export var max_bonus: float = 75.0
 ## True: the bonus goes to his three Wards instead of his three attributes.
 @export var boost_wards: bool = false

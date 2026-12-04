@@ -3,7 +3,8 @@ extends Gambit
 ## Balmede plants herself where she stands for Duration: a Shield, all three Wards up by
 ## Ward Bonus, and she can't move (she still attacks whatever is in reach).
 ##   A: Immovability while planted.  A1: a chance to send projectiles back.
-##   A2: if the Shield is still up when the Gambit ends, she gains a stack of Glory.
+##   A2: the first time each combat the Shield is still up when the Gambit ends, she gains
+##       a stack of Glory.
 
 @export var shield: float = 300.0
 @export var ward_bonus: float = 40.0
@@ -67,7 +68,9 @@ class PlantStatus extends Status:
 		time_left -= delta
 		if time_left > 0.0:
 			return
-		if gambit.glory_if_unbroken > 0.0 and shield > 0.0 and unit.alive:
+		if gambit.glory_if_unbroken > 0.0 and shield > 0.0 and unit.alive \
+				and not unit.statuses.any(func(s): return s is GloryClaimed):
+			unit.add_status(GloryClaimed.new())
 			unit.gain_glory()
 		unit.remove_status(self)
 
@@ -102,5 +105,11 @@ class PlantStatus extends Status:
 			return false
 		if not projectile.reflect(unit, unit.get_stat(Stats.Stat.WRACK_CHANCE)):
 			return false
-		unit.show_float_text("Reflect", PARRY_COLOR)
+		unit.show_float_text("Parry", PARRY_COLOR)
 		return true
+
+
+## Marks that an unbroken Plant has already given Balmede her Glory this combat (A2).
+class GloryClaimed extends Status:
+	func blocks_charge_gain(_unit: BattleUnit) -> bool:
+		return false

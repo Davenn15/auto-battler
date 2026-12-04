@@ -19,7 +19,7 @@ script = ExtResource("4_briqv")
 [sub_resource type="Resource" id="Resource_xhxgo"]
 script = ExtResource("2_bq818")
 shard = 7
-description = "Enemies you Wrack receive {extra.cut%} less healing and shielding for {extra.duration} seconds."
+description = "Enemies you Wrack are Reaved {extra.cut%} for {extra.duration} seconds."
 extra_effects = Array[ExtResource("3_q8tf7")]([SubResource("Resource_uuepw")])
 
 [resource]

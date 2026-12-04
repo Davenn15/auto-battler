@@ -2,12 +2,17 @@
 
 [ext_resource type="Script" uid="uid://d1nc5eow08rsl" path="res://data/units/sword-court/tier 3/trompero/gambit/arcane_ring_gambit.gd" id="1_6lsme"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/trompero_ring.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_6lsme")
-duration = 5.0
+sound = ExtResource("22_snd")
+sound_lead = 1.25
+tick_insight_scaling = 0.2
+duration = 3.0
 burst_damage = 150.0
 burst_insight_scaling = 0.6
 stun_time = 0.5
-cast_time = 1.75
+cast_time = 1.25
 description = "Places a ring {radius_cells} cells wide that deals {tick_damage+tick_insight_scaling} Insight damage to enemies inside it each second for {duration} seconds, then explodes for {burst_damage+burst_insight_scaling} Insight damage and stuns them for {stun_time|cc} seconds. He can't gain Charge until the ring explodes."
 metadata/_custom_type_script = "uid://d1nc5eow08rsl"

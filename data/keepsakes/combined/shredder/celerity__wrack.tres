@@ -30,6 +30,6 @@ celerity = 20.0
 wrack_chance = 0.15
 wrack_damage = 0.15
 effect = ExtResource("2_effect")
-description = "Hit Effect: Reduce the target's highest Ward by {amount} for {duration} seconds. Stacks."
+description = "Hit Effect: Break the target's highest Ward by {amount} for {duration} seconds. Stacks."
 empowerments = Array[ExtResource("2_fqn5m")]([SubResource("Resource_po4t5"), SubResource("Resource_v8x6b")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

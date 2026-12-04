@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SoulBladePassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/a_path/scripts/soul_blade_passive.gd" id="1_sbp"]
+
+[resource]
+script = ExtResource("1_sbp")
+passive_name = "Soul Blades"
+description = "Hit Effect: Fire a soul blade at the enemy her pureblade is lodged in (or her attack target if none), dealing a Soul Torrent blade's damage."

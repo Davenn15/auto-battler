@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 1/silt/upgrades/a_path/silt_a.tres" id="7_ll8tn"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 1/silt/upgrades/b_path/silt_b.tres" id="8_uwfht"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/silt/silt_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/silt_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("4_0ajra")
 display_name = "silt"
@@ -21,6 +24,8 @@ gambit = ExtResource("1_ptrek")
 max_charge = 80.0
 starting_charge = 30.0
 sprite = ExtResource("5_xbq4w")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 60.0
 celerity = 125.0
 attack_damage_type = 2

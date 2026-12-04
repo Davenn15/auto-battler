@@ -9,7 +9,9 @@ extends RefCounted
 ## gives IMMOVABILITY_WARDS to every Ward.
 ## GRIT: that many percent of each hit (at most 100) is spread over GRIT_DURATION seconds
 ## (see Grit); each point over 100 gives GRIT_HEALTH max health.
-enum Stat { MIGHT, INSIGHT, CELERITY, MIGHT_WARD, INSIGHT_WARD, CELERITY_WARD, WRACK_CHANCE, WRACK_DAMAGE, VAMPIRISM, IMMOVABILITY, GRIT, SCAR }
+## GAMBIT_POWER: a share (0.2 = 20%) the unit's Gambit is stronger by: its damage, healing,
+## shielding, buff and debuff durations and summons (see GambitPower).
+enum Stat { MIGHT, INSIGHT, CELERITY, MIGHT_WARD, INSIGHT_WARD, CELERITY_WARD, WRACK_CHANCE, WRACK_DAMAGE, VAMPIRISM, IMMOVABILITY, GRIT, SCAR, GAMBIT_POWER }
 const IMMOVABILITY_WARDS := 0.5    # to each Ward per point over 100
 const GRIT_DURATION := 4.0         # seconds a held hit is spread over
 const GRIT_HEALTH := 10.0          # max health per point over 100
@@ -40,6 +42,7 @@ const STAT_NAMES := {
 	Stat.IMMOVABILITY: "Immovability",
 	Stat.GRIT: "Grit",
 	Stat.SCAR: "Scar",
+	Stat.GAMBIT_POWER: "Gambit Power",
 }
 
 ## Highest wrack level a hit can reach: 1 = wrack, 2 = Hyper-Wrack, 3 = Uber-Wrack.
@@ -103,11 +106,19 @@ const WARD_FOR_TYPE := {
 ## Ward formula: damage is multiplied by WARD_SCALE / (WARD_SCALE + ward).
 ## With 100: a ward of 100 halves damage, 300 cuts it by 75%, and it never reaches 100%.
 ## Raise WARD_SCALE to make wards weaker, lower it to make them stronger.
+## A Ward Broken below 0 mirrors that: 2 - WARD_SCALE / (WARD_SCALE - ward), so -50 takes
+## x1.33 damage, -100 x1.5, and it never reaches x2.
 const WARD_SCALE := 100.0
 
 
 static func ward_multiplier(ward: float) -> float:
-	return WARD_SCALE / (WARD_SCALE + maxf(ward, 0.0))
+	if ward < 0.0:
+		return 2.0 - WARD_SCALE / (WARD_SCALE - ward)
+	return WARD_SCALE / (WARD_SCALE + ward)
+
+
+static func is_ward(stat: Stat) -> bool:
+	return stat == Stat.MIGHT_WARD or stat == Stat.INSIGHT_WARD or stat == Stat.CELERITY_WARD
 
 
 static func ward_stat_for(damage_type: int) -> Stat:

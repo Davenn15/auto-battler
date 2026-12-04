@@ -79,7 +79,7 @@ static func hit_enemy(caster: BattleUnit, enemy: BattleUnit, amount: float, wrac
 		var ward := enemy.get_stat(Stats.ward_stat_for(type))
 		for status in caster.statuses:
 			ward = status.modify_target_ward(caster, enemy, ward, wrack)
-		amount *= Stats.ward_multiplier(ward * (1.0 - ignore))
+		amount *= Stats.ward_multiplier(ward * (1.0 - ignore) if ward > 0.0 else ward)
 		skip_wards = true   # already applied, at the lowered value
 	var dealt := enemy.take_damage(amount, wrack, type, skip_wards, caster)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)

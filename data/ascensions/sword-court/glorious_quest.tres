@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/glorious_quest_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Effect_attacks"]
+script = ExtResource("2")
+quest = 0
+count = 15
+
+[sub_resource type="Resource" id="Quest_attacks"]
+script = ExtResource("1")
+ascension_name = "Glorious Quest"
+description = "The first time each combat this unit attacks {count} times, it gains Glory."
+target = 1
+effect = SubResource("Effect_attacks")
+
+[sub_resource type="Resource" id="Effect_casts"]
+script = ExtResource("2")
+quest = 1
+count = 3
+
+[sub_resource type="Resource" id="Quest_casts"]
+script = ExtResource("1")
+ascension_name = "Glorious Quest"
+description = "The third time each combat this unit plays its Gambit, it gains Glory."
+target = 1
+effect = SubResource("Effect_casts")
+
+[sub_resource type="Resource" id="Effect_kills"]
+script = ExtResource("2")
+quest = 2
+count = 3
+
+[sub_resource type="Resource" id="Quest_kills"]
+script = ExtResource("1")
+ascension_name = "Glorious Quest"
+description = "The third time this unit kills an enemy each combat, it gains Glory."
+target = 1
+effect = SubResource("Effect_kills")
+
+[sub_resource type="Resource" id="Effect_damage"]
+script = ExtResource("2")
+quest = 3
+health_multiple = 1.5
+
+[sub_resource type="Resource" id="Quest_damage"]
+script = ExtResource("1")
+ascension_name = "Glorious Quest"
+description = "Once this unit has taken and survived damage equal to {health_multiple} times its max health each combat, it gains Glory."
+target = 1
+effect = SubResource("Effect_damage")
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Glorious Quest"
+description = "That unit embarks on one of four Glorious Quests."
+target = 1
+quests = Array[ExtResource("1")]([SubResource("Quest_attacks"), SubResource("Quest_casts"), SubResource("Quest_kills"), SubResource("Quest_damage")])

@@ -162,7 +162,11 @@ class GateBoonStatus extends Status:
 		KeepsakeVfx.gate_glow(unit, 1, GateRules.COLOR)
 
 	func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
-		return value * (1.0 + bonus * stacks) if stat in STATS else value
+		return value * (1.0 + bonus * stacks) if stat in STATS and not Stats.is_ward(stat) else value
+
+	## Its Wards part is a percent Bolster (see Status.ward_percent).
+	func ward_percent(_unit: BattleUnit, stat: Stats.Stat) -> float:
+		return bonus * stacks if Stats.is_ward(stat) else 0.0
 
 	func is_permanent_stat_gain() -> bool:
 		return true

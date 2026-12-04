@@ -3,13 +3,13 @@ extends Passive
 ## Voltaic Rings: the first time each combat the unit plays its Gambit, it gains Voltage
 ## (after that Gambit's own clearing, so it keeps it for the next one).
 ##   Insight Empower: the second play gives Second Play Share of that Voltage again.
-##   Celerity Empower: the second Gambit's damage, shields and heals are Bonus Per Voltage
-##   higher for each Voltage it spends (the Voltage the unit has when it plays), until the
+##   Celerity Empower: the second Gambit gains Bonus Per Voltage Gambit Power
+##   for each Voltage it spends (the Voltage the unit has when it plays), until the
 ##   unit casts again.
 
 @export var voltage: float = 20.0
 @export_range(0.0, 1.0, 0.05) var second_play_share: float = 0.0
-## 0.02 = +2% per Voltage spent.
+## 0.02 = +2% Gambit Power per Voltage spent.
 @export var bonus_per_voltage: float = 0.0
 
 
@@ -47,8 +47,6 @@ class Rings extends Status:
 		VoltageStatus.ensure(unit).add_after_gambit(amount)
 		unit.show_float_text("+%d Voltage" % roundi(amount), VoltageStatus.LIGHT)
 
-	func gambit_damage_bonus(_unit: BattleUnit) -> float:
-		return _bonus
-
-	func modify_outgoing_support(_unit: BattleUnit, _target: BattleUnit, amount: float, _is_shield: bool, by_gambit: bool) -> float:
-		return amount * (1.0 + _bonus) if by_gambit else amount
+	## The second Gambit's boost is Gambit Power (see GambitPower).
+	func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
+		return value + _bonus if stat == Stats.Stat.GAMBIT_POWER else value

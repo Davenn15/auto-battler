@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" path="res://data/units/sword-court/tier 1/gormant/upgrades/b_path/scripts/horrors_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/gormant_horrors_beneath.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
 range_cells = 2
 cone_angle = 100.0
 hinder_share = 0.3

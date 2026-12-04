@@ -33,6 +33,7 @@ func execute(caster: BattleUnit) -> void:
 func _spawn_clone(caster: BattleUnit, cell: Vector2i) -> void:
 	var clone := UNIT_SCENE.instantiate() as BattleUnit
 	clone.setup_as_summon(caster, health_fraction)
+	GambitPower.summon_stats(caster, clone._summon_stats)   # Gambit Power: stronger copies
 	caster.get_parent().add_child(clone)   # _ready runs here
 	clone.place_at(cell)
 	clone.modulate = CLONE_TINT

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2_pass"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/b_path/b2_passive.tres" id="3_p"]
+
+[resource]
+script = ExtResource("1_up")
+
+description = "When his Companion dies, Ravall gains 40 Celerity, 40 Might and 15% Vampirism for the rest of combat."
+passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
+

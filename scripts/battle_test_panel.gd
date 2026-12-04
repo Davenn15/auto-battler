@@ -46,6 +46,16 @@ func _ready() -> void:
 	for faction in [""] + Array(MatchRules.factions()):
 		for ascension in MatchRules.ascension_pool(faction):
 			_ascensions.append(ascension)
+			if ascension.has_quests():   # Glorious Quest: each quest is given on its own
+				for quest in ascension.quests:
+					if quest == null:
+						continue
+					_ascensions.append(quest)
+					var kind := ""
+					if quest.effect is GloriousQuestEffect:
+						kind = String(GloriousQuestEffect.Quest.keys()[quest.effect.quest]).capitalize()
+					_picker.add_item("%s T%s · %s: %s  (this unit)" % [faction, ascension.tier_text(), ascension.get_display_name(), kind])
+				continue
 			_picker.add_item("%s T%s · %s%s" % ["Neutral" if faction == "" else faction, ascension.tier_text(),
 					ascension.get_display_name(), "  (this unit)" if ascension.is_chosen() else "  (its team)"])
 	column.add_child(_picker)

@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_brpgy")
-description = "Projectiles she deflects are fired at her current target."
+description = "Projectiles she Parries are fired at her current target."
 gambit_overrides = Dictionary[String, float]({
 "deflect_to_target": 1.0
 })

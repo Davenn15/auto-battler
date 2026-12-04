@@ -9,7 +9,7 @@ func _init(p_max_bonus: float) -> void:
 	max_bonus = p_max_bonus
 
 
-## The bonus scales linearly with missing health: none at full, max_bonus at zero.
+## Determination: none at full health, all of max_bonus at 25% health or below.
 func modify_health_regen(unit: BattleUnit, regen: float) -> float:
-	var missing := 1.0 - clampf(unit.health / unit.max_health, 0.0, 1.0)
+	var missing := Determination.share(unit)   # Determination: full at 25% health
 	return regen + max_bonus * missing

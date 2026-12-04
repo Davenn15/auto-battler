@@ -2,9 +2,12 @@
 
 [ext_resource type="Script" uid="uid://dosp6fkagmier" path="res://data/units/sword-court/tier 2/balmede/gambit/plant_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/balmede_plant.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
 shield = 450.0
 gambit_name = "Plant"
 cast_time = 0.5
-description = "Plants herself where she stands for {duration|shieldtime} seconds, gaining a {shield|shield} Shield and +{ward_bonus} to all three Wards. She can't move while planted."
+description = "Plants herself where she stands for {duration|shieldtime} seconds, gaining a {shield|shield} Shield, and Bolsters each Ward by {ward_bonus}. She can't move while planted."

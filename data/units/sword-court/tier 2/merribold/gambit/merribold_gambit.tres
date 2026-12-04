@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bwq5f08tji6qb" path="res://data/units/sword-court/tier 2/merribold/gambit/merribold_gambit.gd" id="1_y4yn1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/merribold_great_sweep.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_y4yn1")
+sound = ExtResource("22_snd")
+sound_lead = 0.25
 damage = 100.0
 might_scaling = 0.85
 range_cells = 3

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1_ud"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2_pass"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="3_up"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/passive/dorrigan_passive.tres" id="4_dp"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/gambit/lodge_gambit.tres" id="5_lodge"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/gambit/torrent_gambit.tres" id="6_torrent"]
+[ext_resource type="Texture2D" path="res://assets/dorrigan.png" id="7_tex"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/a_path/dorrigan_a.tres" id="8_a"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/b_path/dorrigan_b.tres" id="9_b"]
+
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/dorrigan/dorrigan_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/dorrigan_attack.wav" id="21_snd"]
+
+[resource]
+script = ExtResource("1_ud")
+display_name = "dorrigan"
+tier = 4
+upgrades = Array[ExtResource("3_up")]([ExtResource("8_a"), ExtResource("9_b")])
+max_health = 1050.0
+attack_range_cells = 2
+placement = 1
+passives = Array[ExtResource("2_pass")]([ExtResource("4_dp")])
+gambit = ExtResource("5_lodge")
+max_charge = 50.0
+second_gambit = ExtResource("6_torrent")
+second_max_charge = 110.0
+starting_charge = 20.0
+sprite = ExtResource("7_tex")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
+might = 85.0
+insight = 125.0
+celerity = 100.0
+might_ward = 25.0
+insight_ward = 45.0
+celerity_ward = 35.0
+attack_damage_type = 1

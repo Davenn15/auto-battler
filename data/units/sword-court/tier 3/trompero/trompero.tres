@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 3/trompero/upgrades/a_path/trompero_a.tres" id="7_htyim"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 3/trompero/upgrades/b_path/trompero_b.tres" id="8_l4lbu"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/trompero/trompero_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/trompero_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_6pfn8")
 display_name = "trompero"
@@ -19,9 +22,11 @@ max_health = 950.0
 attack_range_cells = 4
 passives = Array[ExtResource("1_0twvd")]([ExtResource("3_ohhtv")])
 gambit = ExtResource("1_6sxb1")
-max_charge = 110.0
+max_charge = 100.0
 starting_charge = 40.0
 sprite = ExtResource("5_12hl1")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 40.0
 insight = 140.0
 celerity = 80.0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CircleSlashGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 2/ravall/gambit/circle_slash_gambit.gd" id="1"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/ravall_circle_slash.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
+cast_time = 0.5
+gambit_name = "Circle Slash"
+description = "Swings his sword in a circle around him, attacking each enemy next to him."

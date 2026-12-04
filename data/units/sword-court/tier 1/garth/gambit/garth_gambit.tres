@@ -2,10 +2,13 @@
 
 [ext_resource type="Script" uid="uid://bjsn85rjsce6w" path="res://data/units/sword-court/tier 1/garth/gambit/shield_gambit.gd" id="1_o8oa4"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/garth_shield.wav" id="20_snd"]
+
 [resource]
 script = ExtResource("1_o8oa4")
 shield_amount = 250.0
 duration = 4.0
 cast_time = 0.5
+sound = ExtResource("20_snd")
 description = "Shields himself for {shield_amount|shield} for {duration|shieldtime} seconds."
 metadata/_custom_type_script = "uid://bjsn85rjsce6w"

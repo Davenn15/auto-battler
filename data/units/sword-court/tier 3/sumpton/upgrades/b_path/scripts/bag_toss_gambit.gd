@@ -80,6 +80,7 @@ func _has_thrown(caster: BattleUnit) -> bool:
 func _spawn_bag(caster: BattleUnit, cell: Vector2i) -> BattleUnit:
 	var bag := UNIT_SCENE.instantiate() as BattleUnit
 	bag.setup_as_profile_summon(bag_profile, caster, bag_health_fraction, bag_ward_multiplier)
+	GambitPower.summon_stats(caster, bag._summon_stats)   # Gambit Power: a stronger bag
 	caster.get_parent().add_child(bag)   # _ready runs here
 	bag.place_at(cell)
 	caster.get_tree().call_group("battle_manager", "add_summon", bag)

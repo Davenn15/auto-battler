@@ -1,7 +1,8 @@
 class_name ShredRendAuraPassive
 extends Passive
-## Shred A1: enemies within Radius cells of Shred receive Cut less healing and Shield. An
-## aura, so 100 Immovability blocks it (BattleUnit.debuff_strength).
+## Shred A1 (Rend): enemies within Radius cells of Shred are Reaved by Cut, lingering a
+## moment after they leave (ReaveStatus.LINGER). A timed debuff, so Immovability shortens it
+## and 100 blocks it.
 
 @export_range(0.0, 1.0, 0.05) var cut: float = 0.3
 @export var radius: int = 1
@@ -11,7 +12,7 @@ func on_battle_start(unit: BattleUnit) -> void:
 	unit.add_status(AuraStatus.new(self))
 
 
-## On Shred: hands the debuff to enemies that come within reach.
+## On Shred: keeps Reaving the enemies within reach.
 class AuraStatus extends Status:
 	var passive: ShredRendAuraPassive
 
@@ -22,49 +23,12 @@ class AuraStatus extends Status:
 		return false
 
 	func tick(unit: BattleUnit, _delta: float) -> void:
-		if not unit.active:
+		if not unit.active or not unit.alive:
 			return
+		var key := "rend_%d" % unit.get_instance_id()
 		for node in unit.get_tree().get_nodes_in_group("units"):
 			var enemy := node as BattleUnit
 			if enemy == null or not enemy.alive or enemy.team == unit.team:
 				continue
-			if unit.grid.get_distance(unit.cell, enemy.cell) > passive.radius:
-				continue
-			var has := false
-			for status in enemy.statuses:
-				if status is RendStatus and status.source == unit:
-					has = true
-					break
-			if not has:
-				enemy.add_status(RendStatus.new(passive, unit))
-
-
-## On an enemy near Shred: less healing and Shield. It ends itself once the enemy is out of
-## reach, or Shred is gone.
-class RendStatus extends Status:
-	var passive: ShredRendAuraPassive
-	var source   # untyped: may be freed
-
-	func _init(p_passive: ShredRendAuraPassive, p_source: BattleUnit) -> void:
-		passive = p_passive
-		source = p_source
-
-	func blocks_charge_gain(_unit: BattleUnit) -> bool:
-		return false
-
-	func _active(unit: BattleUnit) -> bool:
-		return is_instance_valid(source) and source.alive \
-				and unit.grid.get_distance(unit.cell, source.cell) <= passive.radius
-
-	func _factor(unit: BattleUnit) -> float:
-		return 1.0 - passive.cut * unit.debuff_strength()
-
-	func modify_healing_received(unit: BattleUnit, amount: float) -> float:
-		return amount * _factor(unit) if _active(unit) else amount
-
-	func modify_shield_received(unit: BattleUnit, amount: float) -> float:
-		return amount * _factor(unit) if _active(unit) else amount
-
-	func tick(unit: BattleUnit, _delta: float) -> void:
-		if not _active(unit):
-			unit.remove_status(self)
+			if unit.grid.get_distance(unit.cell, enemy.cell) <= passive.radius:
+				ReaveStatus.apply(enemy, key, passive.cut, ReaveStatus.LINGER)

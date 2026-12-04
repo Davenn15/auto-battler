@@ -365,6 +365,7 @@ var _backing: Node2D
 const FACTION_BORDER_COLORS := {
 	"Sword Court": Color(1.0, 0.78, 0.25),   # gold
 	"Obelisk": Color(0.25, 0.9, 1.0),        # cyan
+	"Admonistration": Color("b0406f"),       # wine (burgundy purple)
 }
 const FACTION_BORDER_WIDTH := 3.0
 ## Team (1 = bottom rows, 2 = top) -> faction name, e.g. {1: "Sword Court", 2: "Obelisk"}.

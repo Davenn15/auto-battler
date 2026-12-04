@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="BuffTallyPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 3/fydd and fain/passive/buff_tally_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Buff Tally"
+description = "Every 3 seconds in combat, Fydd and Fain gain a random buff for the rest of combat: 8 Might and 5 Might Ward, 8 Celerity and 5 Celerity Ward, 8 Insight and 5 Insight Ward, 60 Health, 3% Wrack Chance and 5% Wrack Damage, or 3% Dodge Chance."

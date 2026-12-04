@@ -3,8 +3,11 @@
 [ext_resource type="Resource" uid="uid://c6b0bt4uu4t6o" path="res://data/units/sword-court/tier 3/sumpton/upgrades/b_path/blade_bag.tres" id="1_3jtfu"]
 [ext_resource type="Script" uid="uid://bqx3vg5bjvlm1" path="res://data/units/sword-court/tier 3/sumpton/upgrades/b_path/scripts/bag_toss_gambit.gd" id="1_ttupj"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/sumpton_bag_toss.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_ttupj")
+sound = ExtResource("22_snd")
 bag_profile = ExtResource("1_3jtfu")
 flight_time = 0.75
 landing_might_scaling = 0.5

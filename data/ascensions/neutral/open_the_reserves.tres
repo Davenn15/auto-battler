@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+
+[sub_resource type="Resource" id="Ascension_tier1"]
+script = ExtResource("2")
+description = "Gain {granted_reserve} Reserve."
+tier = 1
+granted_reserve = 6
+
+[sub_resource type="Resource" id="Ascension_tier2"]
+script = ExtResource("2")
+description = "Gain {granted_reserve} Reserve."
+tier = 2
+granted_reserve = 10
+
+[sub_resource type="Resource" id="Ascension_tier3"]
+script = ExtResource("2")
+description = "Gain {granted_reserve} Reserve."
+tier = 3
+granted_reserve = 15
+
+[resource]
+script = ExtResource("1")
+family_name = "Open the Reserves"
+versions = Array[ExtResource("2")]([SubResource("Ascension_tier1"), SubResource("Ascension_tier2"), SubResource("Ascension_tier3")])

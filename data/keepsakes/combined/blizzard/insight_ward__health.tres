@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_eaj4h"]
 script = ExtResource("2_s1af4")
 shard = 5
-description = "Enemies in the aura receive {support_cut%} less healing and shielding."
+description = "Enemies in the aura are Reaved {support_cut%}."
 effect_overrides = {
 "support_cut": 0.3
 }

@@ -2,10 +2,13 @@
 
 [ext_resource type="Script" uid="uid://dk5bp784egc0u" path="res://data/units/sword-court/tier 1/garth/upgrades/b_path/scripts/cleave_gambit.gd" id="1_8h70k"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/garth_cleave.wav" id="20_snd"]
+
 [resource]
 script = ExtResource("1_8h70k")
 might_scaling = 0.6
 shield_per_enemy = 85.0
 cast_time = 0.75
+sound = ExtResource("20_snd")
 description = "Slashes every adjacent enemy for {damage+might_scaling} damage, then gains a {shield_per_enemy} shield for each enemy hit, for {shield_duration|shieldtime} seconds."
 metadata/_custom_type_script = "uid://dk5bp784egc0u"

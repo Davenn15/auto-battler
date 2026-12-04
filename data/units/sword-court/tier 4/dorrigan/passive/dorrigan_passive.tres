@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SwiftnessEffect" format=3]
+
+[ext_resource type="Script" path="res://data/keepsakes/effects/swiftness_effect.gd" id="1_swift"]
+
+[resource]
+script = ExtResource("1_swift")
+passive_name = "Twin Souls"
+description = "Has two Gambits with different max Charge values: her First Gambit at 50 Charge, her Second at 110. Every Charge she gains fills both. Has Swiftness."

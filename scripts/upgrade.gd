@@ -13,6 +13,10 @@ extends Resource
 @export var passives: Array[Passive] = []
 ## If set, replaces the unit's Gambit (a stronger version, or a different one entirely).
 @export var gambit: Gambit
+## For a unit with two Gambits (UnitData.second_gambit): replaces its Second Gambit.
+@export var second_gambit: Gambit
+## Numbers added to the unit's Second Gambit, by property name (like gambit_bonuses).
+@export var second_gambit_bonuses: Dictionary[String, float] = {}
 ## The choices offered at the next upgrade if this one was picked. Empty on the last level.
 @export var next_choices: Array[Upgrade] = []
 
@@ -37,7 +41,8 @@ enum Placement { INHERIT, FRONT, SECOND_ROW, BACK, RANGED }
 
 ## True if the upgrade gives or changes the Gambit (its numbers then get Gambit-only boosts).
 static func touches_gambit(upgrade: Upgrade) -> bool:
-	return upgrade.gambit != null or not upgrade.gambit_bonuses.is_empty() or not upgrade.gambit_overrides.is_empty()
+	return upgrade.gambit != null or not upgrade.gambit_bonuses.is_empty() or not upgrade.gambit_overrides.is_empty() \
+			or touches_second_gambit(upgrade)
 
 
 ## The upgrades along `path` (choice indices, from the unit's first upgrades), in order.
@@ -70,6 +75,28 @@ static func gambit_after(data: UnitData, chosen: Array) -> Gambit:
 	if result == null or (bonuses.is_empty() and overrides.is_empty()):
 		return result
 	return changed_gambit(result, bonuses, overrides)
+
+
+## The unit's Second Gambit once `chosen` are taken (null for a unit with one Gambit): the
+## last new Second Gambit among them (or the unit's own), with the Second Gambit bonuses that
+## came after it added. A changed Gambit is a copy.
+static func second_gambit_after(data: UnitData, chosen: Array) -> Gambit:
+	var result: Gambit = data.second_gambit if data != null else null
+	var bonuses := {}
+	for upgrade in chosen:
+		if upgrade.second_gambit != null:
+			result = upgrade.second_gambit
+			bonuses.clear()
+		for property in upgrade.second_gambit_bonuses:
+			bonuses[property] = bonuses.get(property, 0.0) + upgrade.second_gambit_bonuses[property]
+	if result == null or bonuses.is_empty():
+		return result
+	return changed_gambit(result, bonuses, {})
+
+
+## True if the upgrade gives or changes the Second Gambit.
+static func touches_second_gambit(upgrade: Upgrade) -> bool:
+	return upgrade.second_gambit != null or not upgrade.second_gambit_bonuses.is_empty()
 
 
 ## A copy of `base` with `bonuses` added to and `overrides` set on its properties.

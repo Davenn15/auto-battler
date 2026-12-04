@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://bqxuhfakopowh" path="res://data/units/sword-court/tier 2/merribold/upgrades/b_path/scripts/bellow_gambit.gd" id="1_c7pqf"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/merribold_war_bellow.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_c7pqf")
+sound = ExtResource("22_snd")
 ally_might_bonus = 25.0
 enemy_might_reduction = 25.0
 duration = 6.0

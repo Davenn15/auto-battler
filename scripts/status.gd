@@ -80,6 +80,12 @@ func is_attack_beam() -> bool:
 func on_direct_damage_dealt(_unit: BattleUnit, _target: BattleUnit, _amount: float) -> void:
 	pass
 
+## Called when the unit takes damage through BattleUnit.take_damage, from any source
+## (attacks, Gambits, damage over time that hits): `dealt` is what landed, `source_id` the
+## instance id of whose damage it was (0: no one's). Dorrigan's Lodged blade.
+func on_damage_taken(_unit: BattleUnit, _dealt: float, _source_id: int) -> void:
+	pass
+
 ## Called when one of the unit's attacks lands, with the damage it dealt. For a ranged
 ## unit this is when the projectile arrives. For passives that only watch hits land.
 ## Anything the attack does TO its target is a Hit Effect instead: return one from
@@ -181,6 +187,23 @@ func modify_final_health_regen(_unit: BattleUnit, regen: float) -> float:
 ## Adjust one of the unit's stats. Items, powerups, and buffs will use this.
 func modify_stat(_unit: BattleUnit, _stat: Stats.Stat, value: float) -> float:
 	return value
+
+## A share of a Ward to add (negative: take away) while this status lasts, 0.3 = +30%.
+## Percent changes apply before every flat in-combat change (see BattleUnit.get_stat_before_final),
+## to the unit's Ward from outside combat. Shares from several statuses multiply.
+func ward_percent(_unit: BattleUnit, _stat: Stats.Stat) -> float:
+	return 0.0
+
+## False for statuses holding stats from outside combat (Keepsake and Ascension stats, Shard
+## boosts): their Ward changes aren't Bolsters or Breaks, and percent changes scale them.
+## Every other status's Ward change is a Bolster (up) or Break (down), see WardTracker.
+func is_combat_stat_change() -> bool:
+	return true
+
+## False for a status whose Ward change keeps others' (Hardened Shell), so the tracker doesn't
+## count it as a Bolster of its own.
+func counts_as_bolster() -> bool:
+	return is_combat_stat_change()
 
 ## Adjust the chance that this unit's attack on `target` wracks.
 func modify_wrack_chance(_unit: BattleUnit, _target: BattleUnit, chance: float) -> float:
@@ -338,11 +361,6 @@ func on_enemy_bleed(_unit: BattleUnit, _victim: BattleUnit, _dealt: float) -> vo
 func on_bleed_inflicted(_unit: BattleUnit, _target: BattleUnit, _amount: float) -> void:
 	pass
 
-## How many Glory stacks the unit can gain per combat (BattleUnit.GLORY_CAP by default).
-## Ascensions and upgrades raise it. Pass the value on, changed or not.
-func modify_glory_cap(_unit: BattleUnit, cap: int) -> int:
-	return cap
-
 ## Called when the unit dodges a hit.
 func on_dodge(_unit: BattleUnit) -> void:
 	pass
@@ -367,6 +385,12 @@ func on_damage_landed(_unit: BattleUnit, _target: BattleUnit, _dealt: float) -> 
 ## Called when a projectile is about to hit the unit. Return true if this status sent it
 ## somewhere else (by calling projectile.reflect), so it doesn't hit.
 func try_reflect(_unit: BattleUnit, _projectile: Projectile) -> bool:
+	return false
+
+## Called when a melee attack from `attacker` is about to hit the unit. Return true to Parry
+## it: the unit takes only Projectile.PARRY_TAKEN of the hit and the rest goes straight back
+## at the attacker (Dorrigan's soul orb).
+func try_parry_melee(_unit: BattleUnit, _attacker: BattleUnit) -> bool:
 	return false
 
 ## Lets a status change who the unit picks as its next target. `choice` is the nearest
@@ -454,6 +478,14 @@ func get_permanent_stat_gains() -> Dictionary:
 ## Called on the unit when `source` damages it: hits that name their dealer (attacks, many
 ## Hit Effects) and Gambit damage (from BattleUnit.gambit_damage_dealt). `dealt` > 0.
 func on_damaged_by(_unit: BattleUnit, _source: BattleUnit, _dealt: float) -> void:
+	pass
+
+
+## Called after the unit takes damage and is still alive: `incoming` is the whole hit
+## before any mitigation (Wards, Shields, anything that soaked it), overkill included.
+## Damage that arrives already warded (take_warded_damage) counts as it arrives.
+## Glorious Quest.
+func on_damage_survived(_unit: BattleUnit, _incoming: float) -> void:
 	pass
 
 

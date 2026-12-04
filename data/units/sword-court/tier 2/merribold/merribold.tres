@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 2/merribold/upgrades/a_path/merribold_a.tres" id="7_hujla"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 2/merribold/upgrades/b_path/merribold_b.tres" id="8_eqntd"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/merribold/merribold_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/merribold_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1_3vtec")
 display_name = "merribold"
@@ -21,6 +24,8 @@ gambit = ExtResource("1_t10ry")
 max_charge = 100.0
 starting_charge = 30.0
 sprite = ExtResource("2_rpv05")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 105.0
 insight = 95.0
 celerity = 80.0

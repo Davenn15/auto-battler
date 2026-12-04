@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://tnetpdu0vr2u" path="res://data/units/sword-court/tier 4/gallavost/gambit/twinsword_gambit.gd" id="1_ta72r"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/gallavost_twinsword.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_ta72r")
+sound = ExtResource("22_snd")
+sound_lead = 0.1
 throw_might_scaling = 0.2
 stun_time = 0.5
 sword_size = 2.0

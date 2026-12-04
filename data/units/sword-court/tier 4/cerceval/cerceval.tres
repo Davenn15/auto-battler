@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 4/cerceval/upgrades/b_path/cerceval_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://c53ow6y6wjod4" path="res://assets/cerceval.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/cerceval/cerceval_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/cerceval_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "cerceval"
@@ -22,6 +25,8 @@ gambit = ExtResource("5")
 max_charge = 90.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 95.0
 insight = 85.0
 celerity = 120.0

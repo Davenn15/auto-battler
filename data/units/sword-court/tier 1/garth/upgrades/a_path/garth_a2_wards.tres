@@ -7,5 +7,5 @@ script = ExtResource("1_c8pvq")
 might_ward = 40.0
 insight_ward = 10.0
 celerity_ward = 40.0
-description = "+{might_ward} Might Ward, +{insight_ward} Insight Ward and +{celerity_ward} Celerity Ward while shielded."
+description = "While shielded, Bolsters his Might Ward by {might_ward}, Insight Ward by {insight_ward} and Celerity Ward by {celerity_ward}."
 metadata/_custom_type_script = "uid://b05dn03vjblyp"

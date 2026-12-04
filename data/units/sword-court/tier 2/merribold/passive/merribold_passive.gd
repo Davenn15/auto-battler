@@ -2,8 +2,8 @@ class_name MerriboldPassive
 extends Passive
 ## The lower the unit's health, the faster it regenerates.
 
-## Extra regen per second the unit has at zero health. The bonus scales linearly with
-## missing health, so at half health it's half of this.
+## Extra regen per second at full Determination (25% health or below), rising evenly
+## from nothing at full health.
 @export var max_bonus_regen: float = 30.0
 
 

@@ -15,7 +15,7 @@ amount = 15.0
 [sub_resource type="Resource" id="Resource_fawj8"]
 script = ExtResource("2_5ku68")
 shard = 4
-description = "{extra.amount} of that Might Ward stays for the rest of combat, stacking."
+description = "{extra.amount} of that Bolster stays for the rest of combat, stacking."
 extra_effects = Array[ExtResource("3_ruogc")]([SubResource("Resource_bptg4")])
 
 [sub_resource type="Resource" id="Resource_fj8q0"]
@@ -35,7 +35,7 @@ duration = 3.0
 [sub_resource type="Resource" id="Resource_1eq1d"]
 script = ExtResource("2_5ku68")
 shard = 1
-description = "Also gain {extra.amount} Celerity Ward and {extra2.amount} Insight Ward for {extra.duration} seconds."
+description = "Also Bolster your Celerity Ward by {extra.amount} and Insight Ward by {extra2.amount} for {extra.duration} seconds."
 extra_effects = Array[ExtResource("3_ruogc")]([SubResource("Resource_fj8q0"), SubResource("Resource_a248b")])
 
 [resource]
@@ -46,6 +46,6 @@ second_shard = 4
 might_ward = 35.0
 insight = 20.0
 effect = ExtResource("2_effect")
-description = "Whenever you cast your Gambit, gain {amount} Might Ward for {duration} seconds."
+description = "Whenever you cast your Gambit, Bolster your Might Ward by {amount} for {duration} seconds."
 empowerments = Array[ExtResource("2_5ku68")]([SubResource("Resource_fawj8"), SubResource("Resource_1eq1d")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

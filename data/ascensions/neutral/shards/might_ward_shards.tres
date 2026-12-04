@@ -29,27 +29,7 @@ granted_shards = 2
 shard_kind = 1
 effect = SubResource("Effect")
 
-[sub_resource type="Resource" id="Ascension_tier3"]
-script = ExtResource("2")
-description = "Your Might Ward Shards grant {scar}% additional Scar.
-
-Gain 3 Might Ward Shards."
-tier = 3
-granted_shards = 3
-shard_kind = 1
-effect = SubResource("Effect")
-
-[sub_resource type="Resource" id="Ascension_tier4"]
-script = ExtResource("2")
-description = "Your Might Ward Shards grant {scar}% additional Scar.
-
-Gain 4 Might Ward Shards."
-tier = 4
-granted_shards = 4
-shard_kind = 1
-effect = SubResource("Effect")
-
 [resource]
 script = ExtResource("1")
 family_name = "Might Ward Shards"
-versions = Array[ExtResource("2")]([SubResource("Ascension_tier1"), SubResource("Ascension_tier2"), SubResource("Ascension_tier3"), SubResource("Ascension_tier4")])
+versions = Array[ExtResource("2")]([SubResource("Ascension_tier1"), SubResource("Ascension_tier2")])

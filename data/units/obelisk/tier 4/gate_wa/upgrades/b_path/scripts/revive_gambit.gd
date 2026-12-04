@@ -32,7 +32,7 @@ func execute(caster: BattleUnit) -> void:
 		_revive(caster, fallen.pop_back(), cell)
 		revived += 1
 	if revived > 0:
-		caster.show_float_text("Revive" if revived == 1 else "Revive x%d" % revived, GateRules.LIGHT)
+		caster.show_float_text("Reconstruct" if revived == 1 else "Reconstruct x%d" % revived, GateRules.LIGHT)
 	else:
 		caster.show_float_text("Empower", GateRules.LIGHT)   # no room beside it
 
@@ -61,4 +61,4 @@ func _revive(caster: BattleUnit, record: Dictionary, cell: Vector2i) -> void:
 		unit.fill_charge()
 	KeepsakeVfx.gate_glow(unit, 0, GateRules.COLOR)
 	KeepsakeVfx.missile_blast(caster.get_parent(), unit.global_position, 40.0, GateRules.COLOR)
-	unit.show_float_text("Revived", GateRules.LIGHT)
+	unit.show_float_text("Reconstructed", GateRules.LIGHT)

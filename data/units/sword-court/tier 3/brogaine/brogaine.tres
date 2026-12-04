@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 3/brogaine/upgrades/b_path/brogaine_b.tres" id="7"]
 [ext_resource type="Texture2D" path="res://assets/brogaine.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/brogaine/brogaine_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/brogaine_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "brogaine"
@@ -22,6 +25,8 @@ gambit = ExtResource("5")
 max_charge = 100.0
 starting_charge = 30.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 110.0
 insight = 85.0
 celerity = 80.0

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SoulOrbGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/b_path/scripts/soul_orb_gambit.gd" id="1_orb"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/dorrigan_soul_orb.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1_orb")
+sound = ExtResource("22_snd")
+gambit_name = "Soul Orb"
+description = "Sends her soul orb to orbit the ally being targeted by the most enemies. While it orbits them, they have {ward} Insight Ward and Celerity Ward and a {parry_chance%} chance to Parry attacks. Casting it again shields that ally for {shield+shield_insight_scaling|shield}. If the ally dies, the orb moves to the ally being targeted by the most enemies."

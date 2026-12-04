@@ -16,7 +16,7 @@ range_bonus = 1
 [resource]
 script = ExtResource("1")
 ascension_name = "Quaking"
-description = "After Geomond plays his Gambit, his next {attacks} attacks have +{range_bonus} range and each send a surging quake {length_cells} cells forward: enemies it passes have {ward_change} less of each Ward, and allies {ward_change} more, for {duration} seconds."
+description = "After Geomond plays his Gambit, his next {attacks} attacks have +{range_bonus} range and each send a surging quake {length_cells} cells forward: enemies it passes have each Ward Broken by {ward_change}, and allies have each Bolstered by {ward_change}, for {duration} seconds."
 tier = 4
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

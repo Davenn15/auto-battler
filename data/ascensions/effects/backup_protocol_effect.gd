@@ -25,6 +25,6 @@ class BackupStatus extends Status:
 			return false
 		_used = true
 		Revive.start(unit, unit.max_health * effect.health_share)
-		unit.show_float_text("Revived", Revive.COLOR)
+		unit.show_float_text("Reconstructed", Revive.COLOR)
 		KeepsakeVfx.flourish(unit, Revive.COLOR)
 		return true

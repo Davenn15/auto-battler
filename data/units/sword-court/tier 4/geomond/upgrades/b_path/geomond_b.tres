@@ -8,6 +8,6 @@
 [resource]
 script = ExtResource("1_cqh4w")
 upgrade_name = "Seismic"
-description = "New Gambit: Rock Armor. Shields himself in rocky armor ({shield_share%} of his max health plus {shield_insight_scaling%} of his Insight) with +{ward_bonus} Might Ward and Insight Ward for {duration} seconds. While the Shield holds, he pulses seismic waves for {pulse_damage+pulse_insight_scaling} Might damage around him."
+description = "New Gambit: Rock Armor. Shields himself in rocky armor ({shield_share%} of his max health plus {shield_insight_scaling%} of his Insight) and Bolsters his Might Ward and Insight Ward by {ward_bonus} for {duration} seconds. While the Shield holds, he pulses seismic waves for {pulse_damage+pulse_insight_scaling} Might damage around him."
 gambit = ExtResource("1_3jhwj")
 next_choices = Array[ExtResource("1_cqh4w")]([ExtResource("3_g0nei"), ExtResource("4_skwpk")])

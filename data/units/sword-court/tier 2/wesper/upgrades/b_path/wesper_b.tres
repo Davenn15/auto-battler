@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1_foutf")
 upgrade_name = "Parrying"
-description = "New Gambit: Parry Stance. Gains {ward_bonus} Wards and {celerity_bonus} Celerity for {duration} seconds and has a {reflect_chance%} chance to reflect projectiles."
+description = "New Gambit: Parry Stance. Bolsters each Ward by {ward_bonus} and gains {celerity_bonus} Celerity for {duration} seconds and has a {reflect_chance%} chance to Parry projectiles."
 gambit = ExtResource("1_4cywd")
 next_choices = Array[ExtResource("1_foutf")]([ExtResource("3_l1t2q"), ExtResource("4_gg23h")])
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

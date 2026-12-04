@@ -118,6 +118,10 @@ var _blue_pick_summary := ""
 var _picking_slot := -1
 ## The unit chosen for that Ascension, waiting for Confirm (null: none yet).
 var _pick_choice: ArmyUnit = null
+## Glorious Quest: the unit confirmed for it, while you choose its quest (null otherwise).
+var _quest_unit: ArmyUnit = null
+## The quests on offer to that unit.
+var _quest_offers: Array[Ascension] = []
 var _encounter_heading := ""
 
 ## Factions picked in the menu: yours (Blue's when watching) and the computer's (Red's).
@@ -200,6 +204,7 @@ func _frame_camera(turned: bool = false) -> void:
 	camera.position = box.get_center() + (-shift if turned else shift)
 	BattleUnit.view_rotation = PI if turned else 0.0
 	BattleUnit.swap_team_colors = my_team != PLAYER_TEAM and turned
+	BattleUnit.sound_team = my_team   # only your own units play their own attack sounds
 	grid.queue_redraw()   # the board tint follows the colour swap
 
 
@@ -903,6 +908,10 @@ func _pick_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
+	if _quest_unit != null:   # choosing its quest: the board is just a backdrop
+		if button.button_index == MOUSE_BUTTON_RIGHT:
+			cancel_quest_pick()
+		return
 	if button.button_index == MOUSE_BUTTON_RIGHT:
 		cancel_unit_pick()
 	elif button.button_index == MOUSE_BUTTON_LEFT:
@@ -1212,6 +1221,8 @@ func _begin_encounter() -> void:
 	_log_pick_summaries()
 	hud.refresh()
 	_picking_slot = -1
+	_quest_unit = null
+	_quest_offers.clear()
 	MatchRules.reset_ascension_rerolls(player)   # resets every Encounter
 	_encounter_heading = "Encounter: choose a %s" % title
 	hud.show_encounter(_encounter_heading)
@@ -1268,6 +1279,8 @@ func dev_offer_ascension(ascension: Ascension) -> void:
 	_player_picked = false
 	_ai_picked = true
 	_picking_slot = -1
+	_quest_unit = null
+	_quest_offers.clear()
 	_clear_board()
 	_encounter_heading = "Test Encounter: %s" % ascension.get_display_name()
 	hud.refresh()
@@ -1322,21 +1335,51 @@ func _begin_unit_pick(slot: int) -> void:
 	hud.show_unit_pick(ascension, bench)
 
 
-## Gives the Ascension being picked for to `unit` (one of your army units).
-func pick_unit(unit: ArmyUnit) -> void:
+## Gives the Ascension being picked for to `unit` (one of your army units). One with
+## quests (Glorious Quest) first asks which quest the unit goes on (choose_quest).
+func pick_unit(unit: ArmyUnit, quest: Ascension = null) -> void:
 	if phase != Phase.ENCOUNTER or _picking_slot < 0:
 		return
+	var offered := player.ascension_offers[_picking_slot]
+	if offered.has_quests() and quest == null:
+		if not offered.can_pick(unit):
+			return
+		_quest_unit = unit
+		if _quest_offers.is_empty():   # rolled once per Encounter: going back doesn't reroll them
+			_quest_offers = offered.roll_quests()
+		hud.hide_unit_pick()
+		hud.show_quests(offered, unit, _quest_offers)
+		return
 	var index := player.units.find(unit)
-	if not MatchRules.take_ascension(player, _picking_slot, index):
+	if not MatchRules.take_ascension(player, _picking_slot, index, quest):
 		return
 	_picking_slot = -1
 	_pick_choice = null
+	_quest_unit = null
 	_player_picked = true
 	add_log("You took %s for %s." % [player.ascensions[-1].get_display_name(), unit.label().strip_edges()])
 	hud.hide_unit_pick()
+	hud.hide_encounter()
 	_clear_board()
 	hud.refresh()
 	_try_end_encounter()
+
+
+## Glorious Quest: the quest card you clicked (an index into the quests on offer).
+func choose_quest(index: int) -> void:
+	if phase != Phase.ENCOUNTER or _quest_unit == null or index < 0 or index >= _quest_offers.size():
+		return
+	pick_unit(_quest_unit, _quest_offers[index])
+
+
+## Back from choosing a quest to choosing the unit. The same quests come back whichever
+## unit you confirm next.
+func cancel_quest_pick() -> void:
+	if phase != Phase.ENCOUNTER or _quest_unit == null:
+		return
+	_quest_unit = null
+	hud.hide_encounter()
+	_begin_unit_pick(_picking_slot)
 
 
 ## The Encounter's minimize button and tab: `on` hides the cards and shows your army (and
@@ -1448,7 +1491,7 @@ func _start_combat() -> void:
 	# both games wait the same way and then play the same fight, so they still agree.
 	var my_picks := _new_ascensions(player)
 	var their_picks := _new_ascensions(ai)
-	hud.show_combat_intro(player.player_name, my_picks, ai.player_name, their_picks, COMBAT_COUNTDOWN)
+	hud.show_combat_intro(player.player_name, my_picks, player.last_fielded, ai.player_name, their_picks, ai.last_fielded, COMBAT_COUNTDOWN)
 	await get_tree().create_timer(COMBAT_COUNTDOWN).timeout
 	if not is_inside_tree() or phase != Phase.COMBAT:
 		return
@@ -1566,23 +1609,36 @@ func _apply_result(result: Dictionary) -> void:
 	var hits: Array = []
 	if winner == my_team:
 		var damage := MatchRules.loss_damage(round_number, mine, player.win_streak)
-		hits.append(_damage_hit(true, my_team, damage, ai.hp - damage, player.win_streak))
-		ai.hp -= damage
+		var dealt := MatchRules.health_loss(ai, damage)   # Last Chance can stop it at 1
+		hits.append(_damage_hit(true, my_team, dealt, ai.hp - dealt, player.win_streak))
+		hits[-1]["saved"] = dealt < damage
+		ai.hp -= dealt
 		lines.append("You won! %d Aura of your units survived." % mine)
 		lines.append("Opponent takes %d damage (%d for round %d%s + %d for survivors)." % [damage, MatchRules.round_damage(round_number, player.win_streak), MatchRules.display_round(round_number), _streak_note(player.win_streak), MatchRules.survivor_damage(mine)])
+		if dealt < damage:
+			lines.append("Last Chance! The opponent is left at 1 health.")
 		MatchRules.record_win(player, ai)
 	elif winner == other_team:
 		var damage := MatchRules.loss_damage(round_number, theirs, ai.win_streak)
-		hits.append(_damage_hit(false, other_team, damage, player.hp - damage, ai.win_streak))
-		player.hp -= damage
+		var dealt := MatchRules.health_loss(player, damage)
+		hits.append(_damage_hit(false, other_team, dealt, player.hp - dealt, ai.win_streak))
+		hits[-1]["saved"] = dealt < damage
+		player.hp -= dealt
 		lines.append("You lost. %d Aura of their units survived." % theirs)
 		lines.append("You take %d damage (%d for round %d%s + %d for survivors)." % [damage, MatchRules.round_damage(round_number, ai.win_streak), MatchRules.display_round(round_number), _streak_note(ai.win_streak), MatchRules.survivor_damage(theirs)])
+		if dealt < damage:
+			lines.append("Last Chance! You're left at 1 health.")
 		MatchRules.record_win(ai, player)
 	else:
 		var to_player := MatchRules.draw_damage(round_number, theirs)
 		var to_ai := MatchRules.draw_damage(round_number, mine)
+		var raw := {true: to_ai, false: to_player}
+		to_player = MatchRules.health_loss(player, to_player)
+		to_ai = MatchRules.health_loss(ai, to_ai)
 		hits.append(_damage_hit(true, my_team, to_ai, ai.hp - to_ai))
+		hits[-1]["saved"] = to_ai < raw[true]
 		hits.append(_damage_hit(false, other_team, to_player, player.hp - to_player))
+		hits[-1]["saved"] = to_player < raw[false]
 		player.hp -= to_player
 		ai.hp -= to_ai
 		lines.append("Draw. You take %d damage, the opponent takes %d." % [to_player, to_ai])
@@ -1724,15 +1780,23 @@ func _apply_spectate_result(result: Dictionary) -> void:
 		var loser: PlayerState = sides[3 - winner]
 		var streak: int = sides[winner].win_streak
 		var damage := MatchRules.loss_damage(round_number, aura[winner], streak)
-		hits.append(_damage_hit(winner == PLAYER_TEAM, winner, damage, loser.hp - damage, streak))
+		var dealt := MatchRules.health_loss(loser, damage)   # Last Chance can stop it at 1
+		hits.append(_damage_hit(winner == PLAYER_TEAM, winner, dealt, loser.hp - dealt, streak))
+		hits[-1]["saved"] = dealt < damage
+		damage = dealt
 		loser.hp -= damage
 		MatchRules.record_win(sides[winner], loser)
 		lines.append("%s won with %d Aura surviving. %s takes %d damage." % [sides[winner].player_name, aura[winner], loser.player_name, damage])
 	else:
 		var to_blue := MatchRules.draw_damage(round_number, aura[ENEMY_TEAM])
 		var to_red := MatchRules.draw_damage(round_number, aura[PLAYER_TEAM])
+		var raw := {true: to_red, false: to_blue}
+		to_blue = MatchRules.health_loss(player, to_blue)
+		to_red = MatchRules.health_loss(ai, to_red)
 		hits.append(_damage_hit(true, PLAYER_TEAM, to_red, ai.hp - to_red))
+		hits[-1]["saved"] = to_red < raw[true]
 		hits.append(_damage_hit(false, ENEMY_TEAM, to_blue, player.hp - to_blue))
+		hits[-1]["saved"] = to_blue < raw[false]
 		player.hp -= to_blue
 		ai.hp -= to_red
 		lines.append("Draw. Blue takes %d damage, Red takes %d." % [to_blue, to_red])

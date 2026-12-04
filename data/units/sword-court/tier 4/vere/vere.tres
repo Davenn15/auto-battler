@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://011t1edkme07" path="res://data/units/sword-court/tier 4/vere/upgrades/a_path/vere_a.tres" id="7_frp7o"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 4/vere/upgrades/b_path/vere_b.tres" id="8_82v00"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 4/vere/vere_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/vere_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_q3a4s")
 display_name = "vere"
@@ -21,6 +24,8 @@ gambit = ExtResource("1_4youj")
 max_charge = 70.0
 starting_charge = 10.0
 sprite = ExtResource("5_4youj")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 90.0
 insight = 120.0
 celerity = 120.0

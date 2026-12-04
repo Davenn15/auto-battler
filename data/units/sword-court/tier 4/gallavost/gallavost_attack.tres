@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="GallavostAttack" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/gallavost/gallavost_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")

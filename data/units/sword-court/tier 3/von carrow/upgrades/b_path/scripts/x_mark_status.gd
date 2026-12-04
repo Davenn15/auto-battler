@@ -36,9 +36,6 @@ func tick(unit: BattleUnit, delta: float) -> void:
 		unit.remove_status(self)
 
 
-## A share, so it runs after every flat ward change.
-func modify_final_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
-	match stat:
-		Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD:
-			return value * (1.0 - ward_cut)
-	return value
+## A percent Break: applies before every flat Bolster and Break (see Status.ward_percent).
+func ward_percent(_unit: BattleUnit, stat: Stats.Stat) -> float:
+	return -ward_cut if Stats.is_ward(stat) else 0.0

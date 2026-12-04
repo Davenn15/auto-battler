@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LodgeGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/dorrigan/gambit/lodge_gambit.gd" id="1_lodge"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/dorrigan_lodge.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1_lodge")
+sound = ExtResource("22_snd")
+sound_lead = 0.28
+cast_time = 0.5
+scaling = 1.2
+damage = 150.0
+gambit_name = "Pureblade Lodge"
+description = "Lodges her pureblade into her target's soul, dealing {damage+scaling} Insight damage. The lodged enemy takes {extra_pure%} extra Pure damage from every hit, from any source. Further casts repeat the damage on the lodged enemy. When it dies, the pureblade hurtles into its nearest ally and lodges there."

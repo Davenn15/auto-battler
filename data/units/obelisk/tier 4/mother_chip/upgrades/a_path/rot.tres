@@ -7,4 +7,4 @@ script = ExtResource("1")
 rot_per_stack = 0.05
 rot_cap = 0.4
 passive_name = "Bitrot"
-description = "Enemies lose {rot_per_stack%} of their healing and shielding for each Mono-Virus stack on them, up to {rot_cap%}."
+description = "Enemies are Reaved {rot_per_stack%} for each Mono-Virus stack on them, up to {rot_cap%}."

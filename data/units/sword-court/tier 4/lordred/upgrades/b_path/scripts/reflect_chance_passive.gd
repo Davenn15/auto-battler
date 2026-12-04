@@ -24,5 +24,5 @@ class ReflectChanceStatus extends Status:
 			return false
 		if not projectile.reflect(unit, unit.get_stat(Stats.Stat.WRACK_CHANCE)):
 			return false
-		unit.show_float_text("Reflect", COLOR)
+		unit.show_float_text("Parry", COLOR)
 		return true

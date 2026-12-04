@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://cdsgcg6vjbnnf" path="res://data/units/sword-court/tier 4/gallavost/upgrades/b_path/scripts/shatter_gambit.gd" id="1_ny7p8"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/gallavost_shatter.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_ny7p8")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 shield_gain = 750.0
 max_sacrifice = 600.0
 rebuild_time = 5.0

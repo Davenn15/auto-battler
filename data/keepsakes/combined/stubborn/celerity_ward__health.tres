@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_oorqf"]
 script = ExtResource("2_3dwnv")
 shard = 3
-description = "Your Wards are increased by {percent%}."
+description = "Your Wards are Bolstered {percent%}."
 effect_overrides = {
 "percent": 0.75
 }
@@ -29,6 +29,6 @@ second_shard = 6
 celerity_ward = 35.0
 health = 200.0
 effect = ExtResource("2_effect")
-description = "Your Wards are increased by {percent%} while you are below {threshold%} Maximum Health."
+description = "Your Wards are Bolstered {percent%} while you are below {threshold%} Maximum Health."
 empowerments = Array[ExtResource("2_3dwnv")]([SubResource("Resource_oorqf"), SubResource("Resource_6thpq")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

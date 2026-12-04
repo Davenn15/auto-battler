@@ -2,13 +2,17 @@
 
 [ext_resource type="Script" uid="uid://csx1sbsldjj8r" path="res://data/units/sword-court/tier 4/lordred/upgrades/b_path/scripts/taunt_gambit.gd" id="1_l71e1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/lordred_taunt.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_l71e1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 range_cells = 3
 taunt_time = 3.0
 ward_per_taunt = 25.0
 ward_time = 3.5
 cast_time = 0.75
 glory_on_survive = true
-description = "Taunts enemies within {range_cells} cells into attacking him for {taunt_time|cc} seconds, and gains {ward_per_taunt} Wards for each one taunted, for {ward_time} seconds. The first time each combat he is still alive when those Wards end, he gains Glory."
+description = "Taunts enemies within {range_cells} cells into attacking him for {taunt_time|cc} seconds, and Bolsters each Ward by {ward_per_taunt} for each one taunted, for {ward_time} seconds. The first time each combat he is still alive when that Bolster ends, he gains Glory."
 metadata/_custom_type_script = "uid://csx1sbsldjj8r"

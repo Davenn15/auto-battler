@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://d2u5eujsfvtsi" path="res://data/units/sword-court/tier 2/crommel/gambit/pierce_bolt_gambit.gd" id="1_d0eil"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/crommel_wind_and_loose.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_d0eil")
+sound = ExtResource("22_snd")
+sound_lead = 0.55
 max_health_percent = 0.2
 cast_time = 1.0
 description = "Fires a bolt at his current target that pierces every enemy in its path, dealing {damage+might_scaling+insight_scaling} damage plus {max_health_percent%} of their max health."

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+description = "If Pureblade Sink kills its target, Dorrigan and her soul-orbed ally each gain 30 Charge."
+second_gambit_bonuses = Dictionary[String, float]({
+"kill_charge": 30.0
+})

@@ -2,12 +2,15 @@
 
 [ext_resource type="Script" uid="uid://bunkcbjqogkmm" path="res://data/units/sword-court/tier 2/wesper/upgrades/b_path/scripts/parry_stance_gambit.gd" id="1_otf42"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/wesper_parry_stance.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_otf42")
+sound = ExtResource("22_snd")
 duration = 7.0
 ward_bonus = 35.0
 celerity_bonus = 40.0
 reflect_chance = 0.8
 cast_time = 0.5
-description = "Takes a stance for {duration} seconds: +{ward_bonus} Wards, +{celerity_bonus} Celerity, and a {reflect_chance%} chance to reflect incoming projectiles."
+description = "Takes a stance for {duration} seconds: Bolsters each Ward by {ward_bonus}, +{celerity_bonus} Celerity, and a {reflect_chance%} chance to Parry incoming projectiles."
 metadata/_custom_type_script = "uid://bunkcbjqogkmm"

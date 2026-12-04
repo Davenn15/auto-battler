@@ -12,6 +12,9 @@ extends Gambit
 @export var radius_cells: int = 1
 ## B2: 1 = enemies it damages take all their stored Bleed at once.
 @export var burst_bleed: float = 0.0
+## Vampirism on this Gambit's damage: heals him for this share of the damage it deals (on
+## top of his own Vampirism).
+@export var vampirism: float = 0.2
 
 
 ## Only when the twirl would catch someone.
@@ -30,12 +33,16 @@ func execute(caster: BattleUnit) -> void:
 	var amount := Stats.scaled(damage, celerity_scaling, caster.get_stat(Stats.Stat.CELERITY))
 	var wrack := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	amount *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
+	var total := 0.0
 	for enemy in enemies:
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)
+		total += dealt
 		if burst_bleed > 0.0 and dealt > 0.0 and enemy.alive:
 			Bleed.burst(enemy)
+	if vampirism > 0.0:
+		caster.heal(total * vampirism, caster.get_instance_id(), true, true, self)
 
 
 func _enemies_near(caster: BattleUnit) -> Array[BattleUnit]:

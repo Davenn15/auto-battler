@@ -18,21 +18,21 @@ health_share = 0.6
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "The first time it would die each combat, it Revives with {health_share%} of its max health."
+description = "The first time it would die each combat, it is Reconstructed with {health_share%} of its max health."
 tier = 1
 target = 1
 effect = SubResource("Effect_tier1")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "The first time it would die each combat, it Revives with {health_share%} of its max health."
+description = "The first time it would die each combat, it is Reconstructed with {health_share%} of its max health."
 tier = 2
 target = 1
 effect = SubResource("Effect_tier2")
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
-description = "The first time it would die each combat, it Revives with {health_share%} of its max health."
+description = "The first time it would die each combat, it is Reconstructed with {health_share%} of its max health."
 tier = 3
 target = 1
 effect = SubResource("Effect_tier3")

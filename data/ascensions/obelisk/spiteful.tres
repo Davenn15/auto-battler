@@ -11,7 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ascension_name = "Spiteful"
-description = "The first time Mallet dies each combat, it Revives with {health_share%} of its max health for one last attack that deals {damage_multiplier}x damage, then dies."
+description = "The first time Mallet dies each combat, it is Reconstructed with {health_share%} of its max health for one last attack that deals {damage_multiplier}x damage, then dies."
 tier = 3
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

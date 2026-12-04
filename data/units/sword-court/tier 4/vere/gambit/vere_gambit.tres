@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://blvbunkhy2lej" path="res://data/units/sword-court/tier 4/vere/gambit/constellation_gambit.gd" id="1_bkxj8"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/vere_blink.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_bkxj8")
+sound = ExtResource("22_snd")
+sound_lead = 0.15
 cast_time = 0.5
 description = "A three-part combo, one part each time: blink and strike the enemy with the most Insight, then the most Celerity, then the most health, hardest of all. Each strike adds a bonus of {bonus_damage} plus {bonus_scaling%} of the matching stat; the last adds {finisher_damage} more."
 metadata/_custom_type_script = "uid://blvbunkhy2lej"

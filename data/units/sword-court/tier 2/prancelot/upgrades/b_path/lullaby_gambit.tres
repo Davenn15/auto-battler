@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://1avfnlhibkck" path="res://data/units/sword-court/tier 2/prancelot/upgrades/b_path/scripts/lullaby_gambit.gd" id="1_cuckd"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/prancelot_lullaby.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_cuckd")
+sound = ExtResource("22_snd")
 gambit_name = "Lullaby"
 length_cells = 3
 width_cells = 1.5

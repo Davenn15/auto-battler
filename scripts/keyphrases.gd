@@ -22,6 +22,8 @@ const PHRASES := [
 	["charge", "", "\\bCharge(?: [Rr]egen)?\\b"],
 	# Gambit, in the same pink as Charge: capital G only, like Charge. "New Gambit" mid-text
 	# (an upgrade that also gives a Gambit) is pink as a whole.
+	# Gambit Power (Stats.Stat.GAMBIT_POWER) first, so it wins over the plain Gambit.
+	["gambit_power", "gambit_power", "\\bGambit Power\\b"],
 	["gambit", "", "\\b(?:New )?Gambits?\\b"],
 	# The Beam keyword (see Beam): capital B only, so the ordinary word isn't coloured.
 	["beam", "", "\\bBeams?\\b"],
@@ -54,8 +56,18 @@ const PHRASES := [
 	# Keywords with no colour of their own (plain text, but still marked and explained; see
 	# KeywordBook): Swiftness, Spellwrack, Revive, Construct, stuns.
 	["swiftness", "", "\\bSwiftness\\b"],
+	# Determination (see Determination): grows as the unit loses health. Capital D only.
+	["determination", "", "\\bDetermination\\b"],
+	# Reave (see ReaveStatus): less healing and shielding for a while. Capital R only.
+	["reave", "", "\\bReav(?:e|es|ed|ing)\\b"],
+	# Bolster and Break (see WardTracker): Wards raised or lowered in combat. Capitals only,
+	# so a shield that breaks isn't marked.
+	["bolster", "", "\\bBolster(?:s|ed|ing)?\\b"],
+	["break", "", "\\bBr(?:eak|eaks|eaking|oken)\\b"],
+	# Parry (see Projectile.reflect): take part of a hit, send the rest back. Capital P only.
+	["parry", "", "\\bParr(?:y|ies|ied|ying)\\b(?! Stance)"],   # not Wesper's Parry Stance (a name)
 	["spellwrack", "", "\\bSpellwrack\\b"],
-	["revive", "", "\\b(?:Reviv(?:e|es|ed|ing))\\b"],
+	["revive", "", "\\bReconstruct(?:s|ed|ing)?\\b"],   # the Reconstruct keyword (Revive in code)
 	["construct", "", "\\bConstructs?\\b"],
 	# Kill and Takedown (see BattleUnit's Kills and Takedowns): capital K / T only.
 	["kill", "", "\\bKills?\\b"],
@@ -97,7 +109,7 @@ static func color_of(kind: Shard.Kind) -> Color:
 ## casting bar, regen the same green as Health, Beam a bright cyan.
 static func extra_color(key: String) -> Color:
 	match key:
-		"charge", "gambit":
+		"charge", "gambit", "gambit_power":
 			return BattleUnit.CASTING_COLOR
 		"regen":
 			return color_of(Shard.Kind.HEALTH)

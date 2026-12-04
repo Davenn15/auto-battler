@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://c7us4xsgb4x26" path="res://data/units/sword-court/tier 1/codger/gambit/bladehook_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/codger_crook_and_yank.wav" id="20_snd"]
+
 [resource]
 script = ExtResource("1")
 damage = 120.0
@@ -10,4 +12,5 @@ range_cells = 4
 pull_cells = 1
 gambit_name = "Crook and Yank"
 cast_time = 0.5
+sound = ExtResource("20_snd")
 description = "Tosses his crookblade at the farthest enemy within {range_cells} cells, dealing {damage+might_scaling} damage, then yanks it {pull_cells} cell(s) closer."

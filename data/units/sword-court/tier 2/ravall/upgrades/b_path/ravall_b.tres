@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2_pass"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/b_path/feral_passive.tres" id="3_p"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/b_path/ravall_b1.tres" id="4_b1"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/b_path/ravall_b2.tres" id="5_b2"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/ravall/upgrades/b_path/feral_slash_gambit.tres" id="6_g"]
+
+[resource]
+script = ExtResource("1_up")
+upgrade_name = "Feral"
+description = "Companion gives Ravall twice its bonus, and his Companion gets nothing from it. New Gambit: Feral Slash. Slashes his target for 60 + 60% Might Might damage, then leaps and slashes down on it for 120 + 100% Might Might damage and inflicts Bleed 80."
+passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
+gambit = ExtResource("6_g")
+next_choices = Array[ExtResource("1_up")]([ExtResource("4_b1"), ExtResource("5_b2")])

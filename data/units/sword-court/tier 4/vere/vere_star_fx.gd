@@ -5,8 +5,24 @@ extends RefCounted
 ## lines joining the hanging stars, and the glow round Vere while she channels.
 
 const COLOR := Color(0.7, 0.85, 1.0)   # Starburn's starlight
-const HANG_HEIGHT := 30.0   # above the unit's centre
+const HANG_HEIGHT := 30.0   # above the unit's centre, at the least
+## Gap between the star's centre and the top of the unit's bar plate (or its Keepsake icons).
+const PLATE_CLEARANCE := 9.0
 const FALL_TIME := 0.12
+
+
+## How far above `target`'s centre its stars hang: clear of its bar plate and the Keepsake
+## icons on it, which draw over effects, so the stars stay visible.
+static func hang_height(target: BattleUnit) -> float:
+	var height := HANG_HEIGHT
+	var bar = target.health_bar
+	if bar != null and is_instance_valid(bar):
+		var top: float = -bar.position.y + BattleUnit.PLATE_PAD
+		var icons = target._keepsake_icons
+		if icons != null and is_instance_valid(icons) and icons.get_child_count() > 0:
+			top += target._keepsake_icon_size() + 1.0
+		height = maxf(height, top + PLATE_CLEARANCE)
+	return height
 
 
 ## A star hanging over `target` (it follows the unit). Null when headless.
@@ -24,7 +40,7 @@ static func hang(target: BattleUnit) -> Node2D:
 	star.offset = Vector2(side * 9.0 * ceili(stacked / 2.0), -6.0 * ceili(stacked / 2.0))
 	star.z_index = 16
 	target.get_parent().add_child(star)
-	star.global_position = target.global_position + Vector2(0, -HANG_HEIGHT) + star.offset
+	star.global_position = target.global_position + Vector2(0, -hang_height(target)) + star.offset
 	return star
 
 
@@ -84,7 +100,7 @@ class HangingStar extends Node2D:
 	func _process(delta: float) -> void:
 		_spin += delta * 2.0
 		if not falling and is_instance_valid(target) and target.alive:
-			global_position = target.global_position + Vector2(0, -VereStarFx.HANG_HEIGHT) + offset
+			global_position = target.global_position + Vector2(0, -VereStarFx.hang_height(target)) + offset
 		queue_redraw()
 
 	func _draw() -> void:

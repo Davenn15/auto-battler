@@ -2,12 +2,15 @@
 
 [ext_resource type="Script" path="res://data/units/sword-court/tier 4/cerceval/gambit/barbed_frenzy_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/cerceval_barbed_frenzy.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 duration = 5.0
 celerity = 50.0
-vampirism = 0.2
 pierce_share = 0.6
 gambit_name = "Barbed Frenzy"
 cast_time = 0.3
-description = "For {duration} seconds, gains +{celerity} Celerity and {vampirism%} Vampirism, and his attacks become blades that fly twice his attack range, piercing every enemy in their path and dealing {pierce_share%} damage after the first enemy hit."
+description = "For {duration} seconds, gains +{celerity} Celerity, and his attacks become blades that fly twice his attack range, piercing every enemy in their path and dealing {pierce_share%} damage after the first enemy hit."

@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://mv0sfodr24o1" path="res://data/units/sword-court/tier 1/bremes/upgrades/a_path/bremes_a.tres" id="7_8x456"]
 [ext_resource type="Resource" uid="uid://6fumepw2j01s" path="res://data/units/sword-court/tier 1/bremes/upgrades/b_path/bremes_b.tres" id="8_rtaju"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 1/bremes/bremes_attack.tres" id="9_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/bremes_attack.wav" id="10_snd"]
+
 [resource]
 script = ExtResource("2_44gax")
 display_name = "bremes"
@@ -20,6 +23,8 @@ gambit = ExtResource("1_f131o")
 max_charge = 80.0
 starting_charge = 20.0
 sprite = ExtResource("5_2rmpr")
+attack_animation = ExtResource("9_atk")
+attack_sound = ExtResource("10_snd")
 might = 80.0
 might_ward = 25.0
 insight_ward = 35.0

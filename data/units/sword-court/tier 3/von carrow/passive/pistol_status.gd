@@ -1,5 +1,7 @@
 class_name PistolStatus
 extends Status
+
+const PISTOL_SOUND := preload("res://assets/sfx/units/von_carrow_pistol.wav")
 ## The unit's pistol. Every few attacks (any kind) load a shot into it; other effects can
 ## load more. Whenever she attacks with a shot loaded, she uses it: that attack is a pistol
 ## shot, fired from farther away and more likely to wrack. While shots are loaded, her
@@ -80,7 +82,9 @@ func create_projectile(unit: BattleUnit) -> Projectile:
 	_firing = false
 	if _shots == 0:
 		unit.attack_range = _sword_range   # that was the last one: back to the sword
-	return PistolShot.new()
+	var shot := PistolShot.new()
+	shot.fire_sound = PISTOL_SOUND
+	return shot
 
 
 # ---------- The shot tracker ----------

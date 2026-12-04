@@ -8,6 +8,11 @@ extends Resource
 @export var cast_time: float = 0.0
 ## Shown in the unit info panel.
 @export_multiline var description: String = ""
+## Its own sound when it's played (none = the generic Gambit sound).
+@export var sound: AudioStream
+## Seconds of the sound that come before its release (a wind-up): it starts this long
+## before the cast time ends, so the release lands as the Gambit is played.
+@export var sound_lead: float = 0.0
 
 ## Checked before charge is spent. Return false when the Action has no valid use right
 ## now (e.g. no enemy in range); the unit keeps its full charge and checks again later.

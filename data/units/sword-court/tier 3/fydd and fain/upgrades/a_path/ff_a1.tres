@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2_pass"]
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 3/fydd and fain/upgrades/a_path/a1_passive.tres" id="3_p"]
+[resource]
+script = ExtResource("1_up")
+
+description = "Fydd and Fain gain Determination: Buff Tally triggers up to 3 times as fast."
+passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])

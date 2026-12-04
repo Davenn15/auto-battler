@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" uid="uid://doce5a42gfcuu" path="res://data/units/sword-court/tier 4/geomond/gambit/slam_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/geomond_earthsplitter.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.2
 width_cells = 1.0
 gambit_name = "Earthsplitter"
 cast_time = 0.5
-description = "Leaps to the ally within {leap_cells} cells with the lowest health. Both gain a Shield of {shield_share%} of their max health (+{shield_per_insight%} per Insight) and +{ward_amount+ward_might_scaling} to each Ward for {support_duration} seconds. Then he flips into the air and slams the line {length_cells} cells long and {width_cells} wide that hits the most enemies, dealing {damage+might_scaling} damage plus {max_health_percent%} of each enemy's max health and stunning them for {stun_time|cc} seconds."
+description = "Leaps to the ally within {leap_cells} cells with the lowest health. Both gain a Shield of {shield_share%} of their max health (+{shield_per_insight%} per Insight) and Bolster each Ward by {ward_amount+ward_might_scaling} for {support_duration} seconds. Then he flips into the air and slams the line {length_cells} cells long and {width_cells} wide that hits the most enemies, dealing {damage+might_scaling} damage plus {max_health_percent%} of each enemy's max health and stunning them for {stun_time|cc} seconds."

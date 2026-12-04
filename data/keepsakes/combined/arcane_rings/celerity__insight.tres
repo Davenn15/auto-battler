@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_s7tbh"]
 script = ExtResource("2_qd21r")
 shard = 2
-description = "Your second Gambit deals, shields and heals {bonus_per_voltage%} more for each Voltage it spends."
+description = "Your second Gambit gains {bonus_per_voltage%} Gambit Power for each Voltage it spends."
 effect_overrides = {
 "bonus_per_voltage": 0.02
 }

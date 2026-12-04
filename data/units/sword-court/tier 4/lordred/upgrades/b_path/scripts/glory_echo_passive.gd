@@ -1,7 +1,6 @@
 class_name GloryEchoPassive
 extends Passive
-## Lordred B1: the first time each combat an ally gains Glory, he gains Glory too (within
-## his own Glory cap).
+## Lordred B1: the first time each combat an ally gains Glory, he gains Glory too.
 
 
 func on_battle_start(unit: BattleUnit) -> void:

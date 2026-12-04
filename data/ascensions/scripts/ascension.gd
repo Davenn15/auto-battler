@@ -67,6 +67,8 @@ enum Target { ARMY, CHOSEN_UNIT }
 @export var wrack_damage: float = 0.0
 ## 0.15 = +15% chance to dodge attacks.
 @export var dodge_chance: float = 0.0
+## 0.2 = +20% Gambit Power (the unit's Gambit damage, shields, heals and durations).
+@export var gambit_power: float = 0.0
 
 ## Extra Keepsake slots every affected unit gets (a chosen-unit one: its chosen unit).
 @export var keepsake_slots: int = 0
@@ -79,6 +81,16 @@ enum Target { ARMY, CHOSEN_UNIT }
 @export var granted_shards: int = 0
 ## Random full Keepsakes the player gets in their inventory when they take this.
 @export var granted_keepsakes: int = 0
+## Reserve the player gets when they take this (Open the Reserves).
+@export var granted_reserve: int = 0
+## Aura the player gets when they take this (Aura Farming). It doesn't count toward the
+## Aura they're given over the match (MatchRules.max_aura_received).
+@export var granted_aura: int = 0
+## Added to the most Aura the player is given over the match (Aura Maxing: +5).
+@export var max_aura_bonus: int = 0
+## Times this saves the player from 0 health: the next loss that would take them to 0 (or
+## below) leaves them at 1 instead (Last Chance). See MatchRules.health_loss.
+@export var death_saves: int = 0
 @export var shard_kind: Shard.Kind = Shard.Kind.MIGHT
 
 @export_group("Effect")
@@ -89,9 +101,20 @@ enum Target { ARMY, CHOSEN_UNIT }
 ## can be picked.
 @export var grants_other_final_upgrade := false
 
+@export_group("Quests")
+## One chosen unit only (Glorious Quest): after picking the unit, the player picks one of
+## Quest Choices random quests from these, and the unit gets that quest (an Ascension of
+## its own, kept with the unit and the player's Ascensions in place of this one). The
+## computer takes a random one.
+@export var quests: Array[Ascension] = []
+@export var quest_choices: int = 3
+
 ## Set when loaded (see MatchRules.ascension_pool), not in the editor:
 ## the AscensionFamily this is a version of, if any.
 var family: AscensionFamily
+## For a quest: the Ascension it's one of the quests of (Glorious Quest). Owning a quest
+## counts as owning that one, so it isn't offered again.
+var quest_of: Ascension
 ## How it's named when saved or sent with an army: its file path, or for a family version
 ## "<family file path>#<index in versions>".
 var key: String = ""
@@ -243,6 +266,8 @@ func affected_names() -> String:
 
 ## The lowest version this is an empowered version of (itself if it empowers nothing).
 func family_root() -> Resource:
+	if quest_of != null:
+		return quest_of.family_root()
 	if family != null:
 		return family
 	var root: Ascension = self
@@ -251,6 +276,20 @@ func family_root() -> Resource:
 			break
 		root = root.empowers
 	return root
+
+
+## True for one that sends its chosen unit on a quest the player picks (Glorious Quest).
+func has_quests() -> bool:
+	return not quests.is_empty()
+
+
+## Quest Choices random quests to choose from (all of them, if there are no more).
+func roll_quests() -> Array[Ascension]:
+	var pool := quests.filter(func(q): return q != null)
+	pool.shuffle()
+	var result: Array[Ascension] = []
+	result.assign(pool.slice(0, mini(quest_choices, pool.size())))
+	return result
 
 
 ## True if `other` is this Ascension or another version of it.
@@ -278,6 +317,7 @@ func get_stat_bonuses() -> Dictionary:
 		Stats.Stat.CELERITY: celerity, Stats.Stat.CELERITY_WARD: celerity_ward,
 		Stats.Stat.INSIGHT: insight, Stats.Stat.INSIGHT_WARD: insight_ward,
 		Stats.Stat.WRACK_CHANCE: wrack_chance, Stats.Stat.WRACK_DAMAGE: wrack_damage,
+		Stats.Stat.GAMBIT_POWER: gambit_power,
 	}
 
 
@@ -293,6 +333,10 @@ class StatsStatus extends Status:
 
 	func modify_dodge_chance(_unit: BattleUnit, chance: float) -> float:
 		return chance + ascension.dodge_chance
+
+	## Stats from outside combat: not a Bolster or Break.
+	func is_combat_stat_change() -> bool:
+		return false
 
 
 ## Where this Ascension's description placeholders get their numbers: its effect, then

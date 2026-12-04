@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PurebladeGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/b_path/scripts/pureblade_gambit.gd" id="1_pb"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/dorrigan_sink.wav" id="22_snd"]
+
+[resource]
+script = ExtResource("1_pb")
+sound = ExtResource("22_snd")
+gambit_name = "Pureblade Sink"
+description = "Sends her pureblade above the head of the enemy her soul-orbed ally is targeting and channels for {channel_time} seconds. Then the pureblade sinks into that enemy, dealing {damage+scaling} Pure damage plus {missing_health%} of its missing health. If that enemy dies first, the pureblade moves over the ally's new target."

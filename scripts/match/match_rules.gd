@@ -30,8 +30,14 @@ static func start_aura() -> int:
 	return NEW_START_AURA if Economy.tier_rework else OLD_START_AURA
 
 
-static func max_aura_received() -> int:
-	return NEW_MAX_AURA_RECEIVED if Economy.tier_rework else OLD_MAX_AURA_RECEIVED
+## The most Aura `player` is given this match (start Aura included): the base cap, changed by
+## their Ascensions (Aura Maxing). Without a player, the base cap.
+static func max_aura_received(player: PlayerState = null) -> int:
+	var cap := NEW_MAX_AURA_RECEIVED if Economy.tier_rework else OLD_MAX_AURA_RECEIVED
+	if player != null:
+		for ascension in player.ascensions:
+			cap += ascension.max_aura_bonus
+	return cap
 
 
 # ---------- The Aura sink ----------
@@ -42,7 +48,7 @@ const AURA_SINK_SHARE := 0.02
 
 ## True once all Aura has been granted: leftover Aura can then go into the army-wide boost.
 static func aura_sink_open(player: PlayerState) -> bool:
-	return player.aura_received >= max_aura_received()
+	return player.aura_received >= max_aura_received(player)
 
 
 static func can_sink_aura(player: PlayerState) -> bool:
@@ -154,6 +160,20 @@ static func factions() -> PackedStringArray:
 	return names
 
 
+## Factions still being made: no units or Ascensions yet, but the Glossary keeps a place
+## for them (an empty panel in Factions, a pool in Ascensions).
+const UPCOMING_FACTIONS := ["Admonistration"]
+
+
+## Every faction the Glossary lists: those with units (as factions()), then the upcoming ones.
+static func glossary_factions() -> PackedStringArray:
+	var names := factions()
+	for name in UPCOMING_FACTIONS:
+		if not names.has(name):
+			names.append(name)
+	return names
+
+
 ## The units a player of `faction` can buy.
 static func roster_for(faction: String) -> Array[UnitData]:
 	return roster().filter(func(d): return faction_of(d) == faction)
@@ -201,7 +221,7 @@ static func aura_income(round_number: int) -> int:
 ## Pays both kinds of income. Aura stops once the player has been given max_aura_received().
 static func pay_income(player: PlayerState, round_number: int) -> Dictionary:
 	var income := combat_income(round_number)
-	var aura := clampi(aura_income(round_number), 0, max_aura_received() - player.aura_received)
+	var aura := clampi(aura_income(round_number), 0, maxi(max_aura_received(player) - player.aura_received, 0))
 	player.aura += aura
 	player.aura_received += aura
 	player.reserve += income
@@ -244,6 +264,25 @@ static func record_win(winner: PlayerState, loser: PlayerState) -> void:
 ## Draws: each player takes half of what they'd take for losing, rounded down.
 static func draw_damage(round_number: int, enemy_surviving_aura: int) -> int:
 	return floori(loss_damage(round_number, enemy_surviving_aura) / 2.0)
+
+
+## The health `player` actually loses to `damage`: all of it, unless it would take them to
+## 0 or below and they have a Last Chance save left (an Ascension's death_saves not yet
+## used), which then leaves them at 1 and is spent. Call it once per hit, before
+## subtracting: it spends the save.
+static func health_loss(player: PlayerState, damage: int) -> int:
+	if damage < player.hp or player.hp <= 0 or not has_death_save(player):
+		return damage
+	player.death_saves_used += 1
+	return player.hp - 1
+
+
+## True while `player` has a Last Chance save left.
+static func has_death_save(player: PlayerState) -> bool:
+	var saves := 0
+	for ascension in player.ascensions:
+		saves += ascension.death_saves
+	return player.death_saves_used < saves
 
 
 # ---------- Units and upgrades ----------
@@ -441,6 +480,12 @@ static func _register_ascension(ascension: Ascension, key: String, family: Ascen
 	ascension.family = family
 	_ascensions_by_key[key] = ascension
 	pool.append(ascension)
+	for i in ascension.quests.size():   # its quests can be saved and sent, but aren't offered
+		var quest := ascension.quests[i]
+		if quest != null:
+			quest.key = "%s~quest%d" % [key, i]
+			quest.quest_of = ascension
+			_ascensions_by_key[quest.key] = quest
 
 
 ## The Ascension saved or sent as `key` (see Ascension.key), or null.
@@ -545,13 +590,13 @@ static func reroll_ascension(player: PlayerState, round_number: int, slot: int) 
 ## benefits or still can on its path (with Aura they'll have for its upgrades), 1/3x if
 ## they'd have to buy one they can still afford, 0 if neither. A pair (needs all): 3x
 ## with both owned, 1x with one, 1/3x with none, 0 if the missing ones can't be afforded.
-## Shard Ascensions: SHARD_ASCENSION_REPEAT_WEIGHT as likely for each one already owned.
+## Shard Ascensions (the Neutral ones that buff a kind of Shard): 0 once the player owns
+## any, so they only ever take one per game.
 ## Hero Ascensions: HERO_ASCENSION_REPEAT_WEIGHT as likely for each Hero one already owned.
 static func ascension_weight(player: PlayerState, ascension: Ascension) -> float:
+	if ascension.granted_shards > 0 and player.ascensions.any(func(a): return a.granted_shards > 0):
+		return 0.0
 	var weight := _unit_weight(player, ascension)
-	if ascension.granted_shards > 0:
-		var owned := player.ascensions.filter(func(a): return a.granted_shards > 0).size()
-		weight *= pow(SHARD_ASCENSION_REPEAT_WEIGHT, owned)
 	if ascension.is_hero():
 		var heroes := player.ascensions.filter(func(a): return a.is_hero()).size()
 		weight *= pow(HERO_ASCENSION_REPEAT_WEIGHT, heroes)
@@ -560,10 +605,6 @@ static func ascension_weight(player: PlayerState, ascension: Ascension) -> float
 
 ## Each Hero Ascension a player owns makes every other Hero Ascension this much as likely.
 const HERO_ASCENSION_REPEAT_WEIGHT := 0.75
-
-
-## Each Shard Ascension a player owns makes every other one this much as likely (1/3 each).
-const SHARD_ASCENSION_REPEAT_WEIGHT := 1.0 / 3.0
 
 
 static func _unit_weight(player: PlayerState, ascension: Ascension) -> float:
@@ -601,7 +642,7 @@ static func _unit_weight(player: PlayerState, ascension: Ascension) -> float:
 ## The Aura `player` has or will still be given this match (up to the cap): the most they
 ## could spend on new units and upgrades from here.
 static func aura_budget(player: PlayerState) -> int:
-	return player.aura + maxi(max_aura_received() - player.aura_received, 0)
+	return player.aura + maxi(max_aura_received(player) - player.aura_received, 0)
 
 
 ## The Aura it would take for a unit of `data` (`owned`, or bought if null) to benefit from
@@ -616,17 +657,27 @@ static func _cost_to_benefit(ascension: Ascension, data: UnitData, owned: ArmyUn
 
 
 ## Takes the offered Ascension at `slot`; the rest of the offer goes away. A chosen-unit
-## one also needs `unit_index`, the unit in player.units it's given to.
-static func take_ascension(player: PlayerState, slot: int, unit_index: int = -1) -> bool:
+## one also needs `unit_index`, the unit in player.units it's given to. One with quests
+## (Glorious Quest) gives the unit `quest` instead (one of its quests; a random one if
+## none is given, as the computer takes them).
+static func take_ascension(player: PlayerState, slot: int, unit_index: int = -1, quest: Ascension = null) -> bool:
 	if slot < 0 or slot >= player.ascension_offers.size():
 		return false
-	var ascension := player.ascension_offers[slot]
+	var offered := player.ascension_offers[slot]
+	var ascension := offered
+	if offered.has_quests():
+		if quest == null or not offered.quests.has(quest):
+			var rolled := offered.roll_quests()
+			if rolled.is_empty():
+				return false
+			quest = rolled[randi() % rolled.size()]
+		ascension = quest
 	if ascension.is_chosen():
-		if unit_index < 0 or unit_index >= player.units.size() or not ascension.can_pick(player.units[unit_index]):
+		if unit_index < 0 or unit_index >= player.units.size() or not offered.can_pick(player.units[unit_index]):
 			return false
 		player.units[unit_index].ascensions.append(ascension)
 	player.ascensions.append(ascension)
-	for i in ascension.random_shards:   # e.g. a tier III or IV Keepsake slot Ascension
+	for i in ascension.random_shards:
 		var pool := shards()
 		if not pool.is_empty():
 			player.inventory.append(pool[randi() % pool.size()])
@@ -638,6 +689,8 @@ static func take_ascension(player: PlayerState, slot: int, unit_index: int = -1)
 		var shard := Keepsake.shard_of(ascension.shard_kind)
 		if shard != null:
 			player.inventory.append(shard)
+	player.reserve += ascension.granted_reserve   # Open the Reserves
+	player.aura += ascension.granted_aura   # Aura Farming: on top of the income cap, not counted in it
 	player.ascension_offers.clear()
 	# Buffs a unit they don't own yet: their next fresh shop is sure to offer it.
 	var faction_units := roster_for(player.faction)

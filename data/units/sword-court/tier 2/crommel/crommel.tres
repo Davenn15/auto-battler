@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 2/crommel/upgrades/a_path/crommel_a.tres" id="7_wwrjc"]
 [ext_resource type="Resource" path="res://data/units/sword-court/tier 2/crommel/upgrades/b_path/crommel_b.tres" id="8_xiacw"]
 
+[ext_resource type="Resource" path="res://data/units/sword-court/tier 2/crommel/crommel_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/crommel_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("2_3gypo")
 display_name = "crommel"
@@ -21,6 +24,8 @@ passives = Array[ExtResource("1_gcjdq")]([ExtResource("3_jrbvt")])
 gambit = ExtResource("1_hh1m0")
 starting_charge = 30.0
 sprite = ExtResource("3_jtssu")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 110.0
 celerity = 80.0
 celerity_ward = 35.0

@@ -19,4 +19,4 @@ class Pierce extends Status:
 		if wrack_level <= 0:
 			return ward
 		KeepsakeVfx.sparks(target)
-		return ward * (1.0 - ignored)
+		return ward * (1.0 - ignored) if ward > 0.0 else ward   # a Broken (negative) Ward stays

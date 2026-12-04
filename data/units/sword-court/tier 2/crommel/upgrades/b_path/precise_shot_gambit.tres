@@ -2,8 +2,13 @@
 
 [ext_resource type="Script" uid="uid://bktmjhf1kv154" path="res://data/units/sword-court/tier 2/crommel/upgrades/b_path/scripts/precise_shot_gambit.gd" id="1_84r6m"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/crommel_sight_click.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_84r6m")
+sound = ExtResource("22_snd")
+sound_lead = 0.45
+max_health_percent = 0.3
 cast_time = 1.25
 description = "Fires a powerful attack at its target, with {damage} extra damage plus {max_health_percent%} of its max health and +{bonus_wrack_chance%} Wrack Chance."
 metadata/_custom_type_script = "uid://bktmjhf1kv154"

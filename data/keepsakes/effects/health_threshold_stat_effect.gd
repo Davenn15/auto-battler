@@ -56,7 +56,13 @@ class Threshold extends Status:
 		return regen
 
 	## Percentages go in the final pass, so they boost the stat after every flat bonus.
+	## Wards are the exception: a percent Bolster, before flat ones (see Status.ward_percent).
 	func modify_final_stat(unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
-		if effect.percent != 0.0 and stat in effect.stats and _active(unit):
+		if effect.percent != 0.0 and stat in effect.stats and not Stats.is_ward(stat) and _active(unit):
 			return value * (1.0 + effect.percent)
 		return value
+
+	func ward_percent(unit: BattleUnit, stat: Stats.Stat) -> float:
+		if effect.percent != 0.0 and stat in effect.stats and Stats.is_ward(stat) and _active(unit):
+			return effect.percent
+		return 0.0

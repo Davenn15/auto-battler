@@ -1,8 +1,9 @@
 class_name Glossary
 extends Control
 ## The glossary: a window over the main menu (which stays put, shaded behind it) covering
-## most of the screen. Every faction stacked top to bottom (scrolling), each in a panel in its board-border
-## colour, with its units in rows by tier (sprite and name). Built from the same rosters
+## most of the screen. The Factions tab: every faction stacked top to bottom (scrolling), each in a panel in its board-border
+## colour, its pillar badges beside its name, and its units in rows by tier (sprite, name and
+## the unit's pillar badges, faded for those only an upgrade brings). Built from the same rosters
 ## the shop uses, so new units show up on their own. More information is meant to be added
 ## later. Close it with Close, Escape, or a click on the shade around it.
 ## Hovering a unit lights a bar in its faction's colour under its portrait; clicking it opens
@@ -30,6 +31,8 @@ const TILE_WIDTH := 84
 const COMPACT_SPRITE_SIZE := 30
 const COMPACT_TILE_WIDTH := 52
 const GLOW_HEIGHT := 4.0
+## How visible a unit's badge is for a pillar only an upgrade brings (on its portrait).
+const UPGRADE_BADGE_ALPHA := 0.4
 ## The details panel is at least this wide and takes whatever room the lists leave.
 const DETAIL_WIDTH := 360.0
 ## Text size on a unit's page, small enough that a wordy unit fits without scrolling.
@@ -138,7 +141,7 @@ func _ready() -> void:
 	gap.custom_minimum_size = Vector2(24, 0)
 	header.add_child(gap)
 	var tab_group := ButtonGroup.new()
-	var tabs := [["units", "Units"], ["keepsakes", "Keepsakes"], ["ascensions", "Ascensions"]]
+	var tabs := [["units", "Factions"], ["keepsakes", "Keepsakes"], ["ascensions", "Ascensions"]]
 	if BalanceStore.enabled():
 		tabs.append(["balance", "Balance"])   # running from the project only, never for players
 	for tab in tabs:
@@ -189,7 +192,7 @@ func _ready() -> void:
 	if not _tab in ["units", "keepsakes", "ascensions"] and not (_tab == "balance" and BalanceStore.enabled()):
 		_tab = "units"
 	_ascension_pool = GameSettings.glossary_pool()
-	if _ascension_pool != "" and not MatchRules.factions().has(_ascension_pool):
+	if _ascension_pool != "" and not MatchRules.glossary_factions().has(_ascension_pool):
 		_ascension_pool = ""   # a faction that no longer exists
 	_ascensions_panel = _build_ascensions_panel()
 	_ascensions_panel.visible = false
@@ -205,7 +208,7 @@ func _ready() -> void:
 	_show_tab(_tab)
 
 
-## Switches between the Units, Keepsakes and Ascensions tabs (closing the details panel).
+## Switches between the Factions, Keepsakes and Ascensions tabs (closing the details panel).
 func _show_tab(tab: String) -> void:
 	_tab = tab
 	GameSettings.set_glossary_view(_tab, _ascension_pool)
@@ -229,7 +232,7 @@ func _rebuild_factions() -> void:
 		child.queue_free()
 	# Compact (details open): tighter panels so every faction fits without scrolling.
 	_factions_box.add_theme_constant_override("separation", 8 if _detail.visible else 16)
-	for faction in MatchRules.factions():
+	for faction in MatchRules.glossary_factions():
 		_factions_box.add_child(_faction_panel(faction))
 
 
@@ -251,12 +254,32 @@ func _faction_panel(faction: String) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2 if compact else 10)
 	panel.add_child(box)
+	# The name, then the faction's pillar badges beside it (each names itself on hover).
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 8 if compact else 12)
+	box.add_child(head_row)
 	var heading := Label.new()
 	heading.text = faction
 	heading.add_theme_font_size_override("font_size", 16 if compact else 22)
 	heading.add_theme_color_override("font_color", color)
-	box.add_child(heading)
-	var by_tier := {}
+	head_row.add_child(heading)
+	var badges := HBoxContainer.new()
+	badges.add_theme_constant_override("separation", 3)
+	badges.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head_row.add_child(badges)
+	for pillar in Pillars.LIST:
+		if pillar["faction"] == faction:
+			var badge := _pillar_badge(pillar, false, 18 if compact else 24)
+			badge.mouse_filter = Control.MOUSE_FILTER_STOP
+			badge.tooltip_text = pillar["name"]
+			badges.add_child(badge)
+	head_row.add_child(_sort_toggle(compact, _factions_by_pillar, func(by_pillar: bool):
+		_factions_by_pillar = by_pillar
+		_rebuild_factions()))
+	if _factions_by_pillar:
+		_add_pillar_rows(box, faction)
+		return panel
+	var by_tier := {1: [], 2: [], 3: [], 4: []}
 	for data in MatchRules.roster_for(faction):
 		if not by_tier.has(data.tier):
 			by_tier[data.tier] = []
@@ -266,8 +289,264 @@ func _faction_panel(faction: String) -> Control:
 	for tier in tiers:
 		var units: Array = by_tier[tier]
 		units.sort_custom(func(a, b): return a.get_title().to_lower() < b.get_title().to_lower())
-		box.add_child(_tier_row(tier, units))
+		var row := _tier_row(tier, units)
+		for i in maxi(SLOTS_PER_TIER - units.size(), 0):   # dashed outlines where units will go
+			row.add_child(_empty_tile(color, faction, tier, i))
+		box.add_child(row)
 	return panel
+
+
+## Units each faction will have per tier: a tier with fewer shows dashed outlines for the rest.
+const SLOTS_PER_TIER := 6
+
+
+## The Factions tab shows a row per pillar instead of per tier (the toggle in each faction's
+## heading; it's shared by every faction and kept while the game runs).
+static var _factions_by_pillar := false
+## The Ascensions tab groups cards by pillar instead of by tier (the toggle over the cards).
+static var _ascensions_by_pillar := false
+const SORT_LIT := Color(1.0, 0.82, 0.29)   # the chosen sort's outline and text
+
+
+## A "Tier | Pillar" toggle: two small buttons, the chosen one outlined. `on_pick` gets true
+## for Pillar.
+func _sort_toggle(compact: bool, by_pillar: bool, on_pick: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for pillar_side in [false, true]:
+		var chosen: bool = pillar_side == by_pillar
+		var button := Button.new()
+		button.text = "Pillar" if pillar_side else "Tier"
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 11 if compact else 13)
+		for state in ["normal", "hover", "pressed"]:
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color(1, 1, 1, 0.06 if state == "hover" else 0.0)
+			style.border_color = SORT_LIT if chosen else Color(0.4, 0.4, 0.46)
+			style.set_border_width_all(1)
+			style.set_corner_radius_all(4)
+			style.content_margin_left = 8
+			style.content_margin_right = 8
+			style.content_margin_top = 1
+			style.content_margin_bottom = 1
+			button.add_theme_stylebox_override(state, style)
+		for color_name in ["font_color", "font_hover_color", "font_pressed_color"]:
+			button.add_theme_color_override(color_name, SORT_LIT if chosen else TIER_COLOR)
+		if not chosen:
+			button.pressed.connect(func(): on_pick.call(pillar_side))
+		row.add_child(button)
+	return row
+
+
+## The Factions tab sorted by pillar: a row per `faction` pillar with every unit that touches
+## it (by tier, then name; faded if only an upgrade brings it), then the units touching none.
+func _add_pillar_rows(box: VBoxContainer, faction: String) -> void:
+	var units: Array = MatchRules.roster_for(faction).duplicate()
+	units.sort_custom(func(a, b): return a.tier < b.tier if a.tier != b.tier else a.get_title().to_lower() < b.get_title().to_lower())
+	var touched := {}
+	for pillar in Pillars.LIST:
+		if pillar["faction"] != faction:
+			continue
+		var members: Array = []
+		for data in units:
+			var own := Pillars.of_unit(data).has(pillar)
+			if own or Pillars.of_upgrades(data).has(pillar):
+				members.append([data, not own])
+				touched[data] = true
+		box.add_child(_pillar_row(pillar, members))
+	var rest: Array = units.filter(func(d): return not touched.has(d)).map(func(d): return [d, false])
+	if not rest.is_empty():
+		box.add_child(_pillar_row({}, rest))
+
+
+## A pillar's badge and name (`pillar` {} = "No pillar"), then its units ([UnitData, faded?]).
+func _pillar_row(pillar: Dictionary, members: Array) -> Control:
+	var compact := _detail.visible
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4 if compact else 6)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 5)
+	head.custom_minimum_size = Vector2(26 if compact else 128, 0)
+	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.mouse_filter = Control.MOUSE_FILTER_STOP
+	head.tooltip_text = pillar.get("name", "No pillar")
+	row.add_child(head)
+	if not pillar.is_empty():
+		head.add_child(_pillar_badge(pillar, false, 18 if compact else 22))
+	if not compact or pillar.is_empty():
+		var label := Label.new()
+		label.text = pillar.get("name", "None" if compact else "No pillar")
+		label.add_theme_color_override("font_color", pillar.get("color", TIER_COLOR))
+		label.add_theme_font_size_override("font_size", 11 if compact else 14)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size = Vector2(0 if compact else 100, 0)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(label)
+	if members.is_empty():
+		var none := Label.new()
+		none.text = "No units yet"
+		none.add_theme_color_override("font_color", Color(TIER_COLOR, 0.6))
+		none.add_theme_font_size_override("font_size", 11 if compact else 13)
+		row.add_child(none)
+	var flow := HFlowContainer.new()   # many units wrap onto more lines
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 4 if compact else 6)
+	row.add_child(flow)
+	for member in members:
+		var tile := _unit_tile(member[0])
+		if member[1]:
+			tile.modulate.a = UPGRADE_ONLY_ALPHA
+		flow.add_child(tile)
+	return row
+
+
+## How visible a unit is in a pillar's row when only an upgrade brings it that pillar.
+const UPGRADE_ONLY_ALPHA := 0.5
+
+
+## A dashed outline the size of a portrait, in the faction's colour, with the same room under
+## it as a unit tile (glow bar, name, badges) so the rows line up. It shows the user's note for
+## the slot (see SlotNotes) inside it, the whole note on hover; clicking it edits the note.
+func _empty_tile(color: Color, faction: String, tier: int, index: int) -> Control:
+	var compact := _detail.visible
+	var note := SlotNotes.get_note(faction, tier, index)
+	var tile := VBoxContainer.new()
+	tile.custom_minimum_size = Vector2(COMPACT_TILE_WIDTH if compact else TILE_WIDTH, 0)
+	tile.add_theme_constant_override("separation", 1 if compact else 2)
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tile.tooltip_text = note
+	tile.gui_input.connect(func(event: InputEvent):
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_edit_slot_note(faction, tier, index, color))
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(holder)
+	var size_px := COMPACT_SPRITE_SIZE if compact else SPRITE_SIZE
+	var slot := DashedSlot.new()
+	slot.color = Color(color, 0.75 if note != "" else 0.45)
+	slot.custom_minimum_size = Vector2(size_px, size_px)
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(slot)
+	if note != "":
+		var text := Label.new()
+		text.text = note
+		text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var inset := 2 if compact else 3
+		text.offset_left = inset
+		text.offset_top = inset
+		text.offset_right = -inset
+		text.offset_bottom = -inset
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.clip_text = true
+		text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		text.add_theme_font_size_override("font_size", 7 if compact else 10)
+		text.add_theme_constant_override("line_spacing", -2)
+		text.add_theme_color_override("font_color", color.lightened(0.45))
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(text)
+	var glow := Control.new()
+	glow.custom_minimum_size = Vector2(0, 3.0 if compact else GLOW_HEIGHT)
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(glow)
+	var name_room := Label.new()
+	name_room.text = " "
+	name_room.add_theme_font_size_override("font_size", 10 if compact else 13)
+	name_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(name_room)
+	var badges := Control.new()
+	badges.custom_minimum_size = Vector2(0, 10 if compact else 13)
+	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(badges)
+	return tile
+
+
+## The note editor open over the glossary, or null.
+var _note_editor: Control
+
+
+## Opens a box over the glossary to write the note for `faction`'s tier `tier`, empty slot
+## `index`: Save keeps it (in the project, see SlotNotes), Clear deletes it, Cancel or Escape
+## closes the box.
+func _edit_slot_note(faction: String, tier: int, index: int, color: Color) -> void:
+	_close_note_editor()
+	var shade := ColorRect.new()   # catches clicks outside the box (they cancel)
+	shade.color = Color(0, 0, 0, 0.35)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.gui_input.connect(func(event: InputEvent):
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_close_note_editor())
+	add_child(shade)
+	_note_editor = shade
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.add_child(center)
+	var box := PanelContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_COLOR
+	style.border_color = color
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(14)
+	box.add_theme_stylebox_override("panel", style)
+	center.add_child(box)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	box.add_child(column)
+	var heading := Label.new()
+	heading.text = "%s · T%d · empty slot %d" % [faction, tier, index + 1]
+	heading.add_theme_font_size_override("font_size", 16)
+	heading.add_theme_color_override("font_color", color.lightened(0.15))
+	column.add_child(heading)
+	var field := TextEdit.new()
+	field.text = SlotNotes.get_note(faction, tier, index)
+	field.placeholder_text = "Plans for this unit"
+	field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	field.custom_minimum_size = Vector2(380, 120)
+	column.add_child(field)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	buttons.add_theme_constant_override("separation", 8)
+	column.add_child(buttons)
+	var save_note := func(text: String):
+		SlotNotes.set_note(faction, tier, index, text)
+		_close_note_editor()
+		_rebuild_factions()
+	for spec in [["Clear", func(): save_note.call("")], ["Cancel", _close_note_editor],
+			["Save", func(): save_note.call(field.text)]]:
+		var button := Button.new()
+		button.text = spec[0]
+		button.custom_minimum_size = Vector2(76, 0)
+		button.pressed.connect(spec[1])
+		buttons.add_child(button)
+	field.grab_focus.call_deferred()
+	field.set_caret_line.call_deferred(field.get_line_count() - 1)
+	field.set_caret_column.call_deferred(field.get_line(field.get_line_count() - 1).length())
+
+
+func _close_note_editor() -> void:
+	if is_instance_valid(_note_editor):
+		_note_editor.queue_free()
+	_note_editor = null
+
+
+## An empty portrait slot: a dashed rounded outline.
+class DashedSlot extends Control:
+	var color := Color.WHITE
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
+		var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+		for i in 4:
+			draw_dashed_line(corners[i], corners[(i + 1) % 4], color, 1.0, 4.0)
 
 
 ## "T1" and that tier's units, each as its sprite over its name.
@@ -323,6 +602,21 @@ func _unit_tile(data: UnitData) -> Control:
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # long names end in "…" in compact tiles
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(name_label)
+	# Its pillar badges under the name: those it has from the start, then (faded) those only
+	# an upgrade brings.
+	var badges := HBoxContainer.new()
+	badges.alignment = BoxContainer.ALIGNMENT_CENTER
+	badges.add_theme_constant_override("separation", 1)
+	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var badge_px := 10 if compact else 13
+	badges.custom_minimum_size = Vector2(0, badge_px)   # the same height with or without badges
+	for pillar in Pillars.of_unit(data):
+		badges.add_child(_pillar_badge(pillar, false, badge_px))
+	for pillar in Pillars.of_upgrades(data):
+		var faded := _pillar_badge(pillar, false, badge_px)
+		faded.modulate.a = UPGRADE_BADGE_ALPHA
+		badges.add_child(faded)
+	tile.add_child(badges)
 	tile.mouse_entered.connect(func(): glow.modulate.a = 1.0)
 	tile.mouse_exited.connect(func(): glow.modulate.a = 1.0 if data == _selected else 0.0)
 	tile.gui_input.connect(func(event: InputEvent):
@@ -535,12 +829,21 @@ func _build_ascensions_panel() -> HBoxContainer:
 	_ascension_sidebar.add_theme_constant_override("separation", 2)
 	side_scroll.add_child(_ascension_sidebar)
 	panel.add_child(VSeparator.new())
+	# The cards' column: the pool's name and the Tier | Pillar toggle (staying put), then the
+	# cards, scrolling.
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 8)
+	panel.add_child(column)
+	_ascension_header = HBoxContainer.new()
+	_ascension_header.add_theme_constant_override("separation", 12)
+	column.add_child(_ascension_header)
 	_ascension_scroll = ScrollContainer.new()
 	_ascension_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ascension_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ascension_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_ascension_scroll.get_v_scroll_bar().value_changed.connect(func(_v): _light_sidebar())
-	panel.add_child(_ascension_scroll)
+	column.add_child(_ascension_scroll)
 	_ascension_cards = VBoxContainer.new()
 	_ascension_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ascension_cards.add_theme_constant_override("separation", 6)
@@ -555,6 +858,7 @@ const SIDEBAR_LIT := Color(1.0, 0.82, 0.29)   # the group you're looking at
 
 var _ascension_sidebar: VBoxContainer
 var _ascension_scroll: ScrollContainer
+var _ascension_header: HBoxContainer   # the pool's name and the Tier | Pillar toggle
 ## Where each section starts in the cards: "group|tier" -> its heading (tier 0 = the group's
 ## own heading), for the sidebar's jumps and its highlight.
 var _ascension_anchors := {}
@@ -601,7 +905,39 @@ func _ascension_layout(pool: String) -> Array:
 				members.sort_custom(by_hero)
 				tiers.append([tier, members])
 		layout.append(["Hero", true, tiers])
+	if _ascensions_by_pillar:
+		for group in layout:
+			group[2] = _regroup_by_pillar(group[2], pool)
 	return layout
+
+
+## A group's [[tier, entries], ...] as [[pillar, entries], ...] instead: a section per pillar
+## its Ascensions touch (Pillars.of_ascension, in Pillars.LIST order; one touching several is
+## in each), then {} for those touching none. Each section keeps the tier order (an Ascension
+## offered in several tiers shows once, at its first).
+static func _regroup_by_pillar(by_tier: Array, pool: String) -> Array:
+	var ordered: Array = []
+	var seen := {}
+	for section in by_tier:
+		for entry in section[1]:
+			var key = [entry[0], entry[1]] if entry is Array else entry   # a hero entry per unit
+			if not seen.has(key):
+				seen[key] = true
+				ordered.append(entry)
+	var result: Array = []
+	var touched := {}
+	for pillar in Pillars.LIST:
+		var members: Array = ordered.filter(func(entry):
+			var ascension: Ascension = entry[0] if entry is Array else entry
+			return Pillars.of_ascension(ascension, pool).has(pillar))
+		if not members.is_empty():
+			result.append([pillar, members])
+			for entry in members:
+				touched[entry] = true
+	var rest: Array = ordered.filter(func(entry): return not touched.has(entry))
+	if not rest.is_empty():
+		result.append([{}, rest])
+	return result
 
 
 ## `list` as [[tier, [Ascensions]], ...]: each tier it has Ascensions in (one offered in
@@ -621,7 +957,7 @@ static func _by_tier(list: Array, order: Callable) -> Array:
 func _build_ascension_sidebar() -> void:
 	_sidebar_groups.clear()
 	var keys: Array = [""]
-	keys.append_array(Array(MatchRules.factions()))
+	keys.append_array(Array(MatchRules.glossary_factions()))
 	for pool in keys:
 		var pool_button := _sidebar_button("Neutral" if pool == "" else pool, 17, _pool_color(pool))
 		pool_button.pressed.connect(func(): _jump_to(pool, "", 0))
@@ -636,13 +972,17 @@ func _build_ascension_sidebar() -> void:
 			name_button.pressed.connect(func(): _jump_to(pool, group_name, 0))
 			_ascension_sidebar.add_child(name_button)
 			_sidebar_groups["%s|%s" % [pool, group_name]] = [name_button, NAME_COLOR]
-			var chips := HBoxContainer.new()
-			chips.add_theme_constant_override("separation", 3)
+			var chips := HFlowContainer.new()   # pillar chips can need more than one line
+			chips.add_theme_constant_override("h_separation", 3)
+			chips.add_theme_constant_override("v_separation", 3)
 			_ascension_sidebar.add_child(chips)
 			var indent := Control.new()
 			indent.custom_minimum_size = Vector2(8, 0)
 			chips.add_child(indent)
 			for entry in group[2]:
+				if entry[0] is Dictionary:   # sorted by pillar: the pillar's badge (or "–" for none)
+					chips.add_child(_sidebar_pillar_chip(pool, group_name, entry[0]))
+					continue
 				var tier: int = entry[0]
 				var chip := Button.new()
 				chip.text = Ascension.NUMERALS[tier]
@@ -660,6 +1000,32 @@ func _build_ascension_sidebar() -> void:
 				chips.add_child(chip)
 
 
+## A sidebar chip for a pillar section (`pillar` {} = No pillar): its badge, or a dash.
+## Clicking it jumps to that section.
+func _sidebar_pillar_chip(pool: String, group_name: String, pillar: Dictionary) -> Control:
+	var chip := Button.new()
+	chip.focus_mode = Control.FOCUS_NONE
+	chip.flat = true
+	chip.custom_minimum_size = Vector2(24, 24)
+	chip.tooltip_text = pillar.get("name", "No pillar")
+	if pillar.is_empty():
+		chip.text = "–"
+		chip.add_theme_color_override("font_color", TIER_COLOR)
+	else:
+		chip.icon = load(Pillars.icon_path(pillar))
+		chip.expand_icon = true
+		chip.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chip.pressed.connect(func(): _jump_to(pool, group_name, pillar))
+	return chip
+
+
+## An anchor's key for a section: a tier (0 = the group's start) or a pillar ({} = none).
+static func _section_key(group: String, key: Variant) -> String:
+	if key is Dictionary:
+		return "%s|p:%s" % [group, key.get("name", "none")]
+	return "%s|%d" % [group, key]
+
+
 func _sidebar_button(text: String, font_size: int, color: Color) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -672,16 +1038,16 @@ func _sidebar_button(text: String, font_size: int, color: Color) -> Button:
 	return button
 
 
-## Shows `pool`'s cards (if it isn't showing) and scrolls to `group`'s tier `tier` (0 = the
-## group's start; group "" = the top).
-func _jump_to(pool: String, group: String, tier: int) -> void:
+## Shows `pool`'s cards (if it isn't showing) and scrolls to `group`'s section `key`: a tier
+## (0 = the group's start) or, sorted by pillar, a pillar ({} = No pillar). Group "" = the top.
+func _jump_to(pool: String, group: String, key: Variant) -> void:
 	if pool != _ascension_pool:
 		_show_ascension_pool(pool)
 		await get_tree().process_frame   # the new cards need laying out before they have places
 		await get_tree().process_frame
-	var anchor: Control = _ascension_anchors.get("%s|%d" % [group, tier]) if group != "" else null
+	var anchor: Control = _ascension_anchors.get(_section_key(group, key)) if group != "" else null
 	if anchor == null and group != "":
-		anchor = _ascension_anchors.get("%s|0" % group)
+		anchor = _ascension_anchors.get(_section_key(group, 0))
 	_ascension_scroll.scroll_vertical = int(anchor.position.y) if is_instance_valid(anchor) else 0
 	_light_sidebar()
 
@@ -725,16 +1091,43 @@ func _fill_ascension_cards() -> void:
 		child.queue_free()
 	_ascension_card_styles.clear()
 	_ascension_anchors.clear()
+	if _ascension_header != null:
+		for child in _ascension_header.get_children():
+			_ascension_header.remove_child(child)
+			child.queue_free()
+		var heading := Label.new()
+		heading.text = "Neutral" if _ascension_pool == "" else _ascension_pool
+		heading.add_theme_color_override("font_color", _pool_color(_ascension_pool))
+		heading.add_theme_font_size_override("font_size", 21)
+		_ascension_header.add_child(heading)
+		_ascension_header.add_child(_sort_toggle(false, _ascensions_by_pillar, func(by_pillar: bool):
+			_ascensions_by_pillar = by_pillar
+			for child in _ascension_sidebar.get_children():
+				_ascension_sidebar.remove_child(child)
+				child.queue_free()
+			_build_ascension_sidebar()
+			_fill_ascension_cards()
+			_ascension_scroll.scroll_vertical = 0))
 	for group in _ascension_layout(_ascension_pool):
 		var group_name: String = group[0]
 		if group[1]:
-			_ascension_anchors["%s|0" % group_name] = _ascension_heading(group_name)
+			_ascension_anchors[_section_key(group_name, 0)] = _ascension_heading(group_name)
 		for entry in group[2]:
-			var tier: int = entry[0]
-			var label := _ascension_section("Tier %s" % Ascension.NUMERALS[tier], entry[1])
-			_ascension_anchors["%s|%d" % [group_name, tier]] = label
-			if not _ascension_anchors.has("%s|0" % group_name):
-				_ascension_anchors["%s|0" % group_name] = label
+			var label: Label
+			if entry[0] is Dictionary:   # sorted by pillar
+				var pillar: Dictionary = entry[0]
+				label = _ascension_section(pillar.get("name", "No pillar"), entry[1], pillar.get("color", TIER_COLOR))
+			else:
+				label = _ascension_section("Tier %s" % Ascension.NUMERALS[entry[0]], entry[1])
+			_ascension_anchors[_section_key(group_name, entry[0])] = label
+			if not _ascension_anchors.has(_section_key(group_name, 0)):
+				_ascension_anchors[_section_key(group_name, 0)] = label
+	if _ascension_cards.get_child_count() == 0:   # an upcoming faction: a note
+		var note := Label.new()
+		note.text = "No Ascensions yet."
+		note.add_theme_color_override("font_color", TIER_COLOR)
+		note.add_theme_font_size_override("font_size", 14)
+		_ascension_cards.add_child(note)
 	_light_ascensions()
 	if _ascension_scroll != null:
 		_light_sidebar.call_deferred()
@@ -778,10 +1171,10 @@ static func _hero_tier(ascension: Ascension) -> int:
 
 
 ## A tier's heading and its wrapping row of cards. Returns the heading (the sidebar jumps to it).
-func _ascension_section(heading: String, list: Array) -> Label:
+func _ascension_section(heading: String, list: Array, color: Color = TIER_COLOR) -> Label:
 	var label := Label.new()
 	label.text = heading
-	label.add_theme_color_override("font_color", TIER_COLOR)
+	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", 17)
 	_ascension_cards.add_child(label)
 	var row := GridContainer.new()   # cards a row (see _ascension_columns), sharing the width
@@ -934,6 +1327,12 @@ static func describe_ascension(ascension: Ascension, pool: String, heading := tr
 				continue
 			var mark := "[color=#%s]Tier %s[/color]" % [ASCENSION_PICKED.to_html(false) if version == ascension else LABEL_COLOR, version.tier_text()]
 			lines.append("%s  [color=#cccccc]%s[/color]" % [mark, Keyphrases.format(version.description, version.description_context())])
+	if ascension.has_quests():   # Glorious Quest: every quest it can offer
+		lines.append("")
+		lines.append("[b]The quests[/b] [color=#%s](%d offered at random)[/color]" % [LABEL_COLOR, ascension.quest_choices])
+		for quest in ascension.quests:
+			if quest != null:
+				lines.append("•  [color=#cccccc]%s[/color]" % Keyphrases.format(quest.description, quest.description_context()))
 	return "\n".join(lines)
 
 
@@ -1027,6 +1426,9 @@ func _balance_unit(data: UnitData) -> String:
 			parts.append(_balance_section("Passive · %s" % BalanceText.label_of(passive), passive.description, {"sources": [passive]}, [passive]))
 	if data.gambit != null:
 		parts.append(_balance_section("Gambit · %s" % BalanceText.label_of(data.gambit), data.gambit.description, {"sources": [data.gambit]}, [data.gambit]))
+	if data.second_gambit != null:
+		parts.append(_balance_section("Second Gambit · %s" % BalanceText.label_of(data.second_gambit), data.second_gambit.description,
+				{"sources": [data.second_gambit]}, [data.second_gambit]))
 	var letters := ["A", "B"]
 	for i in data.upgrades.size():
 		var path_upgrade: Upgrade = data.upgrades[i]
@@ -1237,6 +1639,17 @@ func _show_ascension_header(ascension: Ascension) -> void:
 		_unit_chips.add_child(_pillar_chip(pillar, false))
 
 
+## A pillar's hex badge, `size` pixels square (red-outlined if `from_upgrade`).
+func _pillar_badge(pillar: Dictionary, from_upgrade: bool, size: int) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = load(Pillars.icon_path(pillar, from_upgrade))
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
+
+
 ## A small rounded chip: the pillar's hex badge and its name.
 func _pillar_chip(pillar: Dictionary, from_upgrade: bool) -> Control:
 	var chip := PanelContainer.new()
@@ -1400,9 +1813,12 @@ static func describe_abilities(data: UnitData) -> String:
 			continue
 		lines.append(MatchHud._ability_text("Passive", UnitInfoPanel._ability_name(passive, passive.passive_name, "Passive"), passive.description,
 				DescriptionContext.of(passive).with_base_stats(data, 0, 0, false)))
-	if data.gambit != null:
-		lines.append(MatchHud._ability_text("Gambit", UnitInfoPanel._ability_name(data.gambit, data.gambit.gambit_name, "Gambit"), data.gambit.description,
-				DescriptionContext.of(data.gambit).with_base_stats(data, 0, 0, true)))
+	for g in [data.gambit, data.second_gambit]:
+		if g == null:
+			continue
+		var label := "Gambit" if data.second_gambit == null else ("First Gambit" if g == data.gambit else "Second Gambit")
+		lines.append(MatchHud._ability_text(label, UnitInfoPanel._ability_name(g, g.gambit_name, "Gambit"), g.description,
+				DescriptionContext.of(g).with_base_stats(data, 0, 0, true)))
 	return SECTION_RULE.join(lines) + (SECTION_RULE if not lines.is_empty() else "")
 
 
@@ -1436,4 +1852,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		_back()
+		if is_instance_valid(_note_editor):   # Escape closes the note editor first
+			_close_note_editor()
+		else:
+			_back()

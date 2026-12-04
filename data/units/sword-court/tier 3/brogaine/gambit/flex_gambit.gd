@@ -6,7 +6,7 @@ extends Gambit
 ## knocking it back Knockback Cells and stunning it.
 ##   A:  the first cast each combat gains him Glory.
 ##   A2: that first cast also grants Glory to the ally within Share Radius cells with the
-##       least Glory that can still gain one this combat.
+##       least Glory.
 
 @export var duration: float = 3.0
 ## 0.06 = regenerates an extra 6% of his max health every second while flexing.
@@ -50,13 +50,11 @@ func execute(caster: BattleUnit) -> void:
 				ally.gain_glory()
 
 
-## The ally within Share Radius with the least Glory that can still gain one this combat.
-## Ties go to the lowest instance id, so it never depends on the tree's order.
+## The ally within Share Radius with the least Glory. Ties go to the lowest instance id,
+## so it never depends on the tree's order.
 func _least_glory_ally(caster: BattleUnit) -> BattleUnit:
 	var best: BattleUnit = null
 	for ally in HeartyAuraPassive.allies_near(caster, share_radius):
-		if ally.glory_gained >= ally.glory_cap():
-			continue
 		var total := ally.glory + ally.glory_gained
 		if best == null or total < best.glory + best.glory_gained \
 				or (total == best.glory + best.glory_gained and ally.get_instance_id() < best.get_instance_id()):

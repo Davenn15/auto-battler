@@ -65,6 +65,7 @@ func _summon(caster: BattleUnit, profile: UnitData, cell: Vector2i) -> void:
 		if stat in SHARED_STATS:
 			value += caster.get_stat(stat) * stat_share
 		gateling._summon_stats[stat] = value
+	GambitPower.summon_stats(caster, gateling._summon_stats)   # Gambit Power: stronger Gatelings
 	caster.get_parent().add_child(gateling)
 	gateling.place_at(cell)
 	caster.get_tree().call_group("battle_manager", "add_summon", gateling)

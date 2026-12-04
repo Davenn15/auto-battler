@@ -52,7 +52,7 @@ func snapshot(caster: BattleUnit) -> Dictionary:
 	var stats := {}
 	for stat in SHARED_STATS:
 		stats[stat] = caster.get_stat(stat)
-	return {"team": caster.team, "credit": caster.get_credit_id(), "parent": caster.get_parent(),
+	return {"team": caster.team, "credit": caster.get_credit_id(), "parent": caster.get_parent(), "power": caster.gambit_power(),
 			"max_health": caster.max_health, "stats": stats}
 
 
@@ -97,6 +97,9 @@ func _spawn(owner: Dictionary, parent: Node, cell: Vector2i, start_share: float)
 		if stat in SHARED_STATS:
 			value += owner["stats"][stat] * stat_share
 		replicant._summon_stats[stat] = value
+	if owner.get("power", 0.0) > 0.0:   # Gambit Power (of the Replicator that planted it): stronger Replicants
+		for stat in [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY, Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]:
+			replicant._summon_stats[stat] *= 1.0 + owner["power"]
 	parent.add_child(replicant)
 	replicant.place_at(cell)
 	replicant.get_tree().call_group("battle_manager", "add_summon", replicant)

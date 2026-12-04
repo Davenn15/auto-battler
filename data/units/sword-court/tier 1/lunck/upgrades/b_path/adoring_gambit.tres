@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://bh8yo8b1sotrn" path="res://data/units/sword-court/tier 1/lunck/upgrades/b_path/scripts/adoring_gambit.gd" id="1_6qw86"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/lunck_adoration.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_6qw86")
+sound = ExtResource("22_snd")
 duration = 10.0
 cast_time = 0.75
 description = "Rushes to the ally with the highest attribute and gives them a {shield_amount|shield} shield and +{wrack_chance%} Wrack Chance for {duration|shieldtime} seconds."

@@ -59,7 +59,9 @@ func tick(unit: BattleUnit, delta: float) -> void:
 		if star != null:
 			star.pop()
 		if pop_share > 0.0 and unit.alive:
-			var popped := unit.take_damage(BattleUnit.damage_bonus(source_id, unit, total * pop_share), 0, Stats.DamageType.PURE)
+			# One running number for every pop, however many stacks finish at once.
+			var popped := unit.take_damage(BattleUnit.damage_bonus(source_id, unit, total * pop_share), 0, Stats.DamageType.PURE, false, null, false)
+			unit.add_running_damage("starburn_pop", popped, Stats.damage_color(Stats.DamageType.PURE))
 			unit.get_tree().call_group("damage_tracker", "record_damage", source_id, popped, true, self)
 		if burst_share > 0.0:
 			_burst(unit)
@@ -79,7 +81,8 @@ func _burst(unit: BattleUnit) -> void:
 		var amount := other.max_health * burst_share
 		if attacker == null:   # Vere is gone: still credited, just without her bonuses
 			amount = BattleUnit.damage_bonus(source_id, other, amount)
-		var dealt := other.take_damage(amount, 0, Stats.DamageType.PURE, true, attacker)
+		var dealt := other.take_damage(amount, 0, Stats.DamageType.PURE, true, attacker, false)
+		other.add_running_damage("supernova", dealt, Stats.damage_color(Stats.DamageType.PURE))
 		unit.get_tree().call_group("damage_tracker", "record_damage", source_id, dealt, true, self)
 
 

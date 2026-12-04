@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+description = "Soul Torrent fires 4 more soul blades, plus 4 more for each lodged enemy that has died this combat."
+second_gambit_bonuses = Dictionary[String, float]({
+"blades_per_lodged_death": 4.0,
+"extra_blades": 4.0
+})

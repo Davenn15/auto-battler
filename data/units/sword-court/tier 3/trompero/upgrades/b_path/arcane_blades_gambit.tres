@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://c10t1o5gixjc0" path="res://data/units/sword-court/tier 3/trompero/upgrades/b_path/scripts/arcane_blades_gambit.gd" id="1_8hpux"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/trompero_arcane_blades.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1_8hpux")
+sound = ExtResource("22_snd")
 blades_per_cast = 4
 max_blades = 20
 blade_damage = 25.0

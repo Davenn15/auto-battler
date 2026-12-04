@@ -17,7 +17,7 @@ effect_overrides = {
 [sub_resource type="Resource" id="Resource_u0a86"]
 script = ExtResource("2_u0s4w")
 shard = 3
-description = "When it triggers, gain {lasting_amount} Celerity Ward for the rest of combat."
+description = "When it triggers, Bolster your Celerity Ward by {lasting_amount} for the rest of combat."
 effect_overrides = {
 "lasting_amount": 40.0,
 "lasting_stat": 5

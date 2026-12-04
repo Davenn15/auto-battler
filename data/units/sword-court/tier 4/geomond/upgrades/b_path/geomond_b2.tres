@@ -6,9 +6,9 @@
 
 [sub_resource type="Resource" id="EchoPassive"]
 script = ExtResource("3")
-description = "Whenever an ally within {range_cells} cells gains a Shield or Wards, he gains {share%} of it for {duration} seconds."
+description = "Whenever an ally within {range_cells} cells gains a Shield or is Bolstered, he gains {share%} of it for {duration} seconds."
 
 [resource]
 script = ExtResource("1")
-description = "Whenever an ally within {range_cells} cells gains a Shield or Wards, he gains {share%} of it for {duration} seconds."
+description = "Whenever an ally within {range_cells} cells gains a Shield or is Bolstered, he gains {share%} of it for {duration} seconds."
 passives = Array[ExtResource("2")]([SubResource("EchoPassive")])

@@ -1,8 +1,7 @@
 class_name LowHealthFrenzyEffect
 extends Passive
 ## An Ascension effect (Bescard, Thirsting): the unit gains up to Max Might and Max
-## Vampirism the lower its health, in a straight line: nothing at full health, all of it at
-## 0 (half at half health).
+## Vampirism as Determination: nothing at full health, all of it at 25% health or below.
 
 @export var max_might: float = 40.0
 @export_range(0.0, 1.0, 0.01) var max_vampirism: float = 0.25
@@ -24,7 +23,7 @@ class ThirstingStatus extends Status:
 	func modify_stat(unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 		if stat != Stats.Stat.MIGHT and stat != Stats.Stat.VAMPIRISM:
 			return value
-		var missing := 1.0 - clampf(unit.health / maxf(unit.max_health, 1.0), 0.0, 1.0)
+		var missing := Determination.share(unit)   # Determination: full at 25% health
 		if stat == Stats.Stat.MIGHT:
 			return value + effect.max_might * missing
 		return value + effect.max_vampirism * missing

@@ -1,9 +1,8 @@
 class_name LowHealthWardPassive
 extends Passive
-## The lower the unit's health, the higher its wards.
+## Determination: the lower the unit's health, the higher its wards (full at 25% health).
 
-## Added to all three wards at zero health. The bonus scales with missing health, so at
-## half health it's half of this.
+## Added to all three wards at full Determination (25% health or below).
 @export var max_ward_bonus: float = 60.0
 
 
