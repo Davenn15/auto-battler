@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://d1krkled34ugn" path="res://data/units/obelisk/tier 1/bubbler/gambit/popping_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/bubbler_popping.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.5
 shield_amount = 100.0
 shield_duration = 3.0
 pop_might_scaling = 0.4

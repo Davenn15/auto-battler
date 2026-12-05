@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_mpd2p")
-description = "While shielded, her attacks gain the Hit Effect: deal {percent%} of the target's max health."
+description = "While shielded, her attacks gain the Hit Effect: deal {percent%} of the target's max health as bonus Might damage."
 percent = 0.075
 metadata/_custom_type_script = "uid://c7nybyo0h6ubw"

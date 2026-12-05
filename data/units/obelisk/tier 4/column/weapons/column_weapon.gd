@@ -14,6 +14,25 @@ const LIGHT := Color(0.85, 1.0, 0.6)
 ## The colour of this weapon's timer bar on Column's plate (one thin bar per timed weapon,
 ## filling as it winds up; Beams and the Gatling Cannon have none).
 @export var timer_color: Color = COLOR
+## Played when it fires (each Gatling shot; the Bomb as it bursts). With unique attack
+## sounds off, or none set, the shared ranged attack sound plays instead.
+@export var sound: AudioStream
+
+
+## The sound a shot of this weapon makes, for a unit of `team` (as BattleUnit's own attack
+## sounds: only when unique attack sounds are on and it's that team's sounds to play).
+func fire_sound(team: int) -> AudioStream:
+	var own := GameSettings.unique_attack_sounds() and (BattleUnit.sound_team == 0 or team == BattleUnit.sound_team)
+	return sound if own and sound != null else Sfx.RANGED_ATTACK
+
+
+func play_fire_sound(unit: BattleUnit) -> void:
+	unit.play_sound(fire_sound(unit.team), Sfx.ATTACK_VOLUME_DB)
+
+
+## False for weapons that play their sound later themselves (the Bomb, as it bursts).
+func sounds_on_fire() -> bool:
+	return true
 
 
 func on_battle_start(unit: BattleUnit) -> void:
@@ -171,6 +190,8 @@ class TimerStatus extends Status:
 			_show()
 			return
 		if weapon.fire(unit):
+			if weapon.sounds_on_fire():
+				weapon.play_fire_sound(unit)
 			ColumnWeapon.report_fired(unit)
 			_left = weapon.interval * ColumnWeapon.speed_scale(unit)
 			_full = maxf(_left, 0.01)

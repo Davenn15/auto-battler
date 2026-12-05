@@ -55,3 +55,4 @@ class GatlingStatus extends Status:
 		shot.scale = Vector2(0.5, 0.5)
 		unit.get_parent().add_child(shot)
 		shot.global_position = unit.global_position
+		weapon.play_fire_sound(unit)

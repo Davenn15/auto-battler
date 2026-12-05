@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://kq3knywaseyt" path="res://data/units/obelisk/tier 4/fault/upgrades/b_path/scripts/cannon_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/fault_ion_cannon.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.8
 insight_scaling = 1.4
 half_width = 0.75
 orb_speed = 300.0

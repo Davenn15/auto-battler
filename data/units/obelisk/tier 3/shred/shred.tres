@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 3/shred/upgrades/b_path/shred_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://bu8v6usu0m4vl" path="res://assets/shred.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/shred/shred_attack.tres" id="20_atk"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/shred_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Shred"
@@ -21,6 +25,8 @@ gambit = ExtResource("1_dkqf0")
 max_charge = 60.0
 starting_charge = 30.0
 sprite = ExtResource("8")
+attack_sound = ExtResource("21_snd")
+attack_animation = ExtResource("20_atk")
 hovers = true
 might = 115.0
 insight = 75.0

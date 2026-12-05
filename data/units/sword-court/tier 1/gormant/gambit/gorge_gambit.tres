@@ -12,4 +12,4 @@ regeneration = 25.0
 bleed_per_hit = 25.0
 gambit_name = "Gorge"
 cast_time = 0.3
-description = "For {duration} seconds, Gormant gains {regeneration} Regeneration and his attacks gain the Hit Effect: Bleed {bleed_per_hit}."
+description = "For {duration} seconds, Gormant gains {regeneration} Regeneration and his attacks gain the Hit Effect: Bleed {bleed_per_hit} (Pure Damage)."

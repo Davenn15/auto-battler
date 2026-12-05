@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://da1bb8e1yo4l7" path="res://data/units/obelisk/tier 3/mallet/gambit/mallet_slam_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/mallet_slam.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.75
 damage = 200.0
 might_scaling = 1.2
 gambit_name = "Slam"

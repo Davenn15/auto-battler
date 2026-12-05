@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://1sa1g6pcigji" path="res://data/units/obelisk/tier 3/beam_ng/gambit/shield_beam_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/beam_shield_beam.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.2
 shield_per_second = 75.0
 gambit_name = "Shield Beam"
 cast_time = 0.2

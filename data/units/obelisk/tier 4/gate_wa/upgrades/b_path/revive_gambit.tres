@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://4rwbfsw4qx4m" path="res://data/units/obelisk/tier 4/gate_wa/upgrades/b_path/scripts/revive_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/gateway_return.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 gambit_name = "Return"
 cast_time = 0.4
 description = "Reconstructs the last {count} allies that died beside it, with {health_share%} of their max health. Each ally can only be revived once."

@@ -1489,9 +1489,9 @@ func _physics_process(delta: float) -> void:
 				return
 		_cast_timer -= delta
 		_update_charge_bar()
-		if not _gambit_sound_early and gambit.sound != null and _cast_timer <= gambit.sound_lead:
+		if not _gambit_sound_early and _own_gambit_sound() != null and _cast_timer <= gambit.sound_lead:
 			_gambit_sound_early = true   # its wind-up plays out over the end of the cast
-			play_sound(gambit.sound)
+			play_sound(_own_gambit_sound())
 		if _cast_timer <= 0.0:
 			_finish_gambit()
 		elif Swiftness.has(self):
@@ -2095,13 +2095,16 @@ func _fire_projectile(enemy: BattleUnit, hit_damage: float, wrack_level: int, co
 	var own_sound: AudioStream = null
 	if _plays_own_attack_sounds():
 		own_sound = projectile.fire_sound if projectile.fire_sound != null else (data.attack_sound if data != null else null)
-	play_sound(own_sound if own_sound != null else Sfx.RANGED_ATTACK, Sfx.ATTACK_VOLUME_DB)
 	projectile.ignore_ward = projectile.ignore_ward or ignores_wards()
 	projectile.setup(self, enemy, hit_damage, color, wrack_level, get_attack_damage_type(), hit_effects)
+	# A unit's own attack animation dresses up plain shots (never a status's special shot).
+	var dressed := data != null and data.attack_animation != null and projectile._is_comet() and KeepsakeVfx.enabled()
+	# Some animations play the unit's own attack sound themselves, on impact (Barrage's swarm).
+	if not (dressed and own_sound != null and own_sound == data.attack_sound and data.attack_animation.sound_on_impact()):
+		play_sound(own_sound if own_sound != null else Sfx.RANGED_ATTACK, Sfx.ATTACK_VOLUME_DB)
 	get_tree().current_scene.add_child(projectile)
 	projectile.global_position = global_position
-	# A unit's own attack animation dresses up plain shots (never a status's special shot).
-	if data != null and data.attack_animation != null and projectile._is_comet() and KeepsakeVfx.enabled():
+	if dressed:
 		data.attack_animation.play_ranged(self, enemy, projectile, get_attack_cooldown())
 		return
 	KeepsakeVfx.fire_pulse(self, get_attack_cooldown())
@@ -2431,6 +2434,11 @@ func set_attack_bar_segments(count: int) -> void:
 ## For Gambits that control the unit themselves (dashes, channels). Also blocks charge gain.
 func lock_for(duration: float) -> void:
 	_locked_time = maxf(_locked_time, duration)
+
+## Ends a lock_for early: for a Gambit whose sequence finished (or was cut short) before
+## the time it locked for ran out.
+func release_lock() -> void:
+	_locked_time = 0.0
 
 const STUN_TINT := Color(0.55, 0.55, 0.55)   # sprite darkens while stunned
 
@@ -3370,7 +3378,7 @@ func _ready_to_gambit() -> bool:
 func _run_gambit() -> void:
 	# The Gambit is played: its cast time is over and it starts now.
 	if not _gambit_sound_early:
-		play_sound(gambit.sound if gambit.sound != null else Sfx.GAMBIT_PLAY)
+		play_sound(_own_gambit_sound() if _own_gambit_sound() != null else Sfx.GAMBIT_PLAY)
 	_gambit_sound_early = false
 	gambit_played.emit(self)
 	for status in statuses.duplicate():
@@ -3536,16 +3544,26 @@ func set_max_charge(value: float) -> void:
 		charge_bar.max_value = max_charge
 	_update_charge_bar()
 
-## Plays a sound effect for this unit (see Sfx), unless it's only the planner's preview.
-## True if this unit's attacks play its own sounds (see sound_team).
+## True if this unit's attacks play its own sounds: the Unique Attack Sounds setting is on,
+## and it's on your side (see sound_team).
 func _plays_own_attack_sounds() -> bool:
-	return sound_team == 0 or team == sound_team
+	return GameSettings.unique_attack_sounds() and (sound_team == 0 or team == sound_team)
 
 
+## Its Gambit's own sound, or null for the shared one (none set, or the Unique Gambit Sounds
+## setting is off).
+func _own_gambit_sound() -> AudioStream:
+	if gambit == null or not GameSettings.unique_gambit_sounds():
+		return null
+	return gambit.sound
+
+
+## Plays a sound effect for this unit (see Sfx) on its team's bus, so your units and the
+## enemy's have their own volumes, unless it's only the planner's preview.
 func play_sound(stream: AudioStream, volume_db: float = 0.0) -> void:
 	if previewing or not is_inside_tree():
 		return
-	Sfx.play(get_tree(), stream, volume_db)
+	Sfx.play(get_tree(), stream, volume_db, 0.06, Sfx.team_bus(team))
 
 
 func _die() -> void:

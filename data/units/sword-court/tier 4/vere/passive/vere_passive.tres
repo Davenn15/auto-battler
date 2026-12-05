@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_v2mdy")
 duration = 2.5
-description = "Hit Effect: Inflict Starburn worth {share%} of the attack's damage over {duration} seconds."
+description = "Hit Effect: Inflict Starburn worth {share%} of the attack's damage, as Insight damage, over {duration} seconds."
 metadata/_custom_type_script = "uid://c02ciiydxr4pe"

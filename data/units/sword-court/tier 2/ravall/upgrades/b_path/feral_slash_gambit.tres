@@ -9,4 +9,4 @@ script = ExtResource("1")
 sound = ExtResource("22_snd")
 cast_time = 0.3
 gambit_name = "Feral Slash"
-description = "Slashes his target for {slash_damage+slash_might_scaling} Might damage, then leaps and slashes down on it for {overhead_damage+overhead_might_scaling} Might damage and inflicts Bleed {bleed}."
+description = "Slashes his target for {slash_damage+slash_might_scaling} Might damage, then leaps and slashes down on it for {overhead_damage+overhead_might_scaling} Might damage and inflicts Bleed {bleed} (Pure Damage)."

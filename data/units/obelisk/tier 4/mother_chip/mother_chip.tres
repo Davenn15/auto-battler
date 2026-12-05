@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/a_path/mother_a.tres" id="6"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/b_path/mother_b.tres" id="7"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/mother_chip/mother_chip_attack.tres" id="20_atk"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/mother_chip_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Mother-Chip"
@@ -21,6 +25,8 @@ passives = Array[ExtResource("2")]([ExtResource("4")])
 gambit = ExtResource("5")
 starting_charge = 20.0
 sprite = ExtResource("5_ba12d")
+attack_sound = ExtResource("21_snd")
+attack_animation = ExtResource("20_atk")
 hovers = true
 might = 75.0
 insight = 110.0

@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 1/recycloid/upgrades/b_path/scripts/repurpose_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/recycloid_repurposed.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.8
 gambit_name = "Repurposed"
 cast_time = 0.8
 description = "Brings back a copy of the last ally that died, with {health_fraction%} of its health. The copy takes ramping damage until it dies, and Recycloid gains no Charge while it lives."

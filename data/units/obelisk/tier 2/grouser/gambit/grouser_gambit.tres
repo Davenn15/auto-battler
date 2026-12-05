@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" uid="uid://dxidr8opqeowi" path="res://data/units/obelisk/tier 2/grouser/gambit/snip_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/grouser_snip.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 interval = 0.5
 gambit_name = "Snip"
 cast_time = 0.3
-description = "Snips the target with his claw {snips} times. Each snip is an attack that deals bonus damage equal to {max_health_damage%} of the target's max health."
+description = "Snips the target with his claw {snips} times. Each snip is an attack that deals bonus Celerity damage equal to {max_health_damage%} of the target's max health."

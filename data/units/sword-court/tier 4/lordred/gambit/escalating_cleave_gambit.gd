@@ -5,8 +5,10 @@ extends Gambit
 
 const CLEAVE_COLOR := Color(0.85, 0.15, 0.15)   # blood red
 
-## Bonus damage = (Bonus Damage + Max Health Percent x target's max health) x escalation.
+## Bonus damage = (Bonus Damage + Might Scaling x Might + Max Health Percent x target's
+## max health) x escalation.
 @export var bonus_damage: float = 100.0
+@export var might_scaling: float = 0.5
 @export_range(0.0, 1.0, 0.005) var max_health_percent: float = 0.12
 ## Each earlier cast this combat adds this share to the bonus (0.3 = +30% per cast).
 @export var damage_growth: float = 0.3
@@ -28,7 +30,7 @@ func execute(caster: BattleUnit) -> void:
 		return
 	var tracker := _tracker(caster)
 	var escalation := 1.0 + damage_growth * tracker.casts
-	var bonus: float = (bonus_damage + max_health_percent * target.max_health) * escalation
+	var bonus: float = (Stats.scaled(bonus_damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT)) + max_health_percent * target.max_health) * escalation
 	tracker.escalate(caster, charge_growth)   # the next cast costs more
 	caster.show_float_text("Cleave ×%d" % tracker.casts, CLEAVE_COLOR)
 	KeepsakeVfx.cleave_slash(target)

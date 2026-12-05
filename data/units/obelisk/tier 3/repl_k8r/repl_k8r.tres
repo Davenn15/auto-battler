@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 3/repl_k8r/upgrades/b_path/repl_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://dtyfq06r3cs2j" path="res://assets/replk8r.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/repl_k8r/replicator_attack.tres" id="20_atk"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/replicator_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Replicator"
@@ -22,6 +26,8 @@ gambit = ExtResource("5")
 max_charge = 60.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+attack_sound = ExtResource("21_snd")
+attack_animation = ExtResource("20_atk")
 hovers = true
 might = 55.0
 insight = 85.0

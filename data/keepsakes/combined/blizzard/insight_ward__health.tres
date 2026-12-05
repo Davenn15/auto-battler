@@ -29,6 +29,6 @@ second_shard = 6
 insight_ward = 35.0
 health = 200.0
 effect = ExtResource("2_effect")
-description = "You are surrounded by an icy aura that deals {damage} Insight damage to enemies within {radius_cells} cells every second."
+description = "You are surrounded by an icy aura that deals {damage+insight_scaling+insight_ward_scaling} Insight damage to enemies within {radius_cells} cells every second."
 empowerments = Array[ExtResource("2_s1af4")]([SubResource("Resource_eaj4h"), SubResource("Resource_pfdgt")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

@@ -13,6 +13,12 @@ extends Resource
 ## a step) call play() with wound_up false, so it should still look right on its own. A
 ## wind-up that never gets its hit (stunned, target lost) should settle back by itself.
 
+## True if play_ranged() plays the unit's own attack sound itself (when its shot lands, say)
+## instead of it playing as the shot is fired. Only used when the unit plays its own sound.
+func sound_on_impact() -> bool:
+	return false
+
+
 ## A ranged attack: `projectile` is the plain shot just fired at `target` (it carries the
 ## damage and hits when it arrives). Dress it up here: hide it and draw your own shot that
 ## follows it, say. The default does nothing, which leaves the plain comet showing.

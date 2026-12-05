@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 3/firewall/gambit/hardening_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/firewall_hardening.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 gambit_name = "Hardening"
 cast_time = 0.3
 description = "Gains a {shield+shield_insight_scaling|shield} Shield and {reduction%} damage reduction for {duration} seconds."

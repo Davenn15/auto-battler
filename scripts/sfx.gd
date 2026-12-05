@@ -36,9 +36,18 @@ const MAX_SAME := 3
 const ATTACK_VOLUME_DB := -6.0
 
 
+## The bus for sounds a unit of `team` makes: your side's units on the ally bus, the other
+## side's on the enemy bus (each has its own volume setting, under the effects volume).
+## Outside a match (BattleUnit.sound_team 0) team 1 counts as yours.
+static func team_bus(team: int) -> StringName:
+	var mine := BattleUnit.sound_team if BattleUnit.sound_team != 0 else 1
+	return GameSettings.ALLY_SOUNDS_BUS if team == mine else GameSettings.ENEMY_SOUNDS_BUS
+
+
 ## Plays `stream` once. `volume_db` adjusts it (0 = as recorded); `pitch_jitter` is how far
-## the pitch may wander either way (0.06 = up to 6%).
-static func play(tree: SceneTree, stream: AudioStream, volume_db: float = 0.0, pitch_jitter: float = 0.06) -> void:
+## the pitch may wander either way (0.06 = up to 6%). `bus` is where it plays: the plain
+## sounds bus, or a team's (team_bus) for sounds a unit makes.
+static func play(tree: SceneTree, stream: AudioStream, volume_db: float = 0.0, pitch_jitter: float = 0.06, bus: StringName = BUS) -> void:
 	if tree == null or stream == null or not KeepsakeVfx.enabled():
 		return
 	GameSettings.ensure_loaded()   # the saved volume, before the first sound
@@ -49,11 +58,18 @@ static func play(tree: SceneTree, stream: AudioStream, volume_db: float = 0.0, p
 	player.stream = stream
 	player.volume_db = volume_db
 	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
-	player.bus = BUS if AudioServer.get_bus_index(BUS) >= 0 else &"Master"
+	player.bus = _bus_or_master(bus)
 	player.add_to_group(group)
 	player.finished.connect(player.queue_free)
 	tree.root.add_child(player)
 	player.play()
+
+
+## `bus` if the layout has it, else the sounds bus, else Master.
+static func _bus_or_master(bus: StringName) -> StringName:
+	if AudioServer.get_bus_index(bus) >= 0:
+		return bus
+	return BUS if AudioServer.get_bus_index(BUS) >= 0 else &"Master"
 
 
 ## A sound that keeps playing while something lasts (a Beam firing), started and stopped by
@@ -93,7 +109,9 @@ class Loop extends RefCounted:
 		GameSettings.ensure_loaded()
 		var player := AudioStreamPlayer.new()
 		player.stream = stream
-		player.bus = BUS if AudioServer.get_bus_index(BUS) >= 0 else &"Master"
+		# A unit's loop (a Beam's hum) plays on its team's bus.
+		var unit := owner as BattleUnit
+		player.bus = Sfx._bus_or_master(Sfx.team_bus(unit.team) if unit != null else BUS)
 		player.volume_db = SILENT_DB
 		player.add_to_group(group)
 		owner.add_child(player)

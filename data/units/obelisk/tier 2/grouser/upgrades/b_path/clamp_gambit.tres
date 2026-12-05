@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bsyrgq6o8t83a" path="res://data/units/obelisk/tier 2/grouser/upgrades/b_path/scripts/clamp_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/grouser_constrict.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.2
 gambit_name = "Constrict"
 cast_time = 0.2
 description = "Grouser wraps itself around its target for {duration|cc} seconds, Coiling it and Breaking each of its Wards by {ward_shred}. Meanwhile it stays on that target, and its attacks are constricting squeezes that deal {squeeze_share%} of the target's max health as extra Might damage."

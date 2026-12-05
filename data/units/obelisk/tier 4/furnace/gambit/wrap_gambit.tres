@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 4/furnace/gambit/wrap_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/furnace_wrap.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 gambit_name = "Tangling Wires"
 cast_time = 0.3
 description = "Furnace Bolsters each Ward by {ward_bonus} for {ward_duration} seconds, then extends its tangling wires and Coils all enemies within {range_cells} hexes for {duration|cc} seconds, Hindering them by {hinder_share%}."

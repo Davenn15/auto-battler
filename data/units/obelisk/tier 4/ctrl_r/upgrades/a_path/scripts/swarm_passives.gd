@@ -10,8 +10,10 @@ enum Kind { SWARMING, HEALING, DRONE_SHIELD }
 @export_group("Swarming (A)")
 ## Bore drones sent with each siphon drone.
 @export var bores_per_siphon: int = 2
-## Damage each bore drone deals.
+## Damage each bore drone deals: Bore Damage + Bore Ward Scaling x each of Controller's
+## three Wards (as it launches).
 @export var bore_damage: float = 30.0
+@export var bore_ward_scaling: float = 0.15
 ## Taken off each of the enemy's three wards (for the rest of combat) and given to Controller.
 @export var ward_steal: float = 7.0
 @export_group("A1")
@@ -26,7 +28,7 @@ enum Kind { SWARMING, HEALING, DRONE_SHIELD }
 func on_battle_start(unit: BattleUnit) -> void:
 	match kind:
 		Kind.SWARMING:
-			unit.add_status(CtrlDrones.SwarmStatus.new(bores_per_siphon, bore_damage, ward_steal))
+			unit.add_status(CtrlDrones.SwarmStatus.new(bores_per_siphon, bore_damage, bore_ward_scaling, ward_steal))
 		Kind.HEALING:
 			unit.add_status(HealingBoost.new(healing_bonus))
 		Kind.DRONE_SHIELD:

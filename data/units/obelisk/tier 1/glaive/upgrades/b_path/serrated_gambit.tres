@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://blchr8ey5nlya" path="res://data/units/obelisk/tier 1/glaive/upgrades/b_path/scripts/serrated_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/glaive_serrated.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.6
 duration = 3.5
 tick_time = 0.25
 damage = 15.0

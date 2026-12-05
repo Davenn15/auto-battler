@@ -3,6 +3,8 @@ extends ShieldStatus
 ## A shield from one of Bubbler's Popping bubbles. When it breaks or runs out, the bubble
 ## pops, damaging (and with A2, stunning) every enemy next to the unit it was protecting.
 
+const POP_SOUND := preload("res://assets/sfx/units/bubbler_pop.wav")
+
 var caster_id: int   # Bubbler; credited with the damage while he's alive
 var team: int
 var pop_damage: float
@@ -94,6 +96,9 @@ func _pop(unit: BattleUnit) -> void:
 				and unit.grid.get_distance(unit.cell, enemy.cell) <= pop_radius_cells:
 			hit.append(enemy)
 	BubblePopFx.play(unit, pop_radius_cells)   # shows the whole area it hits
+	# Its own pop (a unique Gambit sound), on Bubbler's team's bus.
+	if GameSettings.unique_gambit_sounds():
+		Sfx.play(unit.get_tree(), POP_SOUND, 0.0, 0.06, Sfx.team_bus(team))
 	for target in hit:
 		var enemy: BattleUnit = target
 		if not enemy.alive:

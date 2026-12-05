@@ -12,4 +12,4 @@ sound_lead = 1.0
 pent_up = ExtResource("2")
 cast_time = 1.0
 gambit_name = "The Feud"
-description = "Fydd and Fain part ways for the rest of combat, splitting their current health evenly (both keep the same max health, keepsakes and other stats). Fydd gains {fydd_wards} to each Ward, becomes melee, and his Gambit becomes Pent Up: stun his target for 1.5 seconds. Fain gains {fain_celerity} Celerity, becomes melee, gains Hit Effect: inflict Bleed {fain_bleed}, and has no Gambit."
+description = "Fydd and Fain part ways for the rest of combat, splitting their current health evenly (both keep the same max health, keepsakes and other stats). Fydd gains {fydd_wards} to each Ward, becomes melee, and his Gambit becomes Pent Up: stun his target for 1.5 seconds. Fain gains {fain_celerity} Celerity, becomes melee, gains Hit Effect: inflict Bleed {fain_bleed} (Pure Damage), and has no Gambit."

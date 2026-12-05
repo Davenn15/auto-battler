@@ -11,6 +11,6 @@ duration = 3.0
 [resource]
 script = ExtResource("1")
 ascension_name = "Comet Strikes"
-description = "Whenever your units inflict Bleed, they also inflict Starburn worth {share%} of it, burning over {duration} seconds."
+description = "Whenever your units inflict Bleed, they also inflict Starburn worth {share%} of it as Insight damage, burning over {duration} seconds."
 tier = 4
 effect = SubResource("Effect")

@@ -10,5 +10,5 @@ sound = ExtResource("22_snd")
 sound_lead = 0.45
 max_health_percent = 0.3
 cast_time = 1.25
-description = "Fires a powerful attack at its target, with {damage} extra damage plus {max_health_percent%} of its max health and +{bonus_wrack_chance%} Wrack Chance."
+description = "Fires a powerful attack at its target, with {damage+might_scaling} extra Might damage plus {max_health_percent%} of its max health as Might damage and +{bonus_wrack_chance%} Wrack Chance."
 metadata/_custom_type_script = "uid://bktmjhf1kv154"

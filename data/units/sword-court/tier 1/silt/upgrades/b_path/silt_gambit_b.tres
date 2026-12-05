@@ -10,5 +10,5 @@ sound = ExtResource("22_snd")
 duration = 5.0
 ally_count = 1
 cast_time = 0.75
-description = "Sends knives to orbit himself and his {ally_count} fastest allies for {duration} seconds. Their attacks gain the Hit Effect: a knife flies at the target and strikes it for {knife_damage+might_scaling} damage."
+description = "Sends knives to orbit himself and his {ally_count} fastest allies for {duration} seconds. Their attacks gain the Hit Effect: a knife flies at the target and strikes it for {knife_damage+might_scaling} Celerity damage."
 metadata/_custom_type_script = "uid://ci21lhcorw03o"

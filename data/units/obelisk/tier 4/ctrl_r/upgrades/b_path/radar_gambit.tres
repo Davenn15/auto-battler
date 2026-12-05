@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 4/ctrl_r/upgrades/b_path/scripts/radar_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/controller_radar.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 gambit_name = "Radar Pulse"
 cast_time = 0.4
 description = "Emanates a radar pulse. Every enemy within {radius_cells} cells loses {celerity_cut} Celerity for {duration} seconds, or twice that if it was targeting Controller."

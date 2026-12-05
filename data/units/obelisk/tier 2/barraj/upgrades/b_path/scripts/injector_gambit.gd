@@ -1,8 +1,9 @@
 class_name InjectorGambit
 extends Gambit
-## Barrage B: picks the cone in front of him that holds the most enemies, then quickly fires
-## injector missiles at random angles inside it. Each missile flies straight, hits the first
-## enemy it touches, deals damage and gives it Mono-Virus stacks.
+## Barrage B: channels a burst of injector missiles (held in place until the last is away,
+## like his Barrage). Each one is aimed at random inside the cone in front of him that holds
+## the most enemies as it fires (or at the nearest enemy anywhere, if none is in reach),
+## flies straight, hits the first enemy it touches, deals damage and gives it Mono-Virus stacks.
 ## Damage = Damage + Might Scaling x Might.
 ##   B1: each missile pierces, hitting one more enemy.
 
@@ -20,6 +21,8 @@ extends Gambit
 @export var virus_stacks: int = 1
 ## B1: extra enemies each missile can hit after the first.
 @export var pierce: int = 0
+## Aims at any enemy on the board, ignoring Range Cells (his Mortar Drone's volleys).
+@export var whole_board: bool = false
 
 
 func can_use(caster: BattleUnit) -> bool:
@@ -29,22 +32,32 @@ func can_use(caster: BattleUnit) -> bool:
 func execute(caster: BattleUnit) -> void:
 	if not is_instance_valid(caster) or not caster.alive:
 		return
+	caster.add_status(BarrageGambit.MissileChannel.new(self, missiles, interval))
+	caster.show_float_text("Injector", InjectorMissile.COLOR)
+
+
+## Fires the next missile of the channel (BarrageGambit.MissileChannel calls this), aimed
+## into the best cone as things stand now. If no enemy is in reach it aims at the nearest
+## enemy anywhere, flying far enough to get there.
+func fire_one(caster: BattleUnit) -> void:
 	var enemies := _enemies_in_reach(caster)
 	if enemies.is_empty():
-		return
-	var forward := _best_direction(caster, enemies)
+		var nearest := BarrageGambit.MissileChannel.nearest_enemy(caster)
+		if nearest == null:
+			return
+		enemies = [nearest]
 	var reach := _reach(caster)
-	var hit := Stats.scaled(damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT))
+	for enemy in enemies:   # whole board, or the nearest enemy out of reach: fly far enough
+		reach = maxf(reach, caster.global_position.distance_to(enemy.global_position) + caster.grid.cell_spacing() * 0.5)
 	var half := deg_to_rad(cone_degrees) / 2.0
-	for i in missiles:
-		var dir := forward.rotated(CombatRng.randf_range(-half, half))
-		var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
-		var amount := hit * caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
-		var missile := InjectorMissile.new()
-		missile.setup(caster, dir, reach, amount, damage_type, level, virus_stacks, 1 + pierce, i * interval)
-		caster.get_tree().current_scene.add_child(missile)
-		missile.global_position = caster.global_position
-	caster.show_float_text("Injector", InjectorMissile.COLOR)
+	var dir := _best_direction(caster, enemies).rotated(CombatRng.randf_range(-half, half))
+	var hit := Stats.scaled(damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT))
+	var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
+	var amount := hit * caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
+	var missile := InjectorMissile.new()
+	missile.setup(caster, dir, reach, amount, damage_type, level, virus_stacks, 1 + pierce, 0.0)
+	caster.get_tree().current_scene.add_child(missile)
+	missile.global_position = caster.global_position
 
 
 ## The cone direction that holds the most enemies. It tries aiming straight at each enemy,
@@ -86,6 +99,6 @@ func _enemies_in_reach(caster: BattleUnit) -> Array[BattleUnit]:
 	for node in caster.get_tree().get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit != null and unit.alive and unit.team != caster.team and unit.is_targetable() \
-				and caster.global_position.distance_to(unit.global_position) <= reach:
+				and (whole_board or caster.global_position.distance_to(unit.global_position) <= reach):
 			result.append(unit)
 	return result

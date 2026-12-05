@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 3/firewall/upgrades/a_path/firewall_a.tres" id="7"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 3/firewall/upgrades/b_path/firewall_b.tres" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/firewall/firewall_attack.tres" id="20_atk"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/firewall_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Firewall"
@@ -22,6 +26,8 @@ gambit = ExtResource("5")
 max_charge = 90.0
 starting_charge = 20.0
 sprite = ExtResource("6")
+attack_sound = ExtResource("21_snd")
+attack_animation = ExtResource("20_atk")
 hovers = true
 might = 80.0
 insight = 100.0

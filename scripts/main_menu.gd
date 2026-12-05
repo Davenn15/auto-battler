@@ -113,6 +113,14 @@ func _build() -> void:
 	glossary.add_theme_font_size_override("font_size", 16)
 	glossary.pressed.connect(_open_glossary)
 	setup.add_child(glossary)
+	if not OS.has_feature("template"):   # project runs only: an exported build has nothing new to load
+		var reload := Button.new()
+		reload.text = "Reload Game"
+		reload.tooltip_text = "Closes the game and starts it again, picking up any changes made to the project since it was launched."
+		reload.custom_minimum_size = Vector2(0, 40)
+		reload.add_theme_font_size_override("font_size", 16)
+		reload.pressed.connect(_reload_game)
+		setup.add_child(reload)
 
 	# Start a game: every button that launches something, styled apart from the setup.
 	var start := _section("Start a game", START_PANEL)
@@ -365,6 +373,13 @@ func _save_address(address: String) -> void:
 
 
 ## Whether the Glossary is open over the menu.
+## Quits and starts again with the same command line, so a run from the project reads
+## every script and resource fresh from disk.
+func _reload_game() -> void:
+	OS.set_restart_on_exit(true, OS.get_cmdline_args())
+	get_tree().quit()
+
+
 func _glossary_open() -> bool:
 	return get_children().any(func(child): return child is Glossary)
 

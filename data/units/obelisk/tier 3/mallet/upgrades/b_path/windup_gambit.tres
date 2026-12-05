@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://cetp72cran4id" path="res://data/units/obelisk/tier 3/mallet/upgrades/b_path/scripts/windup_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/mallet_windup.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
 damage = 250.0
 might_scaling = 2.0
 bonus_per_second = 0.4

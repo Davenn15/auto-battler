@@ -93,7 +93,8 @@ static func _launch_bore(unit: BattleUnit, target: BattleUnit, swarm: SwarmStatu
 	var bore := BoreDrone.new()
 	bore.home = unit
 	bore.victim = target
-	bore.damage = swarm.bore_damage
+	bore.damage = swarm.bore_damage + swarm.ward_scaling * (unit.get_stat(Stats.Stat.MIGHT_WARD) \
+			+ unit.get_stat(Stats.Stat.INSIGHT_WARD) + unit.get_stat(Stats.Stat.CELERITY_WARD))
 	bore.steal = swarm.ward_steal
 	bore.speed = DRONE_SPEED * 1.15
 	bore.z_index = 14
@@ -105,11 +106,13 @@ static func _launch_bore(unit: BattleUnit, target: BattleUnit, swarm: SwarmStatu
 class SwarmStatus extends Status:
 	var bores: int
 	var bore_damage: float
+	var ward_scaling: float   # times each of his three Wards, added to Bore Damage
 	var ward_steal: float
 
-	func _init(p_bores: int, p_damage: float, p_steal: float) -> void:
+	func _init(p_bores: int, p_damage: float, p_ward_scaling: float, p_steal: float) -> void:
 		bores = p_bores
 		bore_damage = p_damage
+		ward_scaling = p_ward_scaling
 		ward_steal = p_steal
 
 

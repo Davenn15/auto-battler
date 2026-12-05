@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 4/furnace/upgrades/b_path/scripts/feast_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/furnace_feast.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 gambit_name = "Feeding Frenzy"
 cast_time = 0.3
 description = "Furnace gains {celerity} Celerity and {might} Might and Bolsters each Ward by {wards} for {duration} seconds, then marks the enemy with the most Keepsakes (ties go to the closer one) and rushes toward them to attack them. While the boost lasts, every attack is a compacting bite that deals {bite_share%} of the target's max health as additional Might damage. The first time each round Furnace gets a Takedown on a marked target, it permanently eats their rightmost item, gaining its stats."

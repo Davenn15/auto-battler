@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_qqx8n")
-description = "Shatter deals {base_damage} damage plus {damage_share%} of the shield it uses."
+description = "Shatter deals {base_damage+insight_scaling} Insight damage plus {damage_share%} of the shield it uses as Insight damage."
 gambit_bonuses = Dictionary[String, float]({
 "base_damage": 100.0,
 "damage_share": 0.2

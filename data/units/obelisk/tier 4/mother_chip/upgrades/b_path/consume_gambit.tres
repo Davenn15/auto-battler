@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 4/mother_chip/upgrades/b_path/scripts/consume_virus_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/mother_chip_harvest.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 gambit_name = "Harvest"
 cast_time = 0.4
 description = "Consumes every Mono-Virus stack on every enemy and gains a Chip for each one."

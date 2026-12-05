@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 2/frame/upgrades/b_path/scripts/compass_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/frame_compassing.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.5
 reach_cells = 4
 duration = 4.0
 celerity_share = 0.35

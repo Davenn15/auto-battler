@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Spin hits inflict Bleed {bleed}."
+description = "Spin hits inflict Bleed {bleed} (Pure Damage)."
 gambit_overrides = Dictionary[String, float]({
 "bleed": 8.0
 })

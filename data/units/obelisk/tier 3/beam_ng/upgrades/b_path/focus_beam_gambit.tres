@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 3/beam_ng/upgrades/b_path/scripts/focus_beam_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/beam_focus_beam.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.2
 gambit_name = "Focus Beam"
 cast_time = 0.2
 description = "Channels a damaging Beam for {duration} seconds at the enemy in range that the most allies are attacking, dealing {damage_share%} of a normal attack per attack interval. While the Beam is on it, allied attacks on it deal {mark_share%} of its max health on top. If the target dies, the Beam moves on to the next one for the time left."

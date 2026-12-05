@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="MotherChipAttack" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 4/mother_chip/mother_chip_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")

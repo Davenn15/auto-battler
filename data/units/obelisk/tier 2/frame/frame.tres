@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 2/frame/upgrades/b_path/frame_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://bpvdp84e6xrlb" path="res://assets/frame.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/frame/frame_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/frame_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Frame"
@@ -21,6 +24,8 @@ gambit = ExtResource("5")
 max_charge = 80.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 75.0
 insight = 80.0
 celerity = 110.0

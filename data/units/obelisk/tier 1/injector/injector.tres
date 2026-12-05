@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 1/injector/upgrades/a_path/injector_a.tres" id="7"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 1/injector/upgrades/b_path/injector_b.tres" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/injector/injector_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/injector_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Injector"
@@ -22,6 +25,8 @@ gambit = ExtResource("5")
 max_charge = 60.0
 starting_charge = 20.0
 sprite = ExtResource("6")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 hovers = true
 might = 70.0
 insight = 95.0

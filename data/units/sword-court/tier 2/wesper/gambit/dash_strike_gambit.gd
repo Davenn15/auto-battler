@@ -62,12 +62,17 @@ func execute(caster: BattleUnit) -> void:
 	for i in strikes:
 		# Either unit may have died, or the battle ended, while we were waiting.
 		if not _alive(caster) or not caster.active or not _alive(target):
-			return
+			break
 		var extra: Array[HitEffect] = []
 		if bleed_share > 0.0:
 			extra.append(StrikeBleed.new(caster.get_instance_id(), bleed_share))
 		caster.attack_now(target, 0.0, 0.0, null, extra)
-		await caster.get_tree().create_timer(strike_interval, true, true).timeout
+		if i < strikes - 1:   # no wait after the last strike
+			await caster.get_tree().create_timer(strike_interval, true, true).timeout
+	# Done (or cut short): free her at once, so her next attack follows the last strike's
+	# normal cooldown instead of waiting out the rest of the lock first.
+	if _alive(caster):
+		caster.release_lock()
 
 
 ## Untyped on purpose: the unit may have been freed by the time this is called.

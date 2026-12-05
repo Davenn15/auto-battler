@@ -2,7 +2,10 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 4/column/weapons/gatling_weapon.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/column_gatling.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
 passive_name = "Gatling Cannon"
 description = "Fires small shots at the nearest enemy in range for {damage+celerity_scaling} Might damage each. Shots come faster the longer it fires at the same enemy, from {start_gap} down to {min_gap} seconds apart."

@@ -12,4 +12,4 @@ cast_time = 0.5
 scaling = 1.2
 damage = 150.0
 gambit_name = "Pureblade Lodge"
-description = "Lodges her pureblade into her target's soul, dealing {damage+scaling} Insight damage. The lodged enemy takes {extra_pure%} extra Pure damage from every hit, from any source. Further casts repeat the damage on the lodged enemy. When it dies, the pureblade hurtles into its nearest ally and lodges there."
+description = "Lodges her pureblade into her target's soul, dealing {damage+scaling:insight} Insight damage. The lodged enemy takes {extra_pure%} extra Pure damage from every hit, from any source. Further casts repeat the damage on the lodged enemy. When it dies, the pureblade hurtles into its nearest ally and lodges there."

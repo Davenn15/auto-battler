@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 2/frame/gambit/legs_out_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/frame_legs_out.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 range_bonus = 1
 dodge = 0.2
 duration = 4.0

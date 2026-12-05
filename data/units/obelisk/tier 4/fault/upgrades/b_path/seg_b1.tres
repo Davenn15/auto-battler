@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Enemies the orb hits are marked for {mark_duration} seconds. {mark_share%} of the damage any marked enemy takes is also dealt to each other marked enemy."
+description = "Enemies the orb hits are marked for {mark_duration} seconds. {mark_share%} of the damage any marked enemy takes is also dealt to each other marked enemy, as the same damage type."
 gambit_overrides = Dictionary[String, float]({
 "mark_duration": 5.0,
 "mark_share": 0.2

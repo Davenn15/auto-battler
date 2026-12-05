@@ -17,7 +17,8 @@ var unit: BattleUnit = null
 ## The description is of the unit's Gambit (Gambit-only boosts apply).
 var from_gambit := false
 
-const SCALING_STATS := [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY]
+const SCALING_STATS := [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY,
+		Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]
 
 
 static func of(source: Object) -> DescriptionContext:
@@ -124,6 +125,9 @@ static func for_upgrade(data: UnitData, path: Array) -> DescriptionContext:
 	if gambit != null:
 		ctx.sources.append(gambit)
 		ctx.named["gambit"] = gambit
+	var second := Upgrade.second_gambit_after(data, chosen)
+	if second != null:   # by name only ({second_gambit.damage}), so it never answers for the first
+		ctx.named["second_gambit"] = second
 	return ctx
 
 

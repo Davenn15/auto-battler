@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 1/recycloid/upgrades/b_path/recycloid_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://be40pkx7143ep" path="res://assets/recycloid.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/recycloid/recycloid_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/recycloid_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "recycloid"
@@ -20,6 +23,8 @@ passives = Array[ExtResource("2")]([ExtResource("4")])
 gambit = ExtResource("5")
 starting_charge = 30.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 hovers = true
 might = 70.0
 celerity = 85.0

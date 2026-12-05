@@ -6,4 +6,4 @@
 script = ExtResource("1")
 kind = 0
 passive_name = "Bore Drones"
-description = "Every siphon drone launch also sends {bores_per_siphon} bore drones at the enemies in range with the most wards. Each deals {bore_damage} damage and Saps {ward_steal} of each of its enemy's Wards for the rest of combat."
+description = "Every siphon drone launch also sends {bores_per_siphon} bore drones at the enemies in range with the most wards. Each deals {bore_damage+bore_ward_scaling:might_ward+bore_ward_scaling:insight_ward+bore_ward_scaling:celerity_ward} Might damage and Saps {ward_steal} of each of its enemy's Wards for the rest of combat."

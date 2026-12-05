@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" uid="uid://qe7m0xp32wud" path="res://data/units/obelisk/tier 2/barraj/upgrades/b_path/scripts/injector_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/barrage_injector.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.4
 missiles = 6
 cone_degrees = 25.0
 interval = 0.2
@@ -12,4 +16,4 @@ might_scaling = 0.2
 damage_type = 1
 gambit_name = "Injector"
 cast_time = 0.4
-description = "Aims at the cone holding the most enemies within {range_cells} cells and quickly fires {missiles} injector missiles at random within it. Each hits the first enemy it touches, dealing {damage+might_scaling} Insight damage and giving it {virus_stacks} stacks of Mono-Virus."
+description = "Channels {missiles} injector missiles, each fired at random within the cone holding the most enemies within {range_cells} cells (or at the nearest enemy, if none is). Each hits the first enemy it touches, dealing {damage+might_scaling} Insight damage and giving it {virus_stacks} stacks of Mono-Virus."

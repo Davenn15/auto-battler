@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 3/batr_ee/upgrades/a_path/batree_a.tres" id="6"]
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 3/batr_ee/upgrades/b_path/batree_b.tres" id="7"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 3/batr_ee/battery_attack.tres" id="20_atk"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/battery_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Battery"
@@ -22,6 +26,8 @@ gambit = ExtResource("5")
 max_charge = 80.0
 starting_charge = 10.0
 sprite = ExtResource("5_01c7g")
+attack_sound = ExtResource("21_snd")
+attack_animation = ExtResource("20_atk")
 might = 50.0
 insight = 110.0
 celerity = 60.0

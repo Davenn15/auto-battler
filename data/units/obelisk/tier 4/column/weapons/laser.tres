@@ -2,8 +2,11 @@
 
 [ext_resource type="Script" uid="uid://qan1owcxk2ni" path="res://data/units/obelisk/tier 4/column/weapons/laser_weapon.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/column_laser.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
 damage_per_second = 65.0
 insight_scaling = 0.4
 timer_color = Color(1, 0.3, 0.45, 1)

@@ -16,7 +16,7 @@ effect_overrides = {
 [sub_resource type="Resource" id="Resource_amesc"]
 script = ExtResource("2_hrlva")
 shard = 7
-description = "It deals {damage_share%} of Maximum Health."
+description = "It deals {damage_share%} of Maximum Health as damage of your attack's damage type."
 effect_overrides = {
 "damage_share": 0.14
 }
@@ -29,6 +29,6 @@ second_shard = 7
 might_ward = 35.0
 wrack_chance = 0.15
 effect = ExtResource("2_effect")
-description = "Whenever you debuff or crowd-control an enemy, roll your Wrack Chance: on a success it takes {damage_share%} of its Maximum Health as damage. Each enemy at most once every {cooldown} seconds."
+description = "Whenever you debuff or crowd-control an enemy, roll your Wrack Chance: on a success it takes {damage_share%} of its Maximum Health as damage of your attack's damage type. Each enemy at most once every {cooldown} seconds."
 empowerments = Array[ExtResource("2_hrlva")]([SubResource("Resource_3uxb7"), SubResource("Resource_amesc")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

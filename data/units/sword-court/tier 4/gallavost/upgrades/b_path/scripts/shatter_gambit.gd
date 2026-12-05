@@ -20,6 +20,8 @@ const SHATTER_COLOR := Color(1.0, 1.0, 1.0, 1.0)   # the same pure gold as the t
 @export var max_sacrifice: float = 500.0
 ## Damage to each enemy no matter how much shield was sacrificed, even none.
 @export var base_damage: float = 100.0
+## ...plus this much per point of her Insight.
+@export var insight_scaling: float = 0.4
 ## Extra damage per point of shield sacrificed (0.65 = 65% of it).
 @export var damage_share: float = 0.65
 ## Seconds the shatter stuns every enemy it damages.
@@ -66,7 +68,7 @@ func _shatter(caster: BattleUnit) -> void:
 		return
 	var sacrificed := _drain_shield(caster, max_sacrifice)
 	_play_shatter(caster)
-	var amount := base_damage + sacrificed * damage_share
+	var amount := Stats.scaled(base_damage, insight_scaling, caster.get_stat(Stats.Stat.INSIGHT)) + sacrificed * damage_share
 	# Gambit damage can wrack if an item lets it: one roll for the whole shatter.
 	var wrack := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	amount *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)

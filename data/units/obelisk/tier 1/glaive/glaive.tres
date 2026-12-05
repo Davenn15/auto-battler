@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 1/glaive/upgrades/b_path/glaive_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://bh5mwced0g7jy" path="res://assets/glaive.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/glaive/glaive_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/glaive_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "glaive"
@@ -20,6 +23,8 @@ gambit = ExtResource("5")
 max_charge = 70.0
 starting_charge = 30.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 hovers = true
 might = 70.0
 insight = 90.0

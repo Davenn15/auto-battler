@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://gaav73rmcsot" path="res://data/units/obelisk/tier 2/barraj/upgrades/b_path/barraj_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://hsourwltjvqa" path="res://assets/bar.raj.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/barraj/barrage_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/barrage_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Barrage"
@@ -22,6 +25,8 @@ gambit = ExtResource("5")
 max_charge = 110.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 hovers = true
 might = 90.0
 celerity = 90.0

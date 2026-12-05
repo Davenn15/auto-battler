@@ -145,9 +145,9 @@ static func attack_cooldown(celerity: float) -> float:
 ## longer multiplies other Charge. false = the old rule: no Charge Regen, and Insight
 ## multiplies all Charge gained. The balance sim's --old-insight flag sets it false.
 static var insight_charge_regen := true
-## Charge per second each point of Insight adds to Charge Regen (100 Insight = +4/s, so
-## 25 Insight = +1/s).
-const INSIGHT_CHARGE_REGEN := 0.04
+## Charge per second each point of Insight adds to Charge Regen (100 Insight = +6/s, so
+## about 16.7 Insight = +1/s).
+const INSIGHT_CHARGE_REGEN := 0.06
 
 
 ## What all Charge gained is multiplied by. Old rule: Insight / 100 (200 builds charge

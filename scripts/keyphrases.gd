@@ -271,10 +271,13 @@ static func _escape(text: String) -> String:
 ## size: labels that show descriptions set it a little under their text (see style_label).
 const SCALING_ICON_SIZE := 10
 const SCALING_COLOR := Color(0.62, 0.63, 0.7)
-const STAT_WORDS := {"might": Shard.Kind.MIGHT, "insight": Shard.Kind.INSIGHT,
-		"celerity": Shard.Kind.CELERITY, "health": Shard.Kind.HEALTH}
-const STAT_OF_WORD := {"might": Stats.Stat.MIGHT, "insight": Stats.Stat.INSIGHT,
-		"celerity": Stats.Stat.CELERITY}
+## Ward words first, so "insight_ward_scaling" reads as Insight Ward, not Insight.
+const STAT_WORDS := {"might_ward": Shard.Kind.MIGHT_WARD, "insight_ward": Shard.Kind.INSIGHT_WARD,
+		"celerity_ward": Shard.Kind.CELERITY_WARD, "might": Shard.Kind.MIGHT,
+		"insight": Shard.Kind.INSIGHT, "celerity": Shard.Kind.CELERITY, "health": Shard.Kind.HEALTH}
+const STAT_OF_WORD := {"might_ward": Stats.Stat.MIGHT_WARD, "insight_ward": Stats.Stat.INSIGHT_WARD,
+		"celerity_ward": Stats.Stat.CELERITY_WARD, "might": Stats.Stat.MIGHT,
+		"insight": Stats.Stat.INSIGHT, "celerity": Stats.Stat.CELERITY}
 const TIME_TAGS := ["cc", "shieldtime"]
 
 static var _placeholder: RegEx
@@ -303,10 +306,14 @@ static func _with_numbers(text: String, ctx: DescriptionContext, uncoloured: boo
 		var words := _singular(text.substr(at, m.get_start() - at)) if singular_next else text.substr(at, m.get_start() - at)
 		out += _escape(words) if uncoloured else _format_words(words)
 		var number := _evaluate(m.get_string(1), ctx)
-		var damage_type := _damage_type_after(text.substr(m.get_end(), 40), ctx)
+		var after := text.substr(m.get_end(), 40)
+		var damage_type := _damage_type_after(after, ctx)
 		if damage_type >= 0 and number["main"] != "" and not uncoloured:   # a damage number: its type's colour
 			number["main"] = "[color=%s]%s[/color]" % [Stats.DAMAGE_TYPE_COLORS[damage_type].to_html(false), number["main"]]
 		out += _rich_number(number)
+		if damage_type >= 0 and _bare_damage_after(after):   # "{damage} damage": say its type, as it is now
+			var type_name: String = Stats.DAMAGE_TYPE_NAMES[damage_type]
+			out += " " + (type_name if uncoloured else "[color=%s]%s[/color]" % [Stats.DAMAGE_TYPE_COLORS[damage_type].to_html(false), type_name])
 		singular_next = _plain_number(number["main"]) == "1" and number["parts"].is_empty()   # "1 cell", not "1 cells"
 		at = m.get_end()
 	var rest := _singular(text.substr(at)) if singular_next else text.substr(at)
@@ -463,6 +470,10 @@ static func resolve_plain(text: String, ctx: DescriptionContext) -> String:
 			piece = ("(%s)" % joined) if piece == "" else "%s (%s)" % [piece, joined]
 		singular_next = number["main"] == "1" and pieces.is_empty()
 		out += piece
+		var after := text.substr(m.get_end(), 40)
+		var damage_type := _damage_type_after(after, ctx)
+		if damage_type >= 0 and _bare_damage_after(after):   # as in _with_numbers
+			out += " " + String(Stats.DAMAGE_TYPE_NAMES[damage_type])
 		at = m.get_end()
 	var rest := text.substr(at)
 	return out + (_singular(rest) if singular_next else rest)
@@ -487,6 +498,16 @@ static func _damage_type_after(after: String, ctx: DescriptionContext) -> int:
 	return int(own) if own != null else -1
 
 static var _damage_after: RegEx
+
+
+## True when `after` (the text after a number) is a bare " damage", with no type written:
+## the description leaves the type to the ability, and the number's label says it.
+static func _bare_damage_after(after: String) -> bool:
+	if _bare_damage == null:
+		_bare_damage = RegEx.create_from_string("^\\s+[Dd]amage\\b")
+	return _bare_damage.search(after) != null
+
+static var _bare_damage: RegEx
 
 
 ## `text` without BBCode tags ("[color=...]1[/color]" -> "1").

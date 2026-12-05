@@ -7,7 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_jih6p"]
 script = ExtResource("2_nsla7")
-description = "Bleed for {share%} of the damage dealt."
+description = "Bleed for {share%} of the damage dealt, as Pure Damage."
 effect_overrides = {
 "share": 0.5
 }
@@ -27,6 +27,6 @@ second_shard = 4
 might = 25.0
 insight = 20.0
 effect = ExtResource("2_effect")
-description = "Your Gambit damage also inflicts Bleed for {share%} of the damage dealt."
+description = "Your Gambit damage also inflicts Bleed for {share%} of the damage dealt, as Pure Damage."
 empowerments = Array[ExtResource("2_nsla7")]([SubResource("Resource_jih6p"), SubResource("Resource_2q60g")])
 metadata/_custom_type_script = "uid://c24ieqfh48rkj"

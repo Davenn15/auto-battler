@@ -9,6 +9,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Swarmed"
-description = "Every siphon drone launch also sends {bores_per_siphon} bore drones. Each deals {bore_damage} damage and Saps {ward_steal} of each of an enemy's Wards for the rest of combat."
+description = "Every siphon drone launch also sends {bores_per_siphon} bore drones. Each deals {bore_damage+bore_ward_scaling:might_ward+bore_ward_scaling:insight_ward+bore_ward_scaling:celerity_ward} Might damage and Saps {ward_steal} of each of an enemy's Wards for the rest of combat."
 passives = Array[ExtResource("2")]([ExtResource("3")])
 next_choices = Array[ExtResource("1")]([ExtResource("4"), ExtResource("5")])

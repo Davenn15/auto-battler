@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="GrouserAttack" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 2/grouser/grouser_attack.gd" id="1"]
+
+[resource]
+script = ExtResource("1")

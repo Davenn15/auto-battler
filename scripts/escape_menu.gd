@@ -21,6 +21,7 @@ var _main_page: VBoxContainer
 var _settings_page: VBoxContainer
 ## The volume rows on the Settings page: [slider, percent label, getter, setter].
 var _volume_rows: Array = []
+var _toggle_rows: Array = []   # [checkbox, getter] for each on/off setting
 
 
 func _init(leave: Callable = Callable()) -> void:
@@ -88,6 +89,9 @@ func _build_settings(page: VBoxContainer) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	page.add_child(grid)
 	_volume_row(grid, "Effects", GameSettings.effects_volume, GameSettings.set_effects_volume)
+	# Your units' sounds and the enemy's, each scaled again under Effects.
+	_volume_row(grid, "    Allies", GameSettings.ally_volume, GameSettings.set_ally_volume)
+	_volume_row(grid, "    Enemies", GameSettings.enemy_volume, GameSettings.set_enemy_volume)
 	# Music: a subheading over its own sliders, indented under it.
 	var music := Label.new()
 	music.text = "Music"
@@ -97,7 +101,20 @@ func _build_settings(page: VBoxContainer) -> void:
 	grid.add_child(Control.new())
 	_volume_row(grid, "    Combat", GameSettings.combat_music_volume, GameSettings.set_combat_music_volume)
 	_volume_row(grid, "    Menu", GameSettings.menu_music_volume, GameSettings.set_menu_music_volume)
+	# Units' own sounds: off, every unit uses the shared ones.
+	_toggle_row(page, "Unique Attack Sounds", GameSettings.unique_attack_sounds, GameSettings.set_unique_attack_sounds)
+	_toggle_row(page, "Unique Gambit Sounds", GameSettings.unique_gambit_sounds, GameSettings.set_unique_gambit_sounds)
 	page.add_child(_button("Back", _show_main))
+
+
+## One on/off setting as a checkbox. `getter` returns it; `setter(on)` applies and saves it.
+func _toggle_row(page: VBoxContainer, title: String, getter: Callable, setter: Callable) -> void:
+	var box := CheckBox.new()
+	box.text = title
+	box.focus_mode = Control.FOCUS_NONE
+	box.toggled.connect(func(on: bool): setter.call(on))
+	page.add_child(box)
+	_toggle_rows.append([box, getter])
 
 
 ## One volume setting: its name, a 0-100% slider and the percentage. `getter` returns the
@@ -144,6 +161,9 @@ func _sync_volume() -> void:
 		var slider: HSlider = row[0]
 		slider.set_value_no_signal(roundf(row[2].call() * 100.0))
 		row[1].text = "%d%%" % int(slider.value)
+	for row in _toggle_rows:
+		var box: CheckBox = row[0]
+		box.set_pressed_no_signal(row[1].call())
 
 
 func _show_settings() -> void:

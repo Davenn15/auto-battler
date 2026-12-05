@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_sbp")
 passive_name = "Soul Blades"
-description = "Hit Effect: Fire a soul blade at the enemy her pureblade is lodged in (or her attack target if none), dealing a Soul Torrent blade's damage."
+description = "Hit Effect: Fire a soul blade at the enemy her pureblade is lodged in (or her attack target if none), dealing a Soul Torrent blade's damage as Insight damage."

@@ -2,8 +2,12 @@
 
 [ext_resource type="Script" path="res://data/units/obelisk/tier 3/repl_k8r/replk4nt/self_repair_gambit.gd" id="1"]
 
+[ext_resource type="AudioStream" path="res://assets/sfx/units/replicant_self_repair.wav" id="22_snd"]
+
 [resource]
 script = ExtResource("1")
+sound = ExtResource("22_snd")
+sound_lead = 0.3
 gambit_name = "Self-Repair"
 cast_time = 0.3
 description = "Heals itself for {heal_share%|maxhp|heal}."

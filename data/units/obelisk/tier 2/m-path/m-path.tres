@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 2/m-path/upgrades/b_path/m-path_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://dd8i1c17v1y75" path="res://assets/m-path.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/m-path/m_path_attack.tres" id="20_atk"]
+[ext_resource type="AudioStream" path="res://assets/sfx/units/m_path_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "M-Path"
@@ -22,6 +25,8 @@ gambit = ExtResource("5")
 max_charge = 90.0
 starting_charge = 40.0
 sprite = ExtResource("8")
+attack_animation = ExtResource("20_atk")
+attack_sound = ExtResource("21_snd")
 might = 70.0
 insight = 95.0
 celerity = 90.0

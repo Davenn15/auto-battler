@@ -9,6 +9,10 @@
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 4/ctrl_r/upgrades/b_path/ctrl_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://cbr154g1a4l4l" path="res://assets/Controller.png" id="8"]
 
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 4/ctrl_r/controller_attack.tres" id="20_atk"]
+
+[ext_resource type="AudioStream" path="res://assets/sfx/units/controller_attack.wav" id="21_snd"]
+
 [resource]
 script = ExtResource("1")
 display_name = "Controller"
@@ -19,6 +23,8 @@ passives = Array[ExtResource("2")]([ExtResource("4")])
 gambit = ExtResource("5")
 starting_charge = 40.0
 sprite = ExtResource("8")
+attack_sound = ExtResource("21_snd")
+attack_animation = ExtResource("20_atk")
 might = 90.0
 insight = 90.0
 celerity = 80.0

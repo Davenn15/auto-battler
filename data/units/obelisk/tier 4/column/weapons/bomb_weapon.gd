@@ -12,6 +12,10 @@ extends ColumnWeapon
 @export var speed: float = 260.0
 
 
+func sounds_on_fire() -> bool:
+	return false   # it plays as the bomb bursts
+
+
 func fire(unit: BattleUnit) -> bool:
 	var target: BattleUnit = null
 	for node in unit.get_tree().get_nodes_in_group("units"):
@@ -32,6 +36,7 @@ func fire(unit: BattleUnit) -> bool:
 	bomb.team = unit.team
 	bomb.grid = unit.grid
 	bomb.z_index = 14
+	bomb.sound = fire_sound(unit.team)
 	unit.get_parent().add_child(bomb)
 	bomb.start(unit.global_position + Vector2(0, -20))
 	return true
@@ -59,6 +64,7 @@ class Bomb extends Node2D:
 	var _length := 1.0
 	var height := 0.0
 	var _time := 0.0        # crackle, on screen only
+	var sound: AudioStream   # played as it bursts (the weapon's fire sound)
 
 	func start(from: Vector2) -> void:
 		_from = from
@@ -90,6 +96,7 @@ class Bomb extends Node2D:
 				get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)
 		if KeepsakeVfx.enabled():
 			KeepsakeVfx.missile_blast(get_parent(), global_position, (radius_cells + 0.5) * grid.cell_spacing(), ColumnWeapon.COLOR)
+		Sfx.play(get_tree(), sound, Sfx.ATTACK_VOLUME_DB, 0.06, Sfx.team_bus(team))
 		queue_free()
 
 	func _process(delta: float) -> void:

@@ -5,8 +5,8 @@ extends Passive
 ## combat: Health Share of his max health, his Wards and Might (his base stats, buffs and
 ## levels included), never moves or attacks, and every Volley Interval seconds fires a
 ## volley of Volley Missiles of his Gambit's missiles (Barrage's homing missiles on A,
-## Injector missiles on B) at Damage Share of their damage. Its attack bar shows the volley
-## timer.
+## Injector missiles on B) at Damage Share of their damage, at enemies anywhere on the
+## board. Its attack bar shows the volley timer.
 
 const PROFILE := preload("res://data/units/obelisk/tier 2/barraj/mortar_drone/mortar_drone.tres")
 const UNIT_SCENE := preload("res://scenes/battle_unit.tscn")
@@ -49,6 +49,7 @@ class UplinkStatus extends Status:
 		# After add_summon (start_combat clears statuses).
 		var volley := unit.gambit.duplicate() as Gambit
 		volley.missiles = effect.volley_missiles
+		volley.whole_board = true   # it can't move, so it reaches the whole board
 		volley.damage *= effect.damage_share
 		volley.might_scaling *= effect.damage_share
 		drone.add_status(MortarStatus.new(volley, effect.volley_interval))
@@ -66,7 +67,7 @@ class UplinkStatus extends Status:
 
 
 ## On the drone: never moves or attacks; fires a volley every Interval seconds (it waits,
-## bar full, while no enemy is in reach).
+## bar full, while no enemy is left).
 class MortarStatus extends Status:
 	var volley: Gambit
 	var interval: float
