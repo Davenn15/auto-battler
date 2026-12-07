@@ -43,7 +43,7 @@ const PHRASES := [
 	["coil", "", "\\bCoil(?:s|ed|ing)?\\b"],
 	# The Grit keyword (see Grit): part of each hit spread over a few seconds.
 	["grit", "", "\\bGrit\\b"],
-	# The Scar keyword (see Scar): part of each hit healed back a few seconds later.
+	# The Scar keyword (see Scar): every few seconds, heal part of the damage taken since.
 	["scar", "", "\\bScar\\b"],
 	# The Voltage keyword (see VoltageStatus): stacks of Insight and Celerity. Capital V only.
 	["voltage", "", "\\bVoltage\\b"],
@@ -318,6 +318,39 @@ static func _with_numbers(text: String, ctx: DescriptionContext, uncoloured: boo
 		at = m.get_end()
 	var rest := _singular(text.substr(at)) if singular_next else text.substr(at)
 	return out + (_escape(rest) if uncoloured else _format_words(rest))
+
+
+## One description for several versions of an Ascension (a family's tiers), as BBCode:
+## where their numbers differ, every version's in its own colour, "15 / 25" (`colors`: one
+## per version). Versions whose texts differ instead get a line each, led by `labels`.
+static func format_versions(versions: Array, colors: Array, labels: Array) -> String:
+	var text: String = versions[0].description
+	if not versions.all(func(v): return v.description == text):
+		var lines: PackedStringArray = []
+		for i in versions.size():
+			lines.append("[color=%s]%s[/color] %s" % [colors[i].to_html(false), labels[i],
+					format(versions[i].description, versions[i].description_context())])
+		return "\n".join(lines)
+	var contexts: Array = versions.map(func(v): return v.description_context())
+	var out := ""
+	var at := 0
+	var singular_next := false
+	for m in _placeholder_regex().search_all(text):
+		var words := text.substr(at, m.get_start() - at)
+		out += _format_words(_singular(words) if singular_next else words)
+		var shown: Array = contexts.map(func(ctx): return _rich_number(_evaluate(m.get_string(1), ctx)))
+		var same := shown.all(func(s): return s == shown[0])
+		if same:
+			out += shown[0]
+		else:
+			var coloured: PackedStringArray = []
+			for i in shown.size():
+				coloured.append("[color=%s]%s[/color]" % [colors[i].to_html(false), shown[i]])
+			out += " / ".join(coloured)
+		singular_next = same and shown[0] == "1"   # "1 second", not "1 seconds"
+		at = m.get_end()
+	var rest := text.substr(at)
+	return out + _format_words(_singular(rest) if singular_next else rest)
 
 
 ## Works out one placeholder: {"main": the number to show ("" when only the breakdown

@@ -42,8 +42,9 @@ func on_cast(caster: BattleUnit) -> void:
 func execute(caster: BattleUnit) -> void:
 	if not is_instance_valid(caster) or not caster.alive:
 		return
-	var halo = caster.get_meta(HALO_META, null)
+	var halo = null   # none when effects are off (get_meta with a null default still errors)
 	if caster.has_meta(HALO_META):
+		halo = caster.get_meta(HALO_META)
 		caster.remove_meta(HALO_META)
 	var enemy := lodged_enemy(caster)
 	if enemy == null:

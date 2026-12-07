@@ -40,6 +40,7 @@ func execute(caster: BattleUnit) -> void:
 		if unit.team == caster.team:
 			_apply(unit, BellowedStatus.new(id, ally_might_bonus, regen, duration))
 		else:
+			BattleUnit.gambit_hit_next(caster, unit)   # can be Parried (Counterspell)
 			var dealt := unit.take_damage(BattleUnit.damage_bonus(caster, unit, hit_damage), wrack, damage_type)
 			BattleUnit.gambit_damage_dealt(caster, unit, dealt)   # Gambit damage (see BattleUnit)
 			caster.get_tree().call_group("damage_tracker", "record_damage", id, dealt, true, self)

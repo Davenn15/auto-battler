@@ -34,6 +34,7 @@ func execute(caster: BattleUnit) -> void:
 	for enemy in lifted:
 		if not is_instance_valid(enemy) or not enemy.alive:
 			continue
+		BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 		var dealt := enemy.take_damage(enemy.max_health * max_health_share, 0, Stats.DamageType.MIGHT, false, caster)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)

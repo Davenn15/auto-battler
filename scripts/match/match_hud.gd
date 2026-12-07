@@ -268,7 +268,7 @@ static func describe_shop_unit(data: UnitData, owned: ArmyUnit, shop_note := tru
 		passives.append_array(upgrade.passives)
 	gambit = Upgrade.gambit_after(data, chosen)   # with its upgrades' bonuses, for the numbers
 	var lines := PackedStringArray()
-	var title := "[b]%s[/b]   [color=#9a9aa5]tier %d[/color]" % [data.get_title(), data.tier]
+	var title := "[b]%s[/b]   [color=#9a9aa5]tier %d[/color]" % [FactionFont.unit_bbcode(data), data.tier]
 	if owned != null:
 		title += "   [color=#66a6ff]yours: %s[/color]" % owned.label()
 	lines.append(title)
@@ -1039,7 +1039,7 @@ func _ascension_card(ascension: Ascension, on_pressed: Callable) -> Button:
 	if not ascension.is_chosen() and not ascension.favors_beams and not ascension.affected_units.is_empty():
 		heroes = "[center][color=#c8b46e]%s[/color][/center]" % ascension.affected_names()
 	var for_units := "[center][color=#%s]Tier %d[/color]%s[/center]" % [AscensionTierLook.color_of(ascension).to_html(false), AscensionTierLook.tier_of(ascension), for_text]
-	text.text = "[center][b]%s[/b][/center]%s%s\n%s" % [ascension.get_display_name(), heroes, for_units, Keyphrases.format(ascension.description, ascension.description_context())]
+	text.text = "[center][b]%s[/b][/center]%s%s\n%s" % [FactionFont.ascension_bbcode(ascension), heroes, for_units, Keyphrases.format(ascension.description, ascension.description_context())]
 	card.add_child(text)
 	return card
 
@@ -1627,7 +1627,7 @@ func _refresh_shop() -> void:
 		button.add_child(picture)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 10)
-		var title := "%s (T%d)" % [data.get_title(), data.tier]
+		var title := "%s (T%d)" % [FactionFont.unit_bbcode(data), data.tier]
 		var cost := ""
 		match info["kind"]:
 			"buy":

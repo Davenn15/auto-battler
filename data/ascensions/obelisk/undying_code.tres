@@ -7,12 +7,12 @@
 [sub_resource type="Resource" id="Effect_tier3"]
 script = ExtResource("3")
 might = 40.0
-vampirism = 0.15
+vampirism = 0.25
 
 [sub_resource type="Resource" id="Effect_tier4"]
 script = ExtResource("3")
 might = 60.0
-vampirism = 0.25
+vampirism = 0.4
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")

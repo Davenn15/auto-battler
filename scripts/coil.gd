@@ -4,12 +4,19 @@ extends Status
 ## Silence it still gains Charge; it just can't spend it until the Coil ends). It's crowd
 ## control: Immovability shortens it, 100 or more ignores it, and an item that lets control
 ## effects wrack lengthens it. Coiling a unit that's already Coiled keeps whichever Coil is
-## longer (and the newer source). Furnace's Gambit uses it.
+## longer (and the newer source). Furnace's Gambit uses it. When one runs out, the army that
+## applied it may spread it on (Winding Wires, see WindingWiresEffect).
 
 ## How much a Coil Hinders by unless the source says otherwise.
 const HINDER_SHARE := 0.4
 
 var time_left: float
+## Its length as it landed (after Immovability; the longer one's when refreshed).
+var applied := 0.0
+## The side that Coiled it (its source's team, or what the caller gave), 0 if unknown.
+var team := 0
+## False for a Winding Wires spread that was lengthened to its minimum: it spreads no further.
+var spreads := true
 ## Who Coiled it (untyped: may be freed), and their instance id.
 var source
 var source_id := 0
@@ -18,7 +25,8 @@ var source_id := 0
 ## Coils `target` for `duration` seconds, Hindering it by `hinder_share` for as long.
 ## `source` (optional) is who did it: its items may wrack the Coil longer. Returns the Coil
 ## on the target (a refreshed one if it was already Coiled), or null if it didn't land.
-static func apply(target: BattleUnit, duration: float, source_unit = null, hinder_share := HINDER_SHARE) -> Coil:
+## `by_team` is the side doing it when there's no source unit (an Ascension's Coils).
+static func apply(target: BattleUnit, duration: float, source_unit = null, hinder_share := HINDER_SHARE, by_team := 0) -> Coil:
 	if target == null or not target.alive or duration <= 0.0:
 		return null
 	if is_instance_valid(source_unit):
@@ -34,15 +42,23 @@ static func apply(target: BattleUnit, duration: float, source_unit = null, hinde
 	if is_instance_valid(source_unit):
 		for status in source_unit.statuses.duplicate():
 			status.on_control_applied(source_unit, target)
+	var side: int = source_unit.team if is_instance_valid(source_unit) else by_team
 	for status in target.statuses:
 		if status is Coil:
+			if duration >= status.time_left:
+				status.applied = duration
+				status.spreads = true   # a fresh, longer Coil: it may spread again
 			status.time_left = maxf(status.time_left, duration)
 			status._set_source(source_unit)
+			if side != 0:
+				status.team = side
 			target.show_float_text("Coiled", COLOR)
 			target.crowd_controlled.emit(target)
 			return status
 	var coil := Coil.new()
 	coil.time_left = duration
+	coil.applied = duration
+	coil.team = side
 	coil._set_source(source_unit)
 	target.add_status(coil)
 	return coil
@@ -112,6 +128,7 @@ func tick(unit: BattleUnit, delta: float) -> void:
 	time_left -= delta
 	if time_left <= 0.0:
 		unit.remove_status(self)
+		WindingWiresEffect.spread(self, unit)   # ran its course: it may spread on
 
 
 ## The Coil's look: three dark grey cable bands round the unit's body. The back half of each

@@ -74,6 +74,7 @@ func _arrive() -> void:
 	if is_instance_valid(target) and target.alive:
 		var unit: BattleUnit = target
 		var caster := shooter as BattleUnit if is_instance_valid(shooter) else null
+		BattleUnit.gambit_hit_next(caster, unit)   # can be Parried (Counterspell)
 		var dealt := unit.take_damage(damage, wrack_level, damage_type, false, caster)
 		BattleUnit.gambit_damage_dealt(caster, unit, dealt)
 		get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

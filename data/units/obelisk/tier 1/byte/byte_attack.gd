@@ -45,7 +45,7 @@ func play(unit: BattleUnit, target: BattleUnit, aim: float, interval: float, _co
 	tween.parallel().tween_property(node, "rotation", 0.0, 0.32 * k)
 
 
-func _pulse(unit: BattleUnit, target: BattleUnit) -> void:
+func _pulse(unit: BattleUnit, target) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := PulseRings.new()

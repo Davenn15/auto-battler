@@ -1,7 +1,7 @@
 class_name LastingWardsEffect
 extends Passive
 ## Grouser's hero Ascension: every Bolster to his Wards, from any source (his A1 Ward Steal,
-## an ally's buff, Glory...), lasts the rest of combat, and the Breaks he puts
+## an ally's buff...), lasts the rest of combat, and the Breaks he puts
 ## on enemies (his passive's shred, A's, Clamp's) never wear off.
 ##
 ## Bolsters: his WardTracker measures what each status adds to each Ward. When what it

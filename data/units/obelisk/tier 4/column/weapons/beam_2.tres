@@ -6,6 +6,7 @@
 script = ExtResource("1")
 interval = 1.8
 slot = 1
+note = 5
 portal = Vector2(30.5, -2.5)
 passive_name = "Beam II"
 description = "A second Beam, at a different enemy in range when there is one, dealing {damage_share%} of a normal attack."

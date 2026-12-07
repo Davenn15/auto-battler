@@ -41,11 +41,16 @@ func execute(caster: BattleUnit) -> void:
 	target.add_status(mark)
 	var links := BeamLinks.new(caster)
 	var fan := Beam.FanLines.new()   # extra Beams (Beam's hero Ascension)
+	links.style = BeamStatus.BeamLine.Style.FOCUS   # a laser sight: thin hot core, a reticle on the target
+	fan.style = links.style
+	var hum := BeamLinks.gambit_hum(caster, Sfx.FOCUS_BEAM_LOOP)   # brighter and piercing, on Beam's note
 	var beams := {}   # enemy instance id -> its BeamngBeamStatus (used as a damage helper)
 	var kills := 0
 	var elapsed := 0.0
 	var tick_left := 0.0
 	var charging := 0.0   # a new target: the Beam charges up first (Beam.retarget_time)
+	var firing_time := 0.0   # seconds on the current target, for the ramp
+	var maxed := false   # reached Max Ramp on this target already (Beam.reached_max_ramp)
 	while elapsed < duration:
 		caster.lock_for(0.1)   # channelling: a frame at a time, so it ends cleanly
 		await caster.get_tree().physics_frame
@@ -62,6 +67,8 @@ func execute(caster: BattleUnit) -> void:
 			mark = FocusMarkStatus.new(caster, mark_share)
 			target.add_status(mark)
 			charging = Beam.retarget_time(caster.get_attack_cooldown())
+			firing_time = 0.0
+			maxed = false
 			tick_left = 0.0
 		var delta := caster.get_physics_process_delta_time()
 		elapsed += delta
@@ -82,7 +89,16 @@ func execute(caster: BattleUnit) -> void:
 		fan.show(caster, extras, BeamngPassive.COLOR)
 		if charging > 0.0:
 			charging -= delta * beam_settings.charge_up_speed
+			hum.set_playing(caster, false)
+			links.set_ramp(0.0)
 			continue
+		firing_time += delta
+		var ramp := Beam.ramp_bonus(beam_settings, firing_time)   # the whole chain ramps together
+		links.set_ramp(ramp)
+		hum.set_playing(caster, not caster.previewing)
+		if not maxed and Beam.at_max_ramp(beam_settings, ramp):
+			maxed = true
+			Beam.reached_max_ramp(caster, chain + extras)
 		tick_left -= delta
 		while tick_left <= 0.0:
 			tick_left += Beam.tick_interval(caster.get_attack_cooldown())
@@ -105,10 +121,12 @@ func execute(caster: BattleUnit) -> void:
 					beam.from_gambit = true   # its ticks are Gambit damage
 					beam._target = enemy
 					beams[enemy.get_instance_id()] = beam
+				beam.ramp_now = ramp
 				beam._fire_tick(caster, enemy, share)
 	for beam in beams.values():
 		if _alive(caster):
 			beam._flush(caster)   # the last partial attack's effects
+	hum.stop()
 	links.clear()
 	fan.clear()
 	if is_instance_valid(target) and target.statuses.has(mark):

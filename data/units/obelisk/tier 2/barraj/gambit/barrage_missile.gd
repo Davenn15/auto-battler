@@ -93,6 +93,7 @@ func _explode() -> void:
 	for unit in caught:
 		if unit.alive:
 			var amount := damage if unit == main else damage * SPLASH_SHARE
+			BattleUnit.gambit_hit_next(shooter, unit)   # can be Parried (Counterspell)
 			var dealt := unit.take_damage(amount, wrack_level, damage_type, false, attacker)
 			BattleUnit.gambit_damage_dealt(shooter, unit, dealt)   # Gambit damage (see BattleUnit)
 			get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

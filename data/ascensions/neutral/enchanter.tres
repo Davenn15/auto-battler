@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/enchanter_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Resource_enchanter"]
+script = ExtResource("2")
+heal = 20.0
+insight_scaling = 0.3
+shield = 30.0
+shield_duration = 3.0
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Neutral Enchanter"
+description = "Choose one of your units: it gains the Hit Effect: send a spectral butterfly to the injured ally within its attack range with the lowest health %. It heals them for {heal+insight_scaling|heal} and Shields them for {shield|shield} for {shield_duration|shieldtime} seconds. With no injured ally in range, it goes to the ally targeted by the most enemies."
+tier = 3
+target = 1
+effect = SubResource("Resource_enchanter")

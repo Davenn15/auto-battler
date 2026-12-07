@@ -22,6 +22,8 @@ static func strike(caster, target: BattleUnit, amount: float, type: int, source,
 	if unit != null and gambit:
 		wrack = unit.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 		amount *= unit.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
+	if gambit:
+		BattleUnit.gambit_hit_next(unit, target)   # can be Parried (Counterspell)
 	var dealt := target.take_damage(BattleUnit.damage_bonus(unit, target, amount), wrack, type)
 	if unit != null:
 		if gambit:

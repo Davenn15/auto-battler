@@ -40,7 +40,7 @@ func _fire_tick(unit: BattleUnit, enemy: BattleUnit, share: float) -> void:
 	if chips == null or chips.chips <= 0 or not _alive(enemy):
 		return
 	var base := Stats.attack_damage(unit.get_stat(Stats.Stat.MIGHT)) * damage_multiplier(unit, enemy)
-	var hit := base * share * chips.passive.chip_share * chips.chips
+	var hit := base * (1.0 + ramp_now) * share * chips.passive.chip_share * chips.chips   # they ramp with her beam
 	var dealt := enemy.take_damage(hit, 0, unit.get_attack_damage_type(), unit.ignores_wards(), unit, false)
 	unit.get_tree().call_group("damage_tracker", "record_damage", unit.get_credit_id(), dealt, true, self)
 	_dealt += dealt

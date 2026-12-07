@@ -81,6 +81,7 @@ static func hit_enemy(caster: BattleUnit, enemy: BattleUnit, amount: float, wrac
 			ward = status.modify_target_ward(caster, enemy, ward, wrack)
 		amount *= Stats.ward_multiplier(ward * (1.0 - ignore) if ward > 0.0 else ward)
 		skip_wards = true   # already applied, at the lowered value
+	BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 	var dealt := enemy.take_damage(amount, wrack, type, skip_wards, caster)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, caster.gambit)

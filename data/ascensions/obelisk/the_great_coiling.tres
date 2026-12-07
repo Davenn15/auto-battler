@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+[ext_resource type="Script" path="res://data/ascensions/effects/great_coiling_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="Effect_tier2"]
+script = ExtResource("3")
+interval = 15.0
+duration = 2.0
+
+[sub_resource type="Resource" id="Effect_tier4"]
+script = ExtResource("3")
+interval = 10.0
+duration = 2.0
+
+[sub_resource type="Resource" id="Ascension_tier2"]
+script = ExtResource("2")
+description = "Every {interval} seconds in combat, all enemies are Coiled for {duration} seconds."
+tier = 2
+effect = SubResource("Effect_tier2")
+
+[sub_resource type="Resource" id="Ascension_tier4"]
+script = ExtResource("2")
+description = "Every {interval} seconds in combat, all enemies are Coiled for {duration} seconds."
+tier = 4
+effect = SubResource("Effect_tier4")
+
+[resource]
+script = ExtResource("1")
+family_name = "The Great Coiling"
+versions = Array[ExtResource("2")]([SubResource("Ascension_tier2"), SubResource("Ascension_tier4")])

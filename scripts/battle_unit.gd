@@ -294,7 +294,7 @@ var ascensions: Array[Ascension] = []
 ## Stats this unit has gained for the rest of the match, {Stats.Stat: amount}, from its
 ## ArmyUnit. Added to its base stats. Set before the unit enters the tree.
 var match_stats: Dictionary = {}
-## Stacks of Glory from earlier fights: each raises its base max health, attributes and Wards by
+## Stacks of Glory from earlier fights: each raises its base max health and attributes by
 ## GLORY_SHARE. Set before the unit enters the tree.
 var glory: int = 0
 ## Its owner's Aura-sink boost (MatchRules.sink_aura): base attributes and max health are this
@@ -311,8 +311,8 @@ const MATCH_HEALTH := 100
 ## back to its ArmyUnit afterwards like match_gains (see ArmySpawner.collect_match_gains).
 var match_items_lost: Array[Keepsake] = []
 const GLORY_SHARE := 0.05
-const GLORY_STATS := [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY,
-		Stats.Stat.MIGHT_WARD, Stats.Stat.INSIGHT_WARD, Stats.Stat.CELERITY_WARD]
+## Glory raises these and max health (not Wards).
+const GLORY_STATS := [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY]
 ## Base stats before Glory, so Glory gained mid-fight adds the same 5% of them.
 var _base_before_glory: Dictionary = {}
 ## Base max health before Glory (and before Keepsakes and Ascensions), for the same reason.
@@ -2676,6 +2676,44 @@ func bonus_attack(enemy: BattleUnit) -> int:
 	_attack_cooldown_total = total
 	return level
 
+## The next hit on `p_target` this frame is a one-off Gambit hit from `caster` (the unit,
+## its instance id, or a freed unit): call it right before that take_damage, so the target
+## can Parry it (Status.try_parry_gambit). Not for damage over time (pools, beams, ticks).
+static func gambit_hit_next(caster, p_target: BattleUnit) -> void:
+	if typeof(caster) == TYPE_INT:   # not `is int`: `is` errors on a freed caster
+		caster = instance_from_id(caster) if caster != 0 else null
+	if not is_instance_valid(caster) or not caster is BattleUnit or not is_instance_valid(p_target):
+		_gambit_mark_target = 0
+		return
+	_gambit_mark_caster = caster.get_instance_id()
+	_gambit_mark_target = p_target.get_instance_id()
+	_gambit_mark_frame = Engine.get_physics_frames()
+
+static var _gambit_mark_caster := 0
+static var _gambit_mark_target := 0
+static var _gambit_mark_frame := -1
+
+
+## The living enemy whose Gambit hit is landing on this unit now (see gambit_hit_next), or
+## null. Clears the mark either way.
+func _take_gambit_mark() -> BattleUnit:
+	if _gambit_mark_target != get_instance_id() or _gambit_mark_frame != Engine.get_physics_frames():
+		return null
+	_gambit_mark_target = 0
+	var caster := instance_from_id(_gambit_mark_caster) as BattleUnit
+	if caster == null or not caster.alive or caster.team == team:
+		return null
+	return caster
+
+
+## Gives this unit's statuses a chance to Parry a Gambit hit from `caster`.
+func try_parry_gambit(caster: BattleUnit) -> bool:
+	for status in statuses.duplicate():
+		if status.try_parry_gambit(self, caster):
+			return true
+	return false
+
+
 ## The damage type of the last hit any unit took. Damage reports (record_damage) come
 ## right after take_damage, so the damage meter reads this to sort damage by type.
 static var last_damage_type: int = Stats.DamageType.MIGHT
@@ -2688,9 +2726,16 @@ static var last_damage_type: int = Stats.DamageType.MIGHT
 func take_damage(amount: float, wrack_level: int = 0, damage_type: int = Stats.DamageType.MIGHT,
 		ignore_ward: bool = false, attacker: BattleUnit = null, show_numbers: bool = true,
 		pass_through: bool = false) -> float:
+	var gambit_caster := _take_gambit_mark()
 	if not alive or previewing:
 		return 0.0   # previewing: the planner's preview, where nothing lands
 	_take_source(attacker)
+	# A one-off Gambit hit can be Parried (Counterspell): take part, a spell bolt carries
+	# the rest back at the caster.
+	if gambit_caster != null and amount > 0.0 and try_parry_gambit(gambit_caster):
+		SpellBolt.launch(self, gambit_caster, amount * (1.0 - Projectile.PARRY_TAKEN), wrack_level,
+				damage_type, ignore_ward)
+		amount *= Projectile.PARRY_TAKEN
 	if damage_type == Stats.DamageType.PURE:
 		ignore_ward = true
 	elif ignore_ward and not pass_through:

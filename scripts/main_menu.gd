@@ -372,14 +372,19 @@ func _save_address(address: String) -> void:
 	config.save(SETTINGS_PATH)
 
 
-## Whether the Glossary is open over the menu.
 ## Quits and starts again with the same command line, so a run from the project reads
 ## every script and resource fresh from disk.
+## The project's folder is passed explicitly: get_cmdline_args() leaves out engine arguments
+## like --path, so without it a run started from the editor (whose working folder isn't
+## the project's) relaunches into no project at all.
 func _reload_game() -> void:
-	OS.set_restart_on_exit(true, OS.get_cmdline_args())
+	var args := PackedStringArray(["--path", ProjectSettings.globalize_path("res://").trim_suffix("/")])
+	args.append_array(OS.get_cmdline_args())
+	OS.set_restart_on_exit(true, args)
 	get_tree().quit()
 
 
+## Whether the Glossary is open over the menu.
 func _glossary_open() -> bool:
 	return get_children().any(func(child): return child is Glossary)
 

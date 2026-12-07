@@ -5,22 +5,105 @@ extends RefCounted
 ##   - Scour's attack, Beam's attack and Mother-Chip's B attack (and her Chips' beams),
 ##     all built on BeamStatus;
 ##   - Column's two beam weapons (ColumnBeamWeapon);
-##   - Beam's Focus Beam (FocusBeamGambit) and Shield Beam (ShieldBeamGambit).
+##   - Beam's Focus Beam (FocusBeamGambit) and Shield Beam (ShieldBeamGambit);
+##   - Battery's A2 railgun beam (RailgunGambit with a Beam Duration): a Gambit Beam that
+##     ramps over its own duration. It counts for has_beam (Ascension offers) but isn't an
+##     attack Beam, so Laser Optics still gives Battery one (has_beam_of_its_own).
 ##
 ## Every Beam reads its Settings each frame, so effects (an Ascension's effect, say) can
 ## change all Beams at once: give the unit a Status whose modify_beam() adjusts them. The
 ## Settings say which kind of Beam is asking, so an effect can pick only some.
 ## New Beams should read Settings too, and use ricochet_targets() for extra ricochets.
 
-enum Kind { ATTACK, WEAPON, FOCUS, SHIELD }
+enum Kind { ATTACK, WEAPON, FOCUS, SHIELD, RAILGUN }
 
 ## Every Beam's rhythm. A Beam ticks TICKS_PER_ATTACK times per attack interval (its unit's,
 ## or a Column weapon's own), each tick dealing or shielding its share all at once: so it
 ## delivers exactly as much per second as before, and Celerity makes the ticks come faster.
-## After switching to a new target it charges up for RETARGET_SHARE of an attack interval
+## After switching to a new target it calibrates for RETARGET_SHARE of an attack interval
 ## first (also faster with Celerity). Each tick sends a bright pulse down the beam.
 const TICKS_PER_ATTACK := 4
-const RETARGET_SHARE := 1.0 / 3.0
+const RETARGET_SHARE := 2.0 / 3.0
+
+## Every Beam ramps up the longer it stays on one target: its damage (or shielding) grows by
+## its Ramp Speed each second of firing, up to its Max Ramp, and starts over on a new
+## target. These are every Beam's own; Statuses add to them (Settings.ramp_speed, max_ramp).
+const RAMP_SPEED := 0.05   # +5% a second
+const MAX_RAMP := 1.0      # up to +100%
+
+
+## How much a Beam's ramp adds after `firing_time` seconds on one target (0.3 = +30%).
+static func ramp_bonus(beam: Settings, firing_time: float) -> float:
+	return clampf(beam.ramp_speed * firing_time, 0.0, maxf(beam.max_ramp, 0.0))
+
+
+## True once a Beam's ramp has reached its Max Ramp (a Max Ramp of 0 or less never counts).
+static func at_max_ramp(beam: Settings, ramp: float) -> bool:
+	return beam.max_ramp > 0.0 and ramp >= beam.max_ramp - 0.0001
+
+
+## A damaging Beam of `caster` just reached its Max Ramp on its target: tells every Status
+## on the caster (on_beam_max_ramp), with every enemy the Beam is hitting now. Each Beam
+## calls this once per lock-on (Target Acquisition).
+static func reached_max_ramp(caster: BattleUnit, enemies: Array) -> void:
+	if caster == null or not caster.alive or caster.previewing:
+		return
+	for status in caster.statuses.duplicate():
+		status.on_beam_max_ramp(caster, enemies)
+
+
+## True if `unit` has any Beam now: an attack Beam, a Beam Gambit, or Laser Optics (which
+## makes its attack one once combat starts).
+static func unit_has_beam(unit: BattleUnit) -> bool:
+	if unit == null:
+		return false
+	if has_beam_of_its_own(unit):
+		return true
+	return laser_optics_of(unit) != null
+
+
+## True if `unit` has a Beam of its own (not counting Laser Optics): a Beam status now, or,
+## before combat, a Beam passive or Beam Gambit among its abilities.
+static func has_beam_of_its_own(unit: BattleUnit) -> bool:
+	if has_attack_beam(unit) or unit.gambit is FocusBeamGambit or unit.gambit is ShieldBeamGambit:
+		return true
+	for passive in unit.passives:
+		if is_beam_passive(passive):
+			return true
+	return false
+
+
+## True for a passive that gives its unit a Beam (see has_beam).
+static func is_beam_passive(passive) -> bool:
+	return passive is BeamPassive or passive is BeamngPassive or passive is ColumnBeamWeapon or passive is MotherBeamPassive
+
+
+## The Laser Optics effect `unit` has (from an Ascension), or null.
+static func laser_optics_of(unit: BattleUnit) -> LaserOpticsEffect:
+	for ascension in unit.ascensions:
+		if ascension != null and ascension.effect is LaserOpticsEffect and ascension.applies_to(unit.data):
+			return ascension.effect
+	return null
+
+
+## [Ramp Speed, Max Ramp] to show for `unit`'s Beams: its attack Beam's settings in combat;
+## before combat (no Beam statuses yet), the base plus what its Cutting upgrades and Laser
+## Optics will add.
+static func shown_ramp(unit: BattleUnit) -> Array:
+	if unit.active and has_attack_beam(unit):
+		var beam := settings(unit, Kind.ATTACK)
+		return [beam.ramp_speed, beam.max_ramp]
+	var speed := RAMP_SPEED
+	var cap := MAX_RAMP
+	for passive in unit.passives:
+		if passive is BeamBoostPassive:
+			speed += passive.damage_ramp_per_second
+			cap += passive.max_damage_ramp
+	var optics := laser_optics_of(unit)
+	if optics != null and has_beam_of_its_own(unit):
+		speed += optics.ramp_speed
+		cap += optics.max_ramp
+	return [speed, cap]
 
 ## True while an attack Beam runs its once-per-attack effects (its on_attack calls), so an
 ## effect that counts Beam ticks itself (Frame's Compassing) can skip those.
@@ -62,14 +145,18 @@ static func retarget_time(attack_interval: float) -> float:
 ## change them in modify_beam().
 class Settings extends RefCounted:
 	var caster: BattleUnit
-	## Which Beam is asking: an attack beam, a Column weapon, Focus Beam or Shield Beam.
+	## Which Beam is asking: an attack beam, a Column weapon, Focus Beam, Shield Beam or
+	## Battery's railgun beam.
 	var kind: Kind
 	## Extra reach, in hex cells. (For attack beams this is added to the unit's attack range.)
 	var range_bonus: int = 0
 	## How fast the Beam delivers its damage or shielding: 1.3 = 30% more per second.
 	var rate: float = 1.0
-	## How fast a Beam's ramp builds up (Scour's damage and Wrack ramps): 2 = twice as fast.
-	var ramp_speed: float = 1.0
+	## Ramp Speed: how much the Beam's damage (or shielding) grows each second it stays on
+	## one target (0.05 = +5% a second).
+	var ramp_speed: float = RAMP_SPEED
+	## Max Ramp: the most the ramp can add (1.0 = +100%).
+	var max_ramp: float = MAX_RAMP
 	## How fast a Beam charges up after switching targets: 2 = half the delay.
 	var charge_up_speed: float = 1.0
 	## Extra targets the Beam ricochets to from its (last) target, on top of any it has.
@@ -107,17 +194,22 @@ static func has_beam(data: UnitData, path: Array) -> bool:
 	var passives: Array = data.passives.duplicate()
 	var gambits: Array = [data.gambit]
 	var choices := data.upgrades
+	var railgun_beam := false   # Battery's A2 sets a Beam Duration on its railgun
 	for pick in path:
 		if pick < 0 or pick >= choices.size():
 			break
 		passives.append_array(choices[pick].passives)
 		gambits.append(choices[pick].gambit)
+		if choices[pick].gambit_overrides.get("beam_duration", 0.0) > 0.0:
+			railgun_beam = true
 		choices = choices[pick].next_choices
 	for passive in passives:
-		if passive is BeamPassive or passive is BeamngPassive or passive is ColumnBeamWeapon or passive is MotherBeamPassive:
+		if is_beam_passive(passive):
 			return true
 	for gambit in gambits:
 		if gambit is FocusBeamGambit or gambit is ShieldBeamGambit:
+			return true
+		if gambit is RailgunGambit and (railgun_beam or gambit.beam_duration > 0.0):
 			return true
 	return false
 
@@ -188,10 +280,13 @@ static func hit_ricochets(caster: BattleUnit, targets: Array, hit: float) -> flo
 ## The lines of a caster's extra Beams on screen: one from the caster to each target.
 class FanLines extends RefCounted:
 	var _lines: Array = []   # one RicochetLines per extra Beam
+	var style: BeamStatus.BeamLine.Style = BeamStatus.BeamLine.Style.NORMAL   # drawn like the Gambit's own beam
 
 	func show(caster: BattleUnit, targets: Array, color: Color) -> void:
 		while _lines.size() < targets.size():
-			_lines.append(RicochetLines.new())
+			var lines := RicochetLines.new()
+			lines.style = style
+			_lines.append(lines)
 		for i in _lines.size():
 			if i < targets.size():
 				_lines[i].show(caster, [targets[i]], color)
@@ -211,6 +306,7 @@ class FanLines extends RefCounted:
 class RicochetLines extends RefCounted:
 	var _links: BeamLinks = null
 	var _from = null   # untyped: may be freed
+	var style: BeamStatus.BeamLine.Style = BeamStatus.BeamLine.Style.NORMAL
 
 	## Draws `from` -> targets[0] -> targets[1] ..., or nothing when `targets` is empty.
 	func show(from: BattleUnit, targets: Array, color: Color) -> void:
@@ -220,6 +316,7 @@ class RicochetLines extends RefCounted:
 		if _links == null or _from != from:
 			clear()
 			_links = BeamLinks.new(from)
+			_links.style = style
 			_from = from
 		_links.show(targets, color)
 

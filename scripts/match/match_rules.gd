@@ -456,6 +456,13 @@ static func ascension_pool(faction: String) -> Array[Ascension]:
 	return found
 
 
+## Forgets the loaded pools, so the next ascension_pool reads the folders again (after the
+## balance editor adds or removes a version, see AscensionFamilyEdit).
+static func reload_ascensions() -> void:
+	_ascension_pools.clear()
+	_ascensions_by_key.clear()
+
+
 ## Every Ascension in `dir` and the folders inside it (e.g. "tier 1"). An AscensionFamily
 ## file adds each of its versions.
 static func _collect_ascensions(dir: String, pool: Array[Ascension]) -> void:
@@ -497,17 +504,21 @@ static func ascension_by_key(key: String) -> Ascension:
 
 
 ## Up to ASCENSION_OFFERS random Ascensions for the Encounter of `round_number`: that
-## Encounter's tier only, leaving out any version of one the player already has. Empty
-## past tier 4 or when that pool has none left (the Encounter is then skipped).
+## Encounter's tier only, leaving out any version of one the player already has. Never two
+## Hero Ascensions for the same unit at once (see Ascension.shares_hero_with). Empty past
+## tier 4 or when that pool has none left (the Encounter is then skipped).
 static func roll_ascension_offers(player: PlayerState, round_number: int, exclude: Array = []) -> void:
 	var pool := _offerable(player, round_number).filter(func(a): return not exclude.has(a))
 	var weights: Array = pool.map(func(a): return ascension_weight(player, a))
 	player.ascension_offers.clear()
 	while player.ascension_offers.size() < ASCENSION_OFFERS and not pool.is_empty():
 		var pick := _weighted_pick(weights)
-		player.ascension_offers.append(pool[pick])
-		pool.remove_at(pick)
-		weights.remove_at(pick)
+		var picked: Ascension = pool[pick]
+		player.ascension_offers.append(picked)
+		for i in range(pool.size() - 1, -1, -1):   # it, and any other Hero for its unit(s)
+			if i == pick or pool[i].shares_hero_with(picked):
+				pool.remove_at(i)
+				weights.remove_at(i)
 
 
 ## A random index into `weights`, each as likely as its weight.
@@ -539,17 +550,27 @@ static func _offerable(player: PlayerState, round_number: int) -> Array[Ascensio
 	return result
 
 
-## What a reroll could bring: offerable, not on offer, and not rerolled away this Encounter.
-static func _reroll_pool(player: PlayerState, round_number: int) -> Array[Ascension]:
+## What rerolling the card in `slot` could bring: offerable, not on offer, not rerolled away
+## this Encounter, and no Hero for a unit another card's Hero is for (the card being
+## rerolled doesn't count: it's going).
+static func _reroll_pool(player: PlayerState, round_number: int, slot: int) -> Array[Ascension]:
+	var staying: Array = []
+	for i in player.ascension_offers.size():
+		if i != slot:
+			staying.append(player.ascension_offers[i])
 	var result: Array[Ascension] = []
 	result.assign(_offerable(player, round_number).filter(func(a): return not player.ascension_offers.has(a) \
-			and not player.ascension_rerolled_away.has(a)))
+			and not player.ascension_rerolled_away.has(a) and not staying.any(func(o): return a.shares_hero_with(o))))
 	return result
 
 
-## True if rerolling a card would show an Ascension not already on offer (or rerolled away).
+## True if rerolling some card that can still be rerolled would show an Ascension not
+## already on offer (or rerolled away).
 static func can_reroll_ascensions(player: PlayerState, round_number: int) -> bool:
-	return not _reroll_pool(player, round_number).is_empty()
+	for slot in player.ascension_offers.size():
+		if slot_rerollable(player, slot) and not _reroll_pool(player, round_number, slot).is_empty():
+			return true
+	return false
 
 
 ## True if the card in `slot` hasn't been rerolled yet this Encounter.
@@ -571,9 +592,9 @@ static func reset_ascension_rerolls(player: PlayerState) -> void:
 static func reroll_ascension(player: PlayerState, round_number: int, slot: int) -> bool:
 	if not slot_rerollable(player, slot):
 		return false
-	if player.reserve < player.ascension_reroll_cost or not can_reroll_ascensions(player, round_number):
+	var pool := _reroll_pool(player, round_number, slot)
+	if player.reserve < player.ascension_reroll_cost or pool.is_empty():
 		return false
-	var pool := _reroll_pool(player, round_number)
 	var weights: Array = pool.map(func(a): return ascension_weight(player, a))
 	player.reserve -= player.ascension_reroll_cost
 	player.spent(0, player.ascension_reroll_cost)

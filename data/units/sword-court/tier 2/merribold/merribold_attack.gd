@@ -68,7 +68,7 @@ func _side(dir: Vector2) -> float:
 	return 1.0 if dir.x >= 0.0 else -1.0
 
 
-func _cleave(unit: BattleUnit, target: BattleUnit, aim: float) -> void:
+func _cleave(unit: BattleUnit, target, aim: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var arc := CleaveArc.new()

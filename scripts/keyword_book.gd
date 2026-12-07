@@ -17,7 +17,7 @@ const BOX_BORDER := Color(0.38, 0.38, 0.44)
 ## (they sit inside a [hint="..."] tag).
 const ENTRIES := {
 	"grit": ["Grit", "X% of each hit you take is spread over 4 seconds. Grit over 100 gives 10 max health per point."],
-	"scar": ["Scar", "Heal back X% of each hit you take 3 seconds later."],
+	"scar": ["Scar", "Every 4 seconds, heal for X% of the damage you took during that time."],
 	"vampirism": ["Vampirism", "Heal for X% of the damage you deal."],
 	"swiftness": ["Swiftness", "Attack while casting your Gambit, and playing it doesn't reset your attack cooldown. Extra instances: +20 Celerity each."],
 	"spellwrack": ["Spellwrack", "Your Gambit damage can Wrack. Extra instances: +20% Gambit Wrack Damage each."],
@@ -33,7 +33,7 @@ const ENTRIES := {
 	"hyper": ["Hyper-Wrack", "Wracks twice: multiplied by 1 + Wrack Damage two times."],
 	"uber": ["Uber-Wrack", "Wracks three times: multiplied by 1 + Wrack Damage three times."],
 	"pure": ["Pure Damage", "Ignores Wards and can't be dodged or reduced. Only Shields absorb it."],
-	"beam": ["Beam", "A continuous beam that hits its target 4 times per attack."],
+	"beam": ["Beam", "A continuous beam that hits its target 4 times per attack. It ramps up the longer it stays on one target: its damage (or shielding) grows by its Ramp Speed (5% a second) up to its Max Ramp (+100%), and starts over on a new target. It takes 2/3 of an attack to calibrate onto each new target."],
 	"revive": ["Reconstruct", "Comes back after dying with some health, then loses more health every second until it dies again."],
 	"starburn": ["Starburn", "Deals Insight damage that ramps up over its duration, then pops for a burst of Pure Damage."],
 	"hiteffect": ["Hit Effect", "An extra effect that triggers each time the attack hits."],

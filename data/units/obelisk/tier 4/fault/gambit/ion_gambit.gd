@@ -74,6 +74,7 @@ func _bolt_hit(caster, target: BattleUnit, state: Dictionary) -> void:
 	hit *= 1.0 + SegVulnerability.bonus_against(target, caster.get_credit_id())
 	var wrack: int = caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	hit *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
+	BattleUnit.gambit_hit_next(caster, target)   # can be Parried (Counterspell)
 	var dealt := target.take_damage(BattleUnit.damage_bonus(caster, target, hit), wrack, Stats.DamageType.INSIGHT)
 	BattleUnit.gambit_damage_dealt(caster, target, dealt)
 	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)

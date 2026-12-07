@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+[ext_resource type="Script" path="res://data/ascensions/effects/winding_wires_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="Effect_tier1"]
+script = ExtResource("3")
+share = 0.3
+min_duration = 1.0
+
+[sub_resource type="Resource" id="Effect_tier2"]
+script = ExtResource("3")
+share = 0.5
+min_duration = 1.0
+
+[sub_resource type="Resource" id="Effect_tier3"]
+script = ExtResource("3")
+share = 0.8
+min_duration = 1.0
+
+[sub_resource type="Resource" id="Ascension_tier1"]
+script = ExtResource("2")
+description = "When one of your Coils on an enemy ends, {share%} of its duration (at least {min_duration} second) spreads to the nearest enemy that isn't Coiled. Spread Coils spread again, unless they were lengthened to {min_duration} second."
+tier = 1
+effect = SubResource("Effect_tier1")
+
+[sub_resource type="Resource" id="Ascension_tier2"]
+script = ExtResource("2")
+description = "When one of your Coils on an enemy ends, {share%} of its duration (at least {min_duration} second) spreads to the nearest enemy that isn't Coiled. Spread Coils spread again, unless they were lengthened to {min_duration} second."
+tier = 2
+effect = SubResource("Effect_tier2")
+
+[sub_resource type="Resource" id="Ascension_tier3"]
+script = ExtResource("2")
+description = "When one of your Coils on an enemy ends, {share%} of its duration (at least {min_duration} second) spreads to the nearest enemy that isn't Coiled. Spread Coils spread again, unless they were lengthened to {min_duration} second."
+tier = 3
+effect = SubResource("Effect_tier3")
+
+[resource]
+script = ExtResource("1")
+family_name = "Winding Wires"
+versions = Array[ExtResource("2")]([SubResource("Ascension_tier1"), SubResource("Ascension_tier2"), SubResource("Ascension_tier3")])

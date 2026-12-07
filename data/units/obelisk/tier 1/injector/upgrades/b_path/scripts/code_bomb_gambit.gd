@@ -134,6 +134,7 @@ class CodeBomb extends Node2D:
 			if caster != null and caster.alive:
 				level = caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 				amount *= caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
+			BattleUnit.gambit_hit_next(caster, unit)   # can be Parried (Counterspell)
 			var dealt := unit.take_damage(amount, level, damage_type, false, caster if caster != null and caster.alive else null)
 			if caster != null and caster.alive:
 				BattleUnit.gambit_damage_dealt(caster, unit, dealt)

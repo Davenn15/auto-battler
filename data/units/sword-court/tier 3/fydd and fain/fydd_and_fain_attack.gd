@@ -69,7 +69,7 @@ func _squeeze(interval: float) -> float:
 	return minf(1.0, interval * MAX_SHARE / TIME)
 
 
-func _melee_arc(unit: BattleUnit, target: BattleUnit, aim: float) -> void:
+func _melee_arc(unit: BattleUnit, target, aim: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var arc := MeleeArc.new()

@@ -43,6 +43,7 @@ func _physics_process(delta: float) -> void:
 
 func _hit(enemy: BattleUnit) -> void:
 	var credit := caster.get_credit_id()   # before the hit, in case it changes anything
+	BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 	var dealt := enemy.take_damage(gambit.hit_damage(caster), 0, gambit.damage_type, false, caster)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 	get_tree().call_group("damage_tracker", "record_damage", credit, dealt, true, self)

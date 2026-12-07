@@ -8,7 +8,7 @@ extends Passive
 
 ## Share of each hit that comes back (0.2 = 20% Scar).
 @export_range(0.0, 1.0, 0.05) var share: float = 0.2
-## Unused: Scar always comes back after Stats.SCAR_DELAY seconds. Kept so saved files load.
+## Unused: Scar always heals every Stats.SCAR_INTERVAL seconds. Kept so saved files load.
 @export var delay: float = 3.0
 ## Share of the healing he receives that's stored (0.4 = 40%).
 @export var store_share: float = 0.4

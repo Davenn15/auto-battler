@@ -59,7 +59,7 @@ static func _side(aim: float) -> float:
 	return 1.0 if cos(aim) >= 0.0 else -1.0
 
 
-func _sweep(unit: BattleUnit, target: BattleUnit, aim: float) -> void:
+func _sweep(unit: BattleUnit, target, aim: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := ClothSweep.new()

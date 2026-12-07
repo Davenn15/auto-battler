@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+[ext_resource type="Script" path="res://data/ascensions/effects/overflowing_charge_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="Effect_tier2"]
+script = ExtResource("3")
+regen = 15.0
+charge_per_health = 0.25
+
+[sub_resource type="Resource" id="Effect_tier3"]
+script = ExtResource("3")
+regen = 25.0
+charge_per_health = 0.25
+
+[sub_resource type="Resource" id="Ascension_tier2"]
+script = ExtResource("2")
+description = "Gains {regen} Regeneration. Regeneration that would heal it past its max health becomes Charge instead: {charge_per_health} Charge per health."
+tier = 2
+target = 1
+requires_gambit = true
+effect = SubResource("Effect_tier2")
+
+[sub_resource type="Resource" id="Ascension_tier3"]
+script = ExtResource("2")
+description = "Gains {regen} Regeneration. Regeneration that would heal it past its max health becomes Charge instead: {charge_per_health} Charge per health."
+tier = 3
+target = 1
+requires_gambit = true
+effect = SubResource("Effect_tier3")
+
+[resource]
+script = ExtResource("1")
+family_name = "Overflowing Charge"
+versions = Array[ExtResource("2")]([SubResource("Ascension_tier2"), SubResource("Ascension_tier3")])

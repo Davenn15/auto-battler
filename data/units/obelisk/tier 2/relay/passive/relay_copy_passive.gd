@@ -17,11 +17,15 @@ func on_battle_start(unit: BattleUnit) -> void:
 	if source == null:
 		return
 	var names: PackedStringArray = []
+	var own_origin := BattleUnit.origin
 	for passive in source.data.passives:
 		if passive == null or passive is RelayCopyPassive:
 			continue
+		# What the copy does shows on the meters as "Handshake (Recycling)".
+		BattleUnit.origin = "%s (%s)" % [own_origin if own_origin != "" else passive_name, passive.passive_name]
 		passive.on_battle_start(unit)
 		names.append(passive.passive_name)
+	BattleUnit.origin = own_origin
 	if names.is_empty() or unit.previewing:
 		return
 	unit.add_status(CopyLinkStatus.new(source, ", ".join(names)))

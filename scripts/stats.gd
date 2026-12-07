@@ -15,9 +15,9 @@ enum Stat { MIGHT, INSIGHT, CELERITY, MIGHT_WARD, INSIGHT_WARD, CELERITY_WARD, W
 const IMMOVABILITY_WARDS := 0.5    # to each Ward per point over 100
 const GRIT_DURATION := 4.0         # seconds a held hit is spread over
 const GRIT_HEALTH := 10.0          # max health per point over 100
-## SCAR: that many percent of the health each hit takes comes back as healing SCAR_DELAY
-## seconds later (see Scar). Sources add together.
-const SCAR_DELAY := 3.0
+## SCAR: every SCAR_INTERVAL seconds, the unit heals that many percent of the damage it took
+## during that time (see Scar). Sources add together.
+const SCAR_INTERVAL := 4.0
 
 ## The three kinds of damage. The order matches the "Might / Insight / Celerity" dropdown
 ## on UnitData and Gambits, so keep them in sync if you reorder or rename.

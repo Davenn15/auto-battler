@@ -43,11 +43,15 @@ func execute(caster: BattleUnit) -> void:
 	caster.show_float_text("Shield Beam", BeamngPassive.LIGHT)
 	var links := BeamLinks.new(caster)
 	var fan := Beam.FanLines.new()   # extra Beams (Beam's hero Ascension)
+	links.style = BeamStatus.BeamLine.Style.SHIELD   # a gentle wave: softly bowed, a pulsing ring round the ally
+	fan.style = links.style
+	var hum := BeamLinks.gambit_hum(caster, Sfx.SHIELD_BEAM_LOOP)   # an octave down and soft, on Beam's note
 	var shields := {}   # ally instance id -> its BeamShieldStatus
 	var given := 0.0
 	var elapsed := 0.0
 	var tick_left := 0.0
 	var charging := 0.0   # a new ally: the Beam charges up first (Beam.retarget_time)
+	var firing_time := 0.0   # seconds on the current ally, for the ramp
 	while elapsed < duration:
 		caster.lock_for(0.1)   # channelling: a frame at a time, so it ends cleanly
 		await caster.get_tree().physics_frame
@@ -60,6 +64,7 @@ func execute(caster: BattleUnit) -> void:
 				break
 			charging = Beam.retarget_time(caster.get_attack_cooldown())
 			tick_left = 0.0
+			firing_time = 0.0
 		var delta := caster.get_physics_process_delta_time()
 		elapsed += delta
 		var beam_settings := Beam.settings(caster, Beam.Kind.SHIELD)
@@ -72,14 +77,20 @@ func execute(caster: BattleUnit) -> void:
 		var own := chain.size()   # links past this are the Beam settings' extra ricochets
 		chain.append_array(Beam.ricochet_targets(caster, chain.back(), beam_settings.extra_ricochets,
 				beam_settings.ricochet_range, chain + [caster], true))
-		links.show(chain, BeamngPassive.LIGHT)
+		links.show(chain, BeamngPassive.COLOR)
 		var extras: Array = []
 		if beam_settings.extra_beams > 0:
 			extras = Beam.extra_beam_targets(caster, first, beam_settings.extra_beams, _range(caster), chain + [caster], true)
-		fan.show(caster, extras, BeamngPassive.LIGHT)
+		fan.show(caster, extras, BeamngPassive.COLOR)
 		if charging > 0.0:
 			charging -= delta * beam_settings.charge_up_speed
+			hum.set_playing(caster, false)
+			links.set_ramp(0.0)
 			continue
+		firing_time += delta
+		var ramp := Beam.ramp_bonus(beam_settings, firing_time)   # its shielding ramps up
+		links.set_ramp(ramp)
+		hum.set_playing(caster, not caster.previewing)
 		tick_left -= delta
 		if tick_left > 0.0:
 			continue
@@ -89,7 +100,7 @@ func execute(caster: BattleUnit) -> void:
 		links.pulse()
 		fan.pulse()
 		var per_second := Stats.scaled(shield_per_second, insight_scaling, caster.get_stat(Stats.Stat.INSIGHT)) \
-				* beam_settings.rate
+				* beam_settings.rate * (1.0 + ramp)
 		var fed: Array = chain + extras
 		for index in fed.size():
 			var ally = fed[index]
@@ -108,6 +119,7 @@ func execute(caster: BattleUnit) -> void:
 			amount = caster.outgoing_support(ally, amount, true, true)   # a Gambit shield
 			shield.feed(amount, caster.support_duration(ally, shield_linger, true), immovability)
 			given += amount
+	hum.stop()
 	links.clear()
 	fan.clear()
 	if is_instance_valid(caster) and caster.is_inside_tree():

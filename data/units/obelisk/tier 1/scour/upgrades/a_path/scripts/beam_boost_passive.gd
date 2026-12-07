@@ -1,10 +1,11 @@
 class_name BeamBoostPassive
 extends Passive
-## Scour's Cutting upgrades: his beam's damage and/or Wrack chance build up the longer it
-## stays on one target, and reset when it switches. Needs a BeamPassive on the same unit;
+## Scour's Cutting upgrades: more Ramp Speed and Max Ramp for his Beam (on top of every
+## Beam's own), and/or Wrack chance that builds up the longer the Beam stays on one target
+## and resets when it switches. Needs a BeamPassive on the same unit;
 ## upgrade passives run after the unit's own, so the beam already exists.
 
-## Extra damage per second of sustained fire (0.25 = +25%), up to Max Damage Ramp.
+## Extra Ramp Speed (0.075 = +7.5% a second) and Max Ramp (0.25 = +25%) for the Beam.
 @export var damage_ramp_per_second: float = 0.0
 @export var max_damage_ramp: float = 0.0
 ## Extra Wrack chance per second of sustained fire (0.1 = +10%), up to Max Wrack Ramp.

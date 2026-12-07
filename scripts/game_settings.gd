@@ -4,7 +4,8 @@ extends RefCounted
 ## effects (the "Sounds" bus), of combat music (the "CombatMusic" bus) and of menu music
 ## (the "MenuMusic" bus), the volumes of your own units' sounds and the enemy's (the
 ## "AllySounds" and "EnemySounds" buses, which both feed "Sounds"), whether units play their
-## own unique attack and Gambit sounds, and the Glossary tab (and
+## own unique attack and Gambit sounds, whether all sound stops while the window is
+## minimized (see MinimizeMute), and the Glossary tab (and
 ## Ascension pool) last open. Loaded and applied the first
 ## time anything asks, which is at the latest when the first sound or music plays, so no
 ## scene has to remember to.
@@ -22,6 +23,7 @@ static var _ally_volume := 1.0      # your units' sounds, on top of the effects 
 static var _enemy_volume := 1.0     # the enemy's units' sounds, likewise
 static var _unique_attack_sounds := true   # off: every unit uses the shared attack sounds
 static var _unique_gambit_sounds := true   # off: every Gambit uses the shared Gambit sound
+static var _mute_when_minimized := false   # on: no sound at all while the window is minimized
 static var _combat_music_volume := 1.0
 static var _menu_music_volume := 1.0
 
@@ -161,6 +163,7 @@ static func ensure_loaded() -> void:
 		_enemy_volume = clampf(float(config.get_value("sound", "enemy_volume", 1.0)), 0.0, 1.0)
 		_unique_attack_sounds = bool(config.get_value("sound", "unique_attack_sounds", true))
 		_unique_gambit_sounds = bool(config.get_value("sound", "unique_gambit_sounds", true))
+		_mute_when_minimized = bool(config.get_value("sound", "mute_when_minimized", false))
 		# The old single music volume (before combat and menu music had their own) seeds both.
 		var music := float(config.get_value("sound", "music_volume", 1.0))
 		_combat_music_volume = clampf(float(config.get_value("sound", "combat_music_volume", music)), 0.0, 1.0)
@@ -179,6 +182,7 @@ static func save() -> void:
 	config.set_value("sound", "enemy_volume", _enemy_volume)
 	config.set_value("sound", "unique_attack_sounds", _unique_attack_sounds)
 	config.set_value("sound", "unique_gambit_sounds", _unique_gambit_sounds)
+	config.set_value("sound", "mute_when_minimized", _mute_when_minimized)
 	config.set_value("sound", "combat_music_volume", _combat_music_volume)
 	config.set_value("sound", "menu_music_volume", _menu_music_volume)
 	config.set_value("glossary", "tab", _glossary_tab)
@@ -192,6 +196,7 @@ static func _apply() -> void:
 	_apply_bus(ENEMY_SOUNDS_BUS, _enemy_volume)
 	_apply_bus(COMBAT_MUSIC_BUS, _combat_music_volume)
 	_apply_bus(MENU_MUSIC_BUS, _menu_music_volume)
+	_watch_minimized()
 
 
 static func _apply_bus(bus_name: StringName, volume: float) -> void:
@@ -200,3 +205,55 @@ static func _apply_bus(bus_name: StringName, volume: float) -> void:
 		return
 	AudioServer.set_bus_mute(bus, volume <= 0.0)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(volume, 0.0001)))
+
+
+## True if every sound stops while the game's window is minimized.
+static func mute_when_minimized() -> bool:
+	ensure_loaded()
+	return _mute_when_minimized
+
+
+static func set_mute_when_minimized(on: bool) -> void:
+	ensure_loaded()
+	_mute_when_minimized = on
+	MinimizeMute.refresh()
+	save()
+
+
+## Starts watching for the window being minimized (see MinimizeMute), once.
+static func _watch_minimized() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null and DisplayServer.get_name() != "headless":
+		MinimizeMute.start(tree)
+		Sfx.watch_buttons(tree)   # every button's hover tap
+
+
+## Mutes the Master bus while the window is minimized and the setting is on; a few checks a
+## second (minimizing has no signal of its own on every system).
+class MinimizeMute extends Node:
+	const CHECK_EVERY := 0.25
+	static var _node: MinimizeMute = null
+	var _left := 0.0
+
+	static func start(tree: SceneTree) -> void:
+		if is_instance_valid(_node):
+			return
+		_node = MinimizeMute.new()
+		_node.name = "MinimizeMute"
+		_node.process_mode = Node.PROCESS_MODE_ALWAYS   # also while the game is paused
+		tree.root.add_child.call_deferred(_node)
+
+	## Applies the setting now (after it changes).
+	static func refresh() -> void:
+		if is_instance_valid(_node):
+			_node._check()
+
+	func _process(delta: float) -> void:
+		_left -= delta
+		if _left <= 0.0:
+			_left = CHECK_EVERY
+			_check()
+
+	func _check() -> void:
+		var minimized := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED
+		AudioServer.set_bus_mute(0, minimized and GameSettings._mute_when_minimized)   # bus 0 = Master

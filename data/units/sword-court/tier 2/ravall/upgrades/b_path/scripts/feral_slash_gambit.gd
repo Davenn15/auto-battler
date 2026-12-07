@@ -47,6 +47,7 @@ func _target(caster: BattleUnit) -> BattleUnit:
 func _strike(caster: BattleUnit, enemy: BattleUnit, amount: float) -> void:
 	var wrack := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	amount *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
+	BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 	var dealt := enemy.take_damage(amount, wrack, Stats.DamageType.MIGHT, false, caster)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)
 	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)

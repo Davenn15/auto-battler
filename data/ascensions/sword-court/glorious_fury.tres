@@ -6,13 +6,13 @@
 
 [sub_resource type="Resource" id="Effect_tier3"]
 script = ExtResource("3")
-wrack_chance_per_glory = 0.05
-wrack_damage_per_glory = 0.05
+wrack_chance_per_glory = 0.1
+wrack_damage_per_glory = 0.1
 
 [sub_resource type="Resource" id="Effect_tier4"]
 script = ExtResource("3")
-wrack_chance_per_glory = 0.1
-wrack_damage_per_glory = 0.1
+wrack_chance_per_glory = 0.15
+wrack_damage_per_glory = 0.15
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")

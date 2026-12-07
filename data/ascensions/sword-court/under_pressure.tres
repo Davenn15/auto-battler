@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/determination_stats_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+max_wrack_chance = 0.4
+max_wrack_damage = 0.2
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Under Pressure"
+description = "Choose one of your units: it gains Determination: +{max_wrack_chance%} Wrack Chance and +{max_wrack_damage%} Wrack Damage."
+tier = 1
+target = 1
+effect = SubResource("Effect")

@@ -36,6 +36,7 @@ func execute(caster: BattleUnit) -> void:
 	KeepsakeVfx.haywire_blast(caster, radius_cells)
 	caster.show_float_text("BOOM", HAYWIRE_COLOR)
 	for enemy in _enemies_near(caster, caster.cell):
+		BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 		var dealt := enemy.take_damage(hit, 0, Stats.DamageType.PURE, true, caster)   # always Pure Damage
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)

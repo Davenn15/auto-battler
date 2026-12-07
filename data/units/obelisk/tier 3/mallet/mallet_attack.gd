@@ -62,7 +62,7 @@ func _pivot(unit: BattleUnit) -> Vector2:
 	return Vector2(0, KeepsakeVfx._sprite_size(unit).y * PIVOT_DROP)
 
 
-func _smash(unit: BattleUnit, target: BattleUnit) -> void:
+func _smash(unit: BattleUnit, target) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := SmashImpact.new()

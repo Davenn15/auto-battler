@@ -53,6 +53,8 @@ class CompanionLink extends Status:
 	var companion = null   # untyped: may be freed
 	var might_per_hit := 0.0
 	var ward_per_hit := 0.0
+	## Mage's Best Friend (hero Ascension): Insight each gains per hit.
+	var insight_per_hit := 0.0
 	var self_multiplier := 1.0
 	var companion_multiplier := 1.0
 	var heal_share := 0.0
@@ -103,6 +105,8 @@ class CompanionLink extends Status:
 	## One hit's gains: to him, and to his Companion while it lives.
 	func gain() -> void:
 		var gains := {Stats.Stat.MIGHT: might_per_hit}
+		if insight_per_hit > 0.0:
+			gains[Stats.Stat.INSIGHT] = insight_per_hit
 		if ward_per_hit > 0.0:
 			gains[Stats.Stat.MIGHT_WARD] = ward_per_hit
 			gains[Stats.Stat.CELERITY_WARD] = ward_per_hit
@@ -179,16 +183,9 @@ class StackedGains extends PermanentStatStatus:
 
 
 ## A1: Determination: up to Amount Celerity, full at 25% health or below.
-class DeterminationCelerity extends Status:
+class DeterminationCelerity extends DeterminationBonus:
 	var amount := 0.0
 
 	func _init(p_amount: float) -> void:
 		amount = p_amount
-
-	func blocks_charge_gain(_unit: BattleUnit) -> bool:
-		return false
-
-	func modify_stat(unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
-		if stat == Stats.Stat.CELERITY:
-			return value + amount * Determination.share(unit)
-		return value
+		bonuses = {Stats.Stat.CELERITY: amount}

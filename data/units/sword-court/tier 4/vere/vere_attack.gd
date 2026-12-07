@@ -57,7 +57,7 @@ func _squeeze(interval: float) -> float:
 	return minf(1.0, interval * MAX_SHARE / TIME)
 
 
-func _swirl(unit: BattleUnit, target: BattleUnit) -> void:
+func _swirl(unit: BattleUnit, target) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := StarSwirl.new()

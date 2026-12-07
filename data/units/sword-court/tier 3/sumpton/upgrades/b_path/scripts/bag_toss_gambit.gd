@@ -105,6 +105,7 @@ func _land(bag, damage_amount: float, wrack: int, stun: float) -> void:
 			continue
 		if bag.grid.get_distance(bag.cell, enemy.cell) > landing_radius_cells:
 			continue
+		BattleUnit.gambit_hit_next(bag.get_credit_id(), enemy)   # can be Parried (Counterspell)
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(bag.get_credit_id(), enemy, damage_amount), wrack, Stats.DamageType.MIGHT)
 		BattleUnit.gambit_damage_dealt(bag.get_credit_id(), enemy, dealt)   # Gambit damage, credited to Sumpton (see BattleUnit)
 		bag.get_tree().call_group("damage_tracker", "record_damage", bag.get_credit_id(), dealt, true, self)

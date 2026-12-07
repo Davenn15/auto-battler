@@ -148,6 +148,7 @@ func _twirl_hits(caster: BattleUnit, from: Vector2, to: Vector2, amount: float, 
 			if ally_shield > 0.0:
 				unit.add_shield(ally_shield, ally_shield_duration, caster.get_instance_id(), false, true, self)
 			continue
+		BattleUnit.gambit_hit_next(caster, unit)   # can be Parried (Counterspell)
 		var dealt := unit.take_damage(BattleUnit.damage_bonus(caster, unit, amount), wrack, caster.get_attack_damage_type(), caster.ignores_wards())
 		BattleUnit.gambit_damage_dealt(caster, unit, dealt)   # Gambit damage (see BattleUnit)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)

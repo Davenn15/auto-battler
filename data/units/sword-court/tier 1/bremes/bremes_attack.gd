@@ -82,7 +82,7 @@ func _ghost(unit: BattleUnit, i: int) -> void:
 
 
 ## The crescent: an arc sweeping across the target from her side.
-func _crescent(unit: BattleUnit, target: BattleUnit, aim: float) -> void:
+func _crescent(unit: BattleUnit, target, aim: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var arc := Crescent.new()

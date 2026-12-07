@@ -13,10 +13,13 @@ const LIGHT := Color(1.0, 0.9, 0.8)
 @export var bonus_per_cell: float = 0.1
 ## Seconds the beam charges up after switching targets before it deals damage.
 @export var retarget_delay: float = 0.5
+## Its Beam hum's note (BeamTone.NOTES: 0 Root, 1 Minor 3rd, 2 4th, 3 5th, 4 Minor 7th, 5 Octave).
+@export_range(0, 5) var note: int = 3
 
 
 func on_battle_start(unit: BattleUnit) -> void:
 	var beam := BeamngBeamStatus.new(retarget_delay)
+	beam.note = note
 	beam.bonus_per_cell = bonus_per_cell
 	unit.add_status(beam)
 

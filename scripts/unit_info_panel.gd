@@ -575,7 +575,7 @@ func _upgrade_line(u: BattleUnit, path: Array, upgrade: Upgrade, has: bool, dept
 
 func _refresh_header(u: BattleUnit) -> void:
 	_portrait.texture = u.data.sprite if u.data != null else null
-	var title := u.data.get_title() if u.data != null else str(u.name)
+	var title := FactionFont.unit_bbcode(u.data) if u.data != null else str(u.name)   # in its faction's font
 	var adjective := UnitData.path_adjective(u.get_chosen_upgrades()) if u.data != null else ""
 	if adjective != "":   # "Mystical Bremes": the upgrade path's word, in the upgrade button's cyan
 		title = "[i][color=%s]%s[/color][/i] %s" % [MatchHud.UPGRADE_CYAN.to_html(false), adjective, title]
@@ -641,6 +641,10 @@ func _stat_table(u: BattleUnit) -> String:
 	extra.append(["Regen", "[b]%.1f/s[/b]" % u.get_health_regen()])
 	if Stats.insight_charge_regen and u.gambit != null:
 		extra.append(["Charge Regen", "[b]%.1f/s[/b]" % u.get_charge_regen()])
+	if Beam.unit_has_beam(u):   # every Beam's ramp (its attack Beam's, which most have)
+		var ramp := Beam.shown_ramp(u)
+		extra.append(["Ramp Speed", "[b]%s%%/s[/b]" % Keyphrases._number(ramp[0] * 100.0)])
+		extra.append(["Max Ramp", "[b]+%s%%[/b]" % Keyphrases._number(ramp[1] * 100.0)])
 	var dodge := u.get_dodge_chance()
 	if not u.active:   # Ascensions' dodge only starts working when combat does
 		for ascension in u.ascensions:

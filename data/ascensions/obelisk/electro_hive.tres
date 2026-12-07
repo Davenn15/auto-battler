@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+[ext_resource type="Script" path="res://data/ascensions/effects/electro_hive_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="Effect_tier1"]
+script = ExtResource("3")
+voltage_gain = 5.0
+damage_per_voltage = 10.0
+duration = 4.0
+
+[sub_resource type="Resource" id="Effect_tier2"]
+script = ExtResource("3")
+voltage_gain = 10.0
+damage_per_voltage = 15.0
+duration = 4.0
+
+[sub_resource type="Resource" id="Ascension_tier1"]
+script = ExtResource("2")
+description = "Gains {voltage_gain} Voltage each time it plays its Gambit. Each time it spends Voltage, it releases a swarm of Electromites at the nearest enemy, dealing {damage_per_voltage} Celerity damage per Voltage spent over {duration} seconds. More Electromites on the same enemy add to the rest and restart the time."
+tier = 1
+target = 1
+requires_gambit = true
+effect = SubResource("Effect_tier1")
+
+[sub_resource type="Resource" id="Ascension_tier2"]
+script = ExtResource("2")
+description = "Gains {voltage_gain} Voltage each time it plays its Gambit. Each time it spends Voltage, it releases a swarm of Electromites at the nearest enemy, dealing {damage_per_voltage} Celerity damage per Voltage spent over {duration} seconds. More Electromites on the same enemy add to the rest and restart the time."
+tier = 2
+target = 1
+requires_gambit = true
+effect = SubResource("Effect_tier2")
+
+[resource]
+script = ExtResource("1")
+family_name = "Electro-Hive"
+versions = Array[ExtResource("2")]([SubResource("Ascension_tier1"), SubResource("Ascension_tier2")])

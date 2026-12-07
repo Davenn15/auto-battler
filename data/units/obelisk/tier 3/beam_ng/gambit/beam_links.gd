@@ -6,6 +6,9 @@ extends RefCounted
 
 var _caster   # untyped: may be freed
 var _lines: Array = []   # BeamStatus.BeamLine, one per link
+## How its lines are drawn (BeamLine.Style): Focus Beam's laser sight puts its reticle on the
+## first link's target; Shield Beam's soft bow.
+var style: BeamStatus.BeamLine.Style = BeamStatus.BeamLine.Style.NORMAL
 
 
 func _init(caster: BattleUnit) -> void:
@@ -31,6 +34,15 @@ func show(chain: Array, color: Color) -> void:
 			line.target = chain[i]
 			line.firing = true
 			line.color = color
+			line.style = style
+			line.reticle = i == 0 and style == BeamStatus.BeamLine.Style.FOCUS
+
+
+## How far the Beam has ramped (Beam.ramp_bonus): every link draws thicker and brighter.
+func set_ramp(ramp: float) -> void:
+	for line in _lines:
+		if is_instance_valid(line):
+			line.ramp = ramp
 
 
 ## A tick: a pulse down every link that's showing.
@@ -45,6 +57,21 @@ func clear() -> void:
 		if is_instance_valid(line):
 			line.queue_free()
 	_lines.clear()
+
+
+## A Beam Gambit's own hum (Focus Beam's, Shield Beam's): `stream`, on the caster's Beam's note
+## (a free one if it has none), sharing the volume with the other Beams' hums. The Gambit turns
+## it on while the beam fires and stops it when it ends.
+static func gambit_hum(caster: BattleUnit, stream: AudioStream) -> Sfx.Loop:
+	var hum := Sfx.Loop.new(stream, BeamStatus.BEAM_HUM_GROUP, BeamStatus.BEAM_HUM_MAX)
+	var note := BeamTone.ANY
+	for status in caster.statuses:
+		if status is BeamStatus:
+			note = status.note
+			break
+	hum.pitch_scale = BeamTone.pitch(BeamTone.claim(hum, note))
+	hum.share_volume = true
+	return hum
 
 
 ## The ally of `caster` (not `caster`) within `range_cells` of `from`, not in `skip`, with the

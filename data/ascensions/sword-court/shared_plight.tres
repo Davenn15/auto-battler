@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/shared_plight_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+share = 0.25
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Shared Plight"
+description = "Your units give the rest of your army {share%} of their current Determination bonuses."
+tier = 4
+effect = SubResource("Effect")

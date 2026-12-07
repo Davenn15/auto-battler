@@ -104,6 +104,7 @@ func _build_settings(page: VBoxContainer) -> void:
 	# Units' own sounds: off, every unit uses the shared ones.
 	_toggle_row(page, "Unique Attack Sounds", GameSettings.unique_attack_sounds, GameSettings.set_unique_attack_sounds)
 	_toggle_row(page, "Unique Gambit Sounds", GameSettings.unique_gambit_sounds, GameSettings.set_unique_gambit_sounds)
+	_toggle_row(page, "Mute When Minimized", GameSettings.mute_when_minimized, GameSettings.set_mute_when_minimized)
 	page.add_child(_button("Back", _show_main))
 
 

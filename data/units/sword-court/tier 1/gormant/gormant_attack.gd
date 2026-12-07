@@ -50,7 +50,7 @@ func _lurch(unit: BattleUnit, tween: Tween, dir: Vector2, k: float) -> void:
 	tween.parallel().tween_property(unit.melee_motion, "scale", Vector2.ONE, 0.1 * k)
 
 
-func _tear(unit: BattleUnit, target: BattleUnit, aim: float) -> void:
+func _tear(unit: BattleUnit, target, aim: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := JaggedTear.new()

@@ -15,6 +15,8 @@ extends Passive
 @export_range(0.0, 2.0, 0.05) var hit_might_scaling: float = 0.2
 ## A2: how long a Node's Beam charges up after switching targets.
 @export var retarget_delay: float = 0.4
+## A2: its Nodes' Beam hum's note (BeamTone.NOTES: 0 Root, 1 Minor 3rd, 2 4th, 3 5th, 4 Minor 7th, 5 Octave).
+@export_range(0, 5) var note: int = 2
 
 
 func on_battle_start(unit: BattleUnit) -> void:
@@ -40,6 +42,7 @@ class LinkSource extends Status:
 			summon.add_status(ChargeBack.new(unit, passive.relay_charge))
 		if passive.beams:
 			var beam := NodeBeam.new(passive.retarget_delay)
+			beam.note = passive.note
 			var hit := BeamHit.new(passive.hit_damage, passive.hit_might_scaling)
 			beam.source_name = DamageSource.name_of(passive)   # the Node's damage is put down to this
 			hit.source_name = beam.source_name

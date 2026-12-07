@@ -57,6 +57,7 @@ func _strike(caster: BattleUnit, enemy, hit: float) -> void:
 		return   # someone died, or the battle ended mid-charge
 	var wrack := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	var amount := hit * caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
+	BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 	var dealt: float = enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)
 	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_instance_id(), dealt, true, self)

@@ -26,6 +26,32 @@ static func color_of(ascension: Ascension) -> Color:
 	return COLORS[tier_of(ascension)]
 
 
+## Draws a row of tier chips, one per tier in `tiers` (lowest first, left to right), in
+## `control`'s top-right corner, like add_chip's (a family card). Returns the row's width.
+static func add_chips(control: Control, tiers: Array) -> float:
+	var font := control.get_theme_default_font()
+	var widths: Array = tiers.map(func(t): return font.get_string_size(Ascension.NUMERALS[t],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT).x + 10.0)
+	var total := 0.0
+	for w in widths:
+		total += w + 2.0
+	control.draw.connect(func():
+		var x := control.size.x - total + 2.0
+		for i in tiers.size():
+			var chip := Rect2(Vector2(x, 0.0), Vector2(widths[i], CHIP_FONT + 4.0))
+			var style := StyleBoxFlat.new()
+			style.bg_color = COLORS[tiers[i]]
+			style.corner_radius_bottom_left = 4
+			style.corner_radius_bottom_right = 0 if i == tiers.size() - 1 else 4
+			style.corner_radius_top_right = 4 if i == tiers.size() - 1 else 0
+			control.draw_style_box(style, chip)
+			control.draw_string(font, Vector2(chip.position.x + 5.0, chip.position.y + CHIP_FONT + 1.0),
+					Ascension.NUMERALS[tiers[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, CHIP_FONT, CHIP_INK)
+			x += widths[i] + 2.0)
+	control.queue_redraw()
+	return total
+
+
 ## Draws the tier chip (the numeral on a tier-coloured tab) in `control`'s top-right corner,
 ## over its outline, every time it redraws.
 static func add_chip(control: Control, ascension: Ascension) -> void:

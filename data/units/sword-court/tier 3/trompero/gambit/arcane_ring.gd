@@ -108,6 +108,8 @@ class ChargeLock extends Status:
 ## the burst shows its own number.
 func _damage(enemy: BattleUnit, amount: float, wrack_level: int, ticking: bool = false) -> float:
 	amount *= pow(wrack_multiplier, wrack_level)
+	if not ticking:   # the burst can be Parried (Counterspell); its steady ticks can't
+		BattleUnit.gambit_hit_next(caster_id, enemy)
 	var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster_id, enemy, amount), wrack_level, damage_type, false, null, not ticking)
 	BattleUnit.gambit_damage_dealt(caster_id, enemy, dealt)   # Gambit damage (see BattleUnit)
 	if ticking:

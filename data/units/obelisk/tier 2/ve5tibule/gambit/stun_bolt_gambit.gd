@@ -66,6 +66,7 @@ func land(caster: BattleUnit, target: BattleUnit, hit: float) -> void:
 	if is_instance_valid(caster):
 		wrack = caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 		hit *= caster.effect_wrack_multiplier(wrack, Stats.EffectKind.GAMBIT_DAMAGE)
+	BattleUnit.gambit_hit_next(caster, target)   # can be Parried (Counterspell)
 	var dealt := target.take_damage(BattleUnit.damage_bonus(caster, target, hit), wrack, damage_type)
 	if is_instance_valid(caster):
 		BattleUnit.gambit_damage_dealt(caster, target, dealt)

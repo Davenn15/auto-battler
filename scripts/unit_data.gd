@@ -45,6 +45,9 @@ enum Placement { FRONT, SECOND_ROW, BACK, RANGED }
 @export var charge_per_damage: float = 0.03      # extra charge per point of damage taken
 
 @export var sprite: Texture2D
+## The unit's accent colour: what effects it gains later are drawn in (a Beam from Laser
+## Optics, say). Leave it transparent to have it picked from the sprite (UnitAccent).
+@export var accent_color: Color = Color(0, 0, 0, 0)
 ## Floats off the ground: a gentle bob over a shadow that shrinks as it rises. Picture only.
 @export var hovers: bool = false
 ## Its own melee attack animation, in place of the generic swing and lunge (none = generic).

@@ -38,7 +38,7 @@ func play(unit: BattleUnit, target: BattleUnit, aim: float, interval: float, _co
 	tween.tween_property(node, "position", Vector2.ZERO, 0.33 * k).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 
 
-func _snip(unit: BattleUnit, target: BattleUnit, aim: float) -> void:
+func _snip(unit: BattleUnit, target, aim: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := ClawSnip.new()

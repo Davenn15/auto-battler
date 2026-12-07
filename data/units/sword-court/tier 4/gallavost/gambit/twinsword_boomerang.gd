@@ -72,6 +72,7 @@ func _hit_along(from: Vector2, to: Vector2) -> void:
 				unit.add_shield(ally_shield, ally_shield_duration, thrower_id, false, true, self)
 			continue
 		_hit_ids[unit.get_instance_id()] = true
+		BattleUnit.gambit_hit_next(thrower_id, unit)   # can be Parried (Counterspell)
 		var dealt := unit.take_damage(BattleUnit.damage_bonus(thrower_id, unit, damage), wrack_level, damage_type, ignore_ward)
 		BattleUnit.gambit_damage_dealt(thrower_id, unit, dealt)   # Gambit damage (see BattleUnit)
 		get_tree().call_group("damage_tracker", "record_damage", thrower_id, dealt, true, self)

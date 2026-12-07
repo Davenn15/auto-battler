@@ -70,6 +70,11 @@ func on_healed(_unit: BattleUnit, _gained: float) -> void:
 func on_beam_tick(_unit: BattleUnit, _enemy: BattleUnit) -> void:
 	pass
 
+## Called when one of the unit's damaging Beams (attack Beams, Column's weapons, Focus Beam)
+## reaches its Max Ramp on a target, with every enemy it's hitting then (Target Acquisition).
+func on_beam_max_ramp(_unit: BattleUnit, _enemies: Array) -> void:
+	pass
+
 ## True for the Status that IS the unit's attack Beam (BeamStatus, Column's beam weapons).
 func is_attack_beam() -> bool:
 	return false
@@ -391,6 +396,12 @@ func try_reflect(_unit: BattleUnit, _projectile: Projectile) -> bool:
 ## it: the unit takes only Projectile.PARRY_TAKEN of the hit and the rest goes straight back
 ## at the attacker (Dorrigan's soul orb).
 func try_parry_melee(_unit: BattleUnit, _attacker: BattleUnit) -> bool:
+	return false
+
+## Called when a one-off Gambit hit from `caster` is about to land on the unit (not damage
+## over time; see BattleUnit.gambit_hit_next). Return true to Parry it: the unit takes only
+## Projectile.PARRY_TAKEN of the hit and a spell bolt carries the rest back (Counterspell).
+func try_parry_gambit(_unit: BattleUnit, _caster: BattleUnit) -> bool:
 	return false
 
 ## Lets a status change who the unit picks as its next target. `choice` is the nearest

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Ascension" format=3]
+
+[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="1"]
+[ext_resource type="Script" path="res://data/ascensions/effects/counterspell_effect.gd" id="2"]
+
+[sub_resource type="Resource" id="Effect"]
+script = ExtResource("2")
+parry_chance = 0.4
+
+[resource]
+script = ExtResource("1")
+ascension_name = "Counterspell"
+description = "Choose one of your units: it has a {parry_chance%} chance to Parry each Gambit hit it takes (not damage over time). Parried Gambit projectiles fly back; other Parried hits send a spell bolt back at the caster."
+tier = 2
+target = 1
+effect = SubResource("Effect")

@@ -47,7 +47,7 @@ func _shove(unit: BattleUnit, tween: Tween, dir: Vector2, k: float) -> void:
 
 
 ## The shield's impact rings, and a moment later the thrust.
-func _impact(unit: BattleUnit, target: BattleUnit, aim: float, k: float) -> void:
+func _impact(unit: BattleUnit, target, aim: float, k: float) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := BashFx.new()

@@ -35,6 +35,7 @@ func execute(caster: BattleUnit) -> void:
 		if closest.distance_to(unit.global_position) > spacing * 0.45:
 			continue
 		var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
+		BattleUnit.gambit_hit_next(caster, unit)   # can be Parried (Counterspell)
 		var dealt := unit.take_damage(hit * caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE),
 				level, damage_type, false, caster)
 		BattleUnit.gambit_damage_dealt(caster, unit, dealt)

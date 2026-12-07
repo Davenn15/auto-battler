@@ -79,12 +79,14 @@ var _tab := "units"
 ## (numbers become links) and the Balance tab.
 var _balance_on := false
 var _balance_links: Array = []
+var _balance_family: Array = []   # the Ascension family shown in Balance mode, by tier (Remove links index it)
 var _balance_button: Button
 var _balance_save: Button
 var _balance_revert: Button
 var _balance_sheet: BalanceSheet
 var _selected_ascension: Ascension = null
 var _ascension_card_styles: Array = []   # [ascension, StyleBoxFlat], to mark the pick
+var _family_card_styles: Array = []   # [[its versions], StyleBoxFlat]: family cards, likewise
 
 ## Called when the window closes.
 var on_back: Callable
@@ -159,6 +161,17 @@ func _ready() -> void:
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(fill)
+	_search_box = LineEdit.new()
+	_search_box.placeholder_text = "Search"
+	_search_box.clear_button_enabled = true
+	_search_box.custom_minimum_size = Vector2(SEARCH_WIDTH, 36)
+	_search_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_search_box.add_theme_font_size_override("font_size", 16)
+	_search_box.text_changed.connect(func(_text): _run_search())
+	header.add_child(_search_box)
+	var search_gap := Control.new()
+	search_gap.custom_minimum_size = Vector2(12, 0)
+	header.add_child(search_gap)
 	var close := Button.new()
 	close.text = "Close"
 	close.custom_minimum_size = Vector2(110, 40)
@@ -202,6 +215,16 @@ func _ready() -> void:
 		_balance_sheet.visible = false
 		_balance_sheet.on_change = func(): _refresh_selection()
 		body.add_child(_balance_sheet)
+	_search_scroll = ScrollContainer.new()
+	_search_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_search_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_search_scroll.visible = false
+	body.add_child(_search_scroll)
+	_search_results = VBoxContainer.new()
+	_search_results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_search_results.add_theme_constant_override("separation", 6)
+	_search_scroll.add_child(_search_results)
 	_build_detail(body)
 	_rebuild_factions()
 	_tab_buttons[_tab].set_pressed_no_signal(true)
@@ -210,6 +233,12 @@ func _ready() -> void:
 
 ## Switches between the Factions, Keepsakes and Ascensions tabs (closing the details panel).
 func _show_tab(tab: String) -> void:
+	if _searching():
+		_search_box.text = ""   # a tab button leaves the search
+		_search_scroll.visible = false
+		if _search_moved_pool:
+			_search_moved_pool = false
+			_fill_ascension_cards()
 	_tab = tab
 	GameSettings.set_glossary_view(_tab, _ascension_pool)
 	_hide_detail()
@@ -595,6 +624,7 @@ func _unit_tile(data: UnitData) -> Control:
 	tile.add_child(glow)
 	var name_label := Label.new()
 	name_label.text = data.get_title()
+	FactionFont.apply(name_label, MatchRules.faction_of(data))   # its faction's font
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.add_theme_color_override("font_color", NAME_COLOR)
 	name_label.add_theme_font_size_override("font_size", 10 if compact else 13)
@@ -913,7 +943,8 @@ func _ascension_layout(pool: String) -> Array:
 
 ## A group's [[tier, entries], ...] as [[pillar, entries], ...] instead: a section per pillar
 ## its Ascensions touch (Pillars.of_ascension, in Pillars.LIST order; one touching several is
-## in each), then {} for those touching none. Each section keeps the tier order (an Ascension
+## in each; a faction pool shows every one of its pillars, even one with none yet),
+## then {} for those touching none. Each section keeps the tier order (an Ascension
 ## offered in several tiers shows once, at its first).
 static func _regroup_by_pillar(by_tier: Array, pool: String) -> Array:
 	var ordered: Array = []
@@ -924,13 +955,13 @@ static func _regroup_by_pillar(by_tier: Array, pool: String) -> Array:
 			if not seen.has(key):
 				seen[key] = true
 				ordered.append(entry)
+	ordered = _group_families(ordered)
 	var result: Array = []
 	var touched := {}
 	for pillar in Pillars.LIST:
 		var members: Array = ordered.filter(func(entry):
-			var ascension: Ascension = entry[0] if entry is Array else entry
-			return Pillars.of_ascension(ascension, pool).has(pillar))
-		if not members.is_empty():
+			return Pillars.of_ascension(_entry_ascension(entry), pool).has(pillar))
+		if not members.is_empty() or (pool != "" and pillar["faction"] == pool):
 			result.append([pillar, members])
 			for entry in members:
 				touched[entry] = true
@@ -938,6 +969,45 @@ static func _regroup_by_pillar(by_tier: Array, pool: String) -> Array:
 	if not rest.is_empty():
 		result.append([{}, rest])
 	return result
+
+
+## `entries` with each family's versions (an AscensionFamily's tiers, or a chain linked by
+## Empowers) folded into one {"versions": [...by tier], "name": ...} entry, where its first
+## version was. Hero entries and Glorious Quest's quests stay as they are.
+static func _group_families(entries: Array) -> Array:
+	var groups := {}   # family root -> its versions
+	for entry in entries:
+		if entry is Ascension and entry.quest_of == null:
+			var root = entry.family_root()
+			if not groups.has(root):
+				groups[root] = []
+			groups[root].append(entry)
+	var result: Array = []
+	var placed := {}
+	for entry in entries:
+		if not (entry is Ascension and entry.quest_of == null):
+			result.append(entry)
+			continue
+		var root = entry.family_root()
+		var versions: Array = groups[root]
+		if versions.size() < 2:
+			result.append(entry)
+		elif not placed.has(root):
+			placed[root] = true
+			versions.sort_custom(func(a, b): return AscensionTierLook.tier_of(a) < AscensionTierLook.tier_of(b))
+			var name: String = root.family_name if root is AscensionFamily else versions[0].get_display_name()
+			result.append({"versions": versions, "name": name})
+	return result
+
+
+## The Ascension a card entry is about: the Ascension itself, a hero entry's [Ascension,
+## unit], or a family's first version.
+static func _entry_ascension(entry) -> Ascension:
+	if entry is Array:
+		return entry[0]
+	if entry is Dictionary:
+		return entry["versions"][0]
+	return entry
 
 
 ## `list` as [[tier, [Ascensions]], ...]: each tier it has Ascensions in (one offered in
@@ -1090,6 +1160,7 @@ func _fill_ascension_cards() -> void:
 		_ascension_cards.remove_child(child)
 		child.queue_free()
 	_ascension_card_styles.clear()
+	_family_card_styles.clear()
 	_ascension_anchors.clear()
 	if _ascension_header != null:
 		for child in _ascension_header.get_children():
@@ -1177,6 +1248,13 @@ func _ascension_section(heading: String, list: Array, color: Color = TIER_COLOR)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_font_size_override("font_size", 17)
 	_ascension_cards.add_child(label)
+	if list.is_empty():   # a pillar with no Ascensions in this group yet (pillar view)
+		var note := Label.new()
+		note.text = "None yet."
+		note.add_theme_color_override("font_color", TIER_COLOR)
+		note.add_theme_font_size_override("font_size", 13)
+		_ascension_cards.add_child(note)
+		return label
 	var row := GridContainer.new()   # cards a row (see _ascension_columns), sharing the width
 	row.columns = _ascension_columns()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1187,6 +1265,8 @@ func _ascension_section(heading: String, list: Array, color: Color = TIER_COLOR)
 		# An entry is an Ascension, or [Ascension, the hero it's shown under] for Hero ones.
 		if ascension is Array:
 			row.add_child(_ascension_card(ascension[0], ascension[1]))
+		elif ascension is Dictionary:   # a whole family (pillar view)
+			row.add_child(_family_card(ascension["versions"], ascension["name"]))
 		else:
 			row.add_child(_ascension_card(ascension))
 	return label
@@ -1238,7 +1318,7 @@ func _ascension_card(ascension: Ascension, shown_for: UnitData = null) -> Contro
 	# A chosen-unit one says "Pick a unit" on its own line, in its faction's colour.
 	var pick := ("\n[color=#%s]Pick a unit[/color]" % ascension.pick_color().to_html(false)) if ascension.is_chosen() else ""
 	pick += hero_line(ascension)   # a hero one names its unit(s) on its own line
-	text.text = "[b]%s[/b]%s%s%s\n%s" % [ascension.get_display_name(), _ascension_for(ascension),
+	text.text = "[b]%s[/b]%s%s%s\n%s" % [FactionFont.ascension_bbcode(ascension), _ascension_for(ascension),
 			Pillars.icons_bbcode(Pillars.of_ascension(ascension, _ascension_pool), 14), pick,
 			Keyphrases.format(ascension.description, ascension.description_context())]
 	row.add_child(text)
@@ -1249,6 +1329,72 @@ func _ascension_card(ascension: Ascension, shown_for: UnitData = null) -> Contro
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 			_show_ascension(ascension))
 	return card
+
+
+## One card for a whole family (pillar view): its name, a tier chip per version in the
+## top-right corner, and its text once, with every version's numbers side by side in their
+## tier colours ("+15 / 25"). Clicking it opens its first version (the details panel lists
+## every version).
+func _family_card(versions: Array, family_name: String) -> Control:
+	var first: Ascension = versions[0]
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(ASCENSION_CARD_WIDTH, 0)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var style := StyleBoxFlat.new()
+	style.bg_color = ASCENSION_CARD_COLOR
+	style.border_color = ASCENSION_CARD_BORDER   # several tiers: the chips carry their colours
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(8)
+	card.add_theme_stylebox_override("panel", style)
+	var tiers: Array = versions.map(func(v): return AscensionTierLook.tier_of(v))
+	var chips_width := AscensionTierLook.add_chips(card, tiers)
+	_family_card_styles.append([versions, style])
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(box)
+	# The title line keeps clear of the chips; the text under it uses the full width.
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(head)
+	var title := _card_text()
+	var pick := ("\n[color=#%s]Pick a unit[/color]" % first.pick_color().to_html(false)) if first.is_chosen() else ""
+	title.text = "[b]%s[/b]%s%s%s" % [FactionFont.ascension_bbcode(first, family_name), _ascension_for(first),
+			Pillars.icons_bbcode(Pillars.of_ascension(first, _ascension_pool), 14), pick]
+	head.add_child(title)
+	var room := Control.new()
+	room.custom_minimum_size = Vector2(maxf(chips_width - 6.0, 0.0), 0)
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(room)
+	var text := _card_text()
+	var colors: Array = tiers.map(func(t): return AscensionTierLook.COLORS[t])
+	var labels: Array = tiers.map(func(t): return Ascension.NUMERALS[t])
+	text.text = Keyphrases.format_versions(versions, colors, labels)
+	box.add_child(text)
+	card.mouse_entered.connect(func(): style.border_color = ASCENSION_PICKED if _selected_ascension in versions else ASCENSION_PICKED.darkened(0.3))
+	card.mouse_exited.connect(func(): style.border_color = ASCENSION_PICKED if _selected_ascension in versions else ASCENSION_CARD_BORDER)
+	card.gui_input.connect(func(event: InputEvent):
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_show_ascension(first))
+	return card
+
+
+## A card's text label, set up like _ascension_card's.
+func _card_text() -> RichTextLabel:
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.fit_content = true
+	text.scroll_active = false
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clicks reach the card
+	text.add_theme_font_size_override("normal_font_size", 12)
+	text.add_theme_font_size_override("bold_font_size", 14)
+	Keyphrases.style_label(text, 12)
+	return text
 
 
 ## "  For Beams", as on the Encounter cards; "" otherwise (a chosen-unit or hero one says
@@ -1295,6 +1441,8 @@ func _light_ascensions() -> void:
 				child.columns = _ascension_columns()
 	for pair in _ascension_card_styles:
 		(pair[1] as StyleBoxFlat).border_color = ASCENSION_PICKED if pair[0] == _selected_ascension else AscensionTierLook.color_of(pair[0])
+	for pair in _family_card_styles:
+		(pair[1] as StyleBoxFlat).border_color = ASCENSION_PICKED if _selected_ascension in pair[0] else ASCENSION_CARD_BORDER
 
 
 ## What the details panel shows about an Ascension, as BBCode: its name, its pool and the
@@ -1315,7 +1463,7 @@ static func ascension_subtitle(ascension: Ascension, pool: String) -> String:
 static func describe_ascension(ascension: Ascension, pool: String, heading := true) -> String:
 	var lines := PackedStringArray()
 	if heading:
-		lines.append("[font_size=24]%s[/font_size]%s" % [ascension.get_display_name(), hero_line(ascension)])
+		lines.append("[font_size=24]%s[/font_size]%s" % [FactionFont.ascension_bbcode(ascension), hero_line(ascension)])
 		lines.append("[color=#%s]%s[/color]" % [LABEL_COLOR, ascension_subtitle(ascension, pool)])
 		lines.append("")
 	lines.append(Keyphrases.format(ascension.description, ascension.description_context()))
@@ -1376,6 +1524,9 @@ func _refresh_selection() -> void:
 
 func _on_balance_link(meta: Variant) -> void:
 	var text := str(meta)
+	if text.begins_with("fam_add:") or text.begins_with("fam_remove:"):
+		_on_family_link(text)
+		return
 	if not text.begins_with("bal:"):
 		return
 	var index := int(text.substr(4))
@@ -1492,18 +1643,77 @@ func _balance_keepsake(keepsake: Keepsake) -> String:
 	return "\n\n".join(parts)
 
 
+## Every version of the Ascension's family, a section each (the picked one marked), with a
+## Remove link on each and Add links for the tiers it has no version at (AscensionFamilyEdit).
 func _balance_ascension(ascension: Ascension) -> String:
 	var parts := PackedStringArray()
-	parts.append(_balance_heading(ascension.get_display_name(), "stored values"))
-	var sources: Array = []
-	if ascension.effect != null:
-		sources.append(ascension.effect)
-	sources.append(ascension)
-	var objects: Array = [ascension]
-	if ascension.effect != null:
-		objects.append(ascension.effect)
-	parts.append(_balance_section("Tier %s" % ascension.tier_text(), ascension.description, {"sources": sources, "named": {"effect": ascension.effect}}, objects))
+	var versions := AscensionFamilyEdit.versions_of(ascension)
+	var root := ascension.family_root()
+	var title: String = root.family_name if root is AscensionFamily and root.family_name != "" else ascension.get_display_name()
+	parts.append(_balance_heading(title, "stored values, every version"))
+	_balance_family = versions
+	var editable := AscensionFamilyEdit.why_not(ascension) == ""
+	for i in versions.size():
+		var version: Ascension = versions[i]
+		var sources: Array = []
+		if version.effect != null:
+			sources.append(version.effect)
+		sources.append(version)
+		var objects: Array = [version]
+		if version.effect != null:
+			objects.append(version.effect)
+		var heading := "Tier %s" % version.tier_text()
+		if version.get_display_name() != title:
+			heading += " · %s" % version.get_display_name()
+		if version == ascension and versions.size() > 1:
+			heading += "  [color=#%s](picked)[/color]" % LABEL_COLOR
+		if editable and versions.size() > 1:
+			heading += "   [font_size=12][url=fam_remove:%d][color=#ff7a7a]Remove[/color][/url][/font_size]" % i
+		parts.append(_balance_section(heading, version.description, {"sources": sources, "named": {"effect": version.effect}}, objects))
+	if editable:
+		var adds := PackedStringArray()
+		for tier in AscensionFamilyEdit.missing_tiers(ascension):
+			adds.append("[url=fam_add:%d][color=#7ad97a]+ Tier %s[/color][/url]" % [tier, Ascension.NUMERALS[tier]])
+		if not adds.is_empty():
+			parts.append("[b]Add a version[/b] [color=#%s](a copy of the nearest one)[/color]\n%s" % [LABEL_COLOR, "   ".join(adds)])
+	else:
+		parts.append("[color=#%s]Versions can't be added or removed here: %s.[/color]" % [LABEL_COLOR, AscensionFamilyEdit.why_not(ascension)])
 	return "\n\n".join(parts)
+
+
+## Adds or removes a family version (a fam_add / fam_remove link), after asking for a removal.
+func _on_family_link(text: String) -> void:
+	if _selected_ascension == null:
+		return
+	if text.begins_with("fam_add:"):
+		var made := AscensionFamilyEdit.add_version(_selected_ascension, int(text.substr(8)))
+		if made != null:
+			_after_family_change(made)
+		return
+	var index := int(text.substr(11))
+	if index < 0 or index >= _balance_family.size():
+		return
+	var version: Ascension = _balance_family[index]
+	var chained := version.family == null
+	var confirm := ConfirmationDialog.new()
+	confirm.title = "Remove a version"
+	confirm.dialog_text = "Remove the tier %d version of %s?%s" % [version.tier, version.get_display_name(),
+			"\nIts file goes to the trash." if chained else "\nIt's taken out of %s (a copy of the file as it was goes to the trash)." % version.family.resource_path.get_file()]
+	confirm.ok_button_text = "Remove"
+	add_child(confirm)
+	confirm.confirmed.connect(func():
+		var shown := AscensionFamilyEdit.remove_version(version)
+		if shown != null:
+			_after_family_change(shown))
+	confirm.visibility_changed.connect(func(): if not confirm.visible: confirm.queue_free())
+	confirm.popup_centered()
+
+
+## After a version was added or removed: the cards and search again, showing `shown`.
+func _after_family_change(shown: Ascension) -> void:
+	_search_index.clear()
+	_fill_ascension_cards()
+	_show_ascension(shown)
 
 
 # ---------- The details panel ----------
@@ -1630,7 +1840,7 @@ func _page_label(keywords: bool) -> RichTextLabel:
 func _show_ascension_header(ascension: Ascension) -> void:
 	_unit_header.visible = true
 	_unit_stats.visible = false
-	_detail_heading.text = "[font_size=22]%s[/font_size]%s" % [ascension.get_display_name(), hero_line(ascension)]
+	_detail_heading.text = "[font_size=22]%s[/font_size]%s" % [FactionFont.ascension_bbcode(ascension), hero_line(ascension)]
 	_unit_faction.text = ascension_subtitle(ascension, _ascension_pool)
 	for child in _unit_chips.get_children():
 		_unit_chips.remove_child(child)
@@ -1689,7 +1899,7 @@ func _use_unit_view(on: bool) -> void:
 func _fill_unit_view(data: UnitData) -> void:
 	_unit_stats.visible = true
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(MatchRules.faction_of(data), OTHER_FACTION_COLOR)
-	_detail_heading.text = "[font_size=22][color=#%s]%s[/color][/font_size]" % [color.to_html(false), data.get_title()]
+	_detail_heading.text = "[font_size=22][color=#%s]%s[/color][/font_size]" % [color.to_html(false), FactionFont.unit_bbcode(data)]
 	_unit_faction.text = "%s · Tier %d" % [MatchRules.faction_of(data), data.tier]
 	for child in _unit_chips.get_children():
 		_unit_chips.remove_child(child)
@@ -1754,7 +1964,7 @@ static func describe(data: UnitData) -> String:
 static func describe_heading(data: UnitData) -> String:
 	var faction := MatchRules.faction_of(data)
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(faction, OTHER_FACTION_COLOR)
-	return "[font_size=22][color=#%s]%s[/color][/font_size]\n[color=#%s]%s · Tier %d[/color]" % [color.to_html(false), data.get_title(), LABEL_COLOR, faction, data.tier]
+	return "[font_size=22][color=#%s]%s[/color][/font_size]\n[color=#%s]%s · Tier %d[/color]" % [color.to_html(false), FactionFont.unit_bbcode(data), LABEL_COLOR, faction, data.tier]
 
 
 ## Base stats (before upgrades, buffs and Keepsakes): as lines, or as a 4-column grid.
@@ -1854,5 +2064,242 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if is_instance_valid(_note_editor):   # Escape closes the note editor first
 			_close_note_editor()
+		elif _searching():   # then clears the search
+			_end_search()
 		else:
 			_back()
+
+
+# --- Search -------------------------------------------------------------------------------
+# The box in the header searches every page at once: unit names and everything their
+# details say (passives, Gambit, upgrades), Keepsakes and Shards, and Ascensions (a family
+# once). Results replace the page; clicking one opens it in the details panel beside them.
+
+const SEARCH_WIDTH := 240.0
+const SEARCH_MIN_CHARS := 2
+const SEARCH_LIMIT := 40   # the most results shown per section
+const SEARCH_ICON := 32
+const SNIPPET_REACH := 50   # characters shown either side of a match in the text
+
+var _search_box: LineEdit
+var _search_scroll: ScrollContainer
+var _search_results: VBoxContainer
+var _search_index: Array = []   # [{kind, object, name, sub, text, color, icon, pool}]
+## Opening an Ascension from the results switches the Ascensions page's pool; its cards are
+## rebuilt when the search ends.
+var _search_moved_pool := false
+static var _bbcode := RegEx.create_from_string("\\[[^\\]]*\\]")
+static var _images := RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\]")   # icons: path and all
+
+
+func _searching() -> bool:
+	return _search_scroll != null and _search_scroll.visible
+
+
+func _end_search() -> void:
+	_search_box.text = ""
+	_search_box.release_focus()
+	_show_tab(_tab)
+
+
+func _run_search() -> void:
+	var query := _search_box.text.strip_edges().to_lower()
+	if query.length() < SEARCH_MIN_CHARS:
+		if _searching():
+			_end_search()
+		return
+	if not _searching():
+		_hide_detail()
+		_factions_scroll.visible = false
+		_keepsakes_scroll.visible = false
+		_ascensions_panel.visible = false
+		if _balance_sheet != null:
+			_balance_sheet.visible = false
+		_search_scroll.visible = true
+	if _search_index.is_empty():
+		_build_search_index()
+	for child in _search_results.get_children():
+		_search_results.remove_child(child)
+		child.queue_free()
+	var found := 0
+	for section in [["unit", "Units"], ["keepsake", "Keepsakes"], ["ascension", "Ascensions"]]:
+		var by_name: Array = []
+		var by_text: Array = []
+		for entry in _search_index:
+			if entry["kind"] != section[0]:
+				continue
+			if (entry["name"] as String).to_lower().contains(query):
+				by_name.append(entry)
+			elif (entry["text"] as String).to_lower().contains(query):
+				by_text.append(entry)
+		var hits := by_name + by_text   # name matches first
+		if hits.is_empty():
+			continue
+		found += hits.size()
+		var heading := _ascension_heading("%s (%d)" % [section[1], hits.size()])
+		heading.reparent(_search_results, false)
+		for entry in hits.slice(0, SEARCH_LIMIT):
+			_search_results.add_child(_search_row(entry, query))
+	if found == 0:
+		var none := Label.new()
+		none.text = "Nothing matches \"%s\"." % _search_box.text.strip_edges()
+		none.add_theme_color_override("font_color", TIER_COLOR)
+		none.add_theme_font_size_override("font_size", 16)
+		_search_results.add_child(none)
+	_search_scroll.scroll_vertical = 0
+
+
+## Everything searchable, with its text as plain words (built on the first search).
+func _build_search_index() -> void:
+	for faction in MatchRules.glossary_factions():
+		var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(faction, OTHER_FACTION_COLOR)
+		for data in MatchRules.roster_for(faction):
+			_search_index.append({"kind": "unit", "object": data, "name": data.get_title(),
+					"sub": "%s · Tier %d unit" % [faction, data.tier], "text": _plain(describe(data)),
+					"color": color, "icon": data.sprite, "pool": ""})
+	var keepsakes: Array = []
+	for shard in MatchRules.shards():
+		keepsakes.append(shard)
+	for first in MatchRules.shards():
+		for second in MatchRules.shards():
+			var made := MatchRules.combine_result(first, second)
+			if made != null and not keepsakes.has(made):
+				keepsakes.append(made)
+	for keepsake in keepsakes:
+		_search_index.append({"kind": "keepsake", "object": keepsake, "name": keepsake.get_display_name(),
+				"sub": "Shard" if keepsake.is_shard else "Keepsake", "text": _plain(describe_keepsake(keepsake)),
+				"color": NAME_COLOR, "icon": keepsake.get_icon(), "pool": ""})
+	var pools: Array = [""]
+	pools.append_array(MatchRules.glossary_factions())
+	for pool in pools:
+		var families := {}   # family root -> its index entry, so a family shows once
+		for ascension in MatchRules.ascension_pool(pool):
+			var text := _plain(describe_ascension(ascension, pool))
+			var root = ascension.family_root() if ascension.quest_of == null else ascension
+			if families.has(root):
+				var entry: Dictionary = families[root]
+				entry["text"] += "\n" + text
+				if ascension.tier < (entry["object"] as Ascension).tier:
+					entry["object"] = ascension   # opens at its lowest tier
+				continue
+			var hero: UnitData = ascension.affected_units[0] if not ascension.affected_units.is_empty() else null
+			var title := ascension.get_display_name()
+			if root is AscensionFamily and root.family_name != "":
+				title = root.family_name
+			var entry := {"kind": "ascension", "object": ascension, "name": title,
+					"sub": ascension_subtitle(ascension, pool) + (" · " + ascension.affected_names() if hero != null else ""),
+					"text": text, "color": _pool_color(pool), "icon": hero.sprite if hero != null else null, "pool": pool}
+			families[root] = entry
+			_search_index.append(entry)
+	for entry in _search_index:
+		entry["sub"] = _plain(entry["sub"])
+
+
+static func _plain(bbcode: String) -> String:
+	return _bbcode.sub(_images.sub(bbcode, "", true), "", true)
+
+
+## One result: its picture, name and what it is, plus the bit of text that matched (when
+## the name didn't). Clicking it opens it in the details panel.
+func _search_row(entry: Dictionary, query: String) -> Control:
+	var row := PanelContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var style := StyleBoxFlat.new()
+	style.bg_color = ASCENSION_CARD_COLOR
+	style.border_color = ASCENSION_CARD_BORDER
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(6)
+	style.content_margin_left = 10
+	row.add_theme_stylebox_override("panel", style)
+	row.mouse_entered.connect(func(): style.border_color = ASCENSION_PICKED)
+	row.mouse_exited.connect(func(): style.border_color = ASCENSION_CARD_BORDER)
+	row.gui_input.connect(func(event: InputEvent):
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_open_search_result(entry))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(line)
+	var picture := TextureRect.new()
+	picture.texture = entry["icon"]
+	picture.custom_minimum_size = Vector2(SEARCH_ICON, SEARCH_ICON)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if entry["kind"] == "ascension" and entry["icon"] == null:
+		picture.texture = null
+		var chip := ColorRect.new()   # a plain Ascension: a swatch in its tier's colour
+		chip.color = AscensionTierLook.color_of(entry["object"])
+		chip.custom_minimum_size = Vector2(6, SEARCH_ICON)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(chip)
+	else:
+		line.add_child(picture)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(words)
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("normal_font_size", 14)
+	label.add_theme_font_size_override("bold_font_size", 16)
+	var title_text: String = entry["name"]
+	var text := "[b][color=#%s]%s[/color][/b]  [color=#%s]%s[/color]" % [
+			(entry["color"] as Color).to_html(false), _highlight(title_text, query), LABEL_COLOR, _escape(entry["sub"])]
+	if not title_text.to_lower().contains(query):
+		text += "\n[color=#%s]%s[/color]" % [STAT_PLAIN_COLOR, _snippet(entry["text"], query)]
+	label.text = text
+	words.add_child(label)
+	return row
+
+
+## The words around the first match in `text`, the match picked out in gold.
+static func _snippet(text: String, query: String) -> String:
+	var flat := text.replace("\n", " ")
+	var at := flat.to_lower().find(query)
+	var start := maxi(at - SNIPPET_REACH, 0)
+	var end := mini(at + query.length() + SNIPPET_REACH, flat.length())
+	var piece := flat.substr(start, end - start).strip_edges()
+	return ("…" if start > 0 else "") + _highlight(piece, query) + ("…" if end < flat.length() else "")
+
+
+## `text` with every match of `query` (any case) in gold.
+static func _highlight(text: String, query: String) -> String:
+	var out := ""
+	var lower := text.to_lower()
+	var from := 0
+	while true:
+		var at := lower.find(query, from)
+		if at < 0:
+			break
+		out += _escape(text.substr(from, at - from))
+		out += "[color=#%s]%s[/color]" % [SIDEBAR_LIT.to_html(false), _escape(text.substr(at, query.length()))]
+		from = at + query.length()
+	return out + _escape(text.substr(from))
+
+
+static func _escape(text: String) -> String:
+	return text.replace("[", "[lb]")
+
+
+func _open_search_result(entry: Dictionary) -> void:
+	match entry["kind"]:
+		"unit":
+			_show_detail(entry["object"])
+		"keepsake":
+			_show_keepsake(entry["object"])
+		"ascension":
+			if _ascension_pool != entry["pool"]:
+				_ascension_pool = entry["pool"]
+				GameSettings.set_glossary_view(_tab, _ascension_pool)
+				_search_moved_pool = true
+			_show_ascension(entry["object"])

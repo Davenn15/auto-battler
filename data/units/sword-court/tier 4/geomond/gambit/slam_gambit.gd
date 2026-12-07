@@ -138,6 +138,7 @@ func _slam(caster: BattleUnit) -> void:
 		var missing := 1.0 - clampf(enemy.health / enemy.max_health, 0.0, 1.0)
 		var amount := (flat + max_health_percent * enemy.max_health) * fewer \
 				* (1.0 + low_health_bonus * missing) * wrack_multiplier
+		BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 		var dealt := enemy.take_damage(BattleUnit.damage_bonus(caster, enemy, amount), wrack, damage_type)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)   # Gambit damage (see BattleUnit)
 		caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)

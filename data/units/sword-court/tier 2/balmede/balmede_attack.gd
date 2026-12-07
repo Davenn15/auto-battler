@@ -47,12 +47,12 @@ func _slam_down(unit: BattleUnit, tween: Tween, dir: Vector2, time: float) -> vo
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
-func _dust(unit: BattleUnit, target: BattleUnit) -> void:
+func _dust(unit: BattleUnit, target) -> void:
 	if not is_instance_valid(target) or not target.is_inside_tree():
 		return
 	var fx := DustRing.new()
 	fx.z_index = 0
-	var parent := target.get_parent()
+	var parent: Node = target.get_parent()
 	parent.add_child(fx)
 	parent.move_child(fx, target.get_index())   # on the ground, just under the target
 	fx.global_position = target.global_position + Vector2(0, target.sprite_foot().y)   # at its feet, on the ground line

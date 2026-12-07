@@ -34,6 +34,7 @@ func execute(caster: BattleUnit) -> void:
 			bolt.global_position = caster.global_position
 		var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 		var hit := amount * caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
+		BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
 		var dealt := enemy.take_damage(hit, level, Stats.DamageType.INSIGHT, false, caster)
 		BattleUnit.gambit_damage_dealt(caster, enemy, dealt)
 		tree.call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)

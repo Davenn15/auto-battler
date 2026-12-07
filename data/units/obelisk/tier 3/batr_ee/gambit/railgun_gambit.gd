@@ -33,13 +33,13 @@ const CORE := Color("d984e8")
 
 
 func can_use(caster: BattleUnit) -> bool:
-	return _strongest_enemy(caster) != null
+	return _strongest_enemy(caster, _beam_reach(caster)) != null
 
 
 func execute(caster: BattleUnit) -> void:
 	if not is_instance_valid(caster) or not caster.alive or not caster.is_inside_tree():
 		return
-	var target := _strongest_enemy(caster)
+	var target := _strongest_enemy(caster, _beam_reach(caster))
 	if target == null:
 		return
 	var voltage := VoltageStatus.ensure(caster)
@@ -55,6 +55,7 @@ func execute(caster: BattleUnit) -> void:
 	var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
 	amount *= caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
 	_beam(caster, target)
+	BattleUnit.gambit_hit_next(caster, target)   # can be Parried (Counterspell)
 	var dealt := target.take_damage(amount, level, Stats.DamageType.INSIGHT, false, caster)
 	BattleUnit.gambit_damage_dealt(caster, target, dealt)   # Gambit damage (see BattleUnit)
 	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
@@ -79,45 +80,95 @@ func _on_kill(caster: BattleUnit, during_gambit: bool) -> void:
 
 ## A2: the beam, held for Beam Duration: `total` damage spread over its ticks, each one its
 ## own Gambit hit (each can Wrack). Battery is rooted and can't attack meanwhile.
+## A Beam (see Beam, Kind.RAILGUN): it reads Battery's Beam settings for more reach, faster
+## delivery, ricochets and extra Beams. Its ramp fills over its own duration (sooner with
+## more Ramp Speed), reaching Max Ramp by its last tick (Beam.reached_max_ramp). The ramp
+## doesn't add damage: Beam Bonus is its damage.
 func _hold_beam(caster: BattleUnit, target: BattleUnit, total: float) -> void:
+	var settings := Beam.settings(caster, Beam.Kind.RAILGUN)
 	var ticks := maxi(roundi(beam_duration / beam_tick), 1)
-	var per_tick := total / ticks
+	var per_tick := total * settings.rate / ticks
 	caster.lock_for(beam_duration)
 	var line := CrackleBeam.new() if KeepsakeVfx.enabled() else null
 	if line != null:
 		line.z_index = 14
 		caster.get_parent().add_child(line)
+	var ricochet_lines := Beam.RicochetLines.new()
+	var fan := Beam.FanLines.new()
+	var maxed := false
 	var tree := caster.get_tree()
 	for i in ticks:
+		settings = Beam.settings(caster, Beam.Kind.RAILGUN)
 		if not is_instance_valid(target) or not target.alive:
-			target = _strongest_enemy(caster) if is_instance_valid(caster) and caster.alive else null
+			target = _strongest_enemy(caster, settings.range_bonus) if is_instance_valid(caster) and caster.alive else null
 		if target == null:
 			break
+		var ricochets := Beam.ricochet_targets(caster, target, settings.extra_ricochets, settings.ricochet_range, [target])
+		var extras: Array = []
+		if settings.extra_beams > 0:
+			extras = Beam.extra_beam_targets(caster, target, settings.extra_beams,
+					caster.attack_range + settings.range_bonus, [target] + ricochets)
 		if line != null:
 			line.set_ends(caster, target)
 			line.pulse()
-		var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
-		var hit := per_tick * caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
-		var dealt := target.take_damage(hit, level, Stats.DamageType.INSIGHT, false, caster)
-		BattleUnit.gambit_damage_dealt(caster, target, dealt)
-		tree.call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
-		if dealt > 0.0 and not target.alive:
+			ricochet_lines.show(target, ricochets, COLOR)
+			ricochet_lines.pulse()
+			fan.show(caster, extras, COLOR)
+			fan.pulse()
+		if not maxed and ramp_progress(settings, i + 1, ticks) >= 1.0:
+			maxed = true
+			Beam.reached_max_ramp(caster, [target] + ricochets + extras)
+		if _beam_hit(caster, target, per_tick):
 			_on_kill(caster, false)
+		for enemy in ricochets:
+			_beam_hit(caster, enemy, per_tick * settings.ricochet_share)
+		for enemy in extras:
+			_beam_hit(caster, enemy, per_tick * settings.extra_beam_share)
 		await tree.create_timer(beam_tick, false, true).timeout
 		if not is_instance_valid(caster) or not caster.alive:
 			break
 	if is_instance_valid(line):
 		line.queue_free()
+	ricochet_lines.clear()
+	fan.clear()
 
 
-## The living, targetable enemy within its attack range with the most Might.
-func _strongest_enemy(caster: BattleUnit) -> BattleUnit:
+## A2: the held beam's extra reach from Battery's Beam settings (0 for the single shot).
+func _beam_reach(caster: BattleUnit) -> int:
+	return Beam.settings(caster, Beam.Kind.RAILGUN).range_bonus if beam_duration > 0.0 else 0
+
+
+## A2: how far the held beam's ramp has filled after `done` of its `ticks` (1 = Max Ramp):
+## evenly over its duration, faster with more Ramp Speed. A Max Ramp of 0 or less never fills.
+static func ramp_progress(settings: Beam.Settings, done: int, ticks: int) -> float:
+	if settings.max_ramp <= 0.0 or settings.ramp_speed <= 0.0:
+		return 0.0
+	return float(done) / maxi(ticks, 1) * settings.ramp_speed / Beam.RAMP_SPEED
+
+
+## One tick of the held beam on `enemy`: a Gambit hit of `amount` Insight damage that can
+## Wrack. Returns true if it killed.
+func _beam_hit(caster: BattleUnit, enemy: BattleUnit, amount: float) -> bool:
+	if not is_instance_valid(enemy) or not enemy.alive:
+		return false
+	var level := caster.roll_effect_wrack(Stats.EffectKind.GAMBIT_DAMAGE)
+	var hit := amount * caster.effect_wrack_multiplier(level, Stats.EffectKind.GAMBIT_DAMAGE)
+	BattleUnit.gambit_hit_next(caster, enemy)   # can be Parried (Counterspell)
+	var dealt := enemy.take_damage(hit, level, Stats.DamageType.INSIGHT, false, caster)
+	BattleUnit.gambit_damage_dealt(caster, enemy, dealt)
+	caster.get_tree().call_group("damage_tracker", "record_damage", caster.get_credit_id(), dealt, true, self)
+	return dealt > 0.0 and not enemy.alive
+
+
+## The living, targetable enemy within its attack range (plus `range_bonus`, for the A2
+## beam's Beam reach) with the most Might.
+func _strongest_enemy(caster: BattleUnit, range_bonus: int = 0) -> BattleUnit:
 	var best: BattleUnit = null
 	for node in caster.get_tree().get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit == null or not unit.alive or unit.team == caster.team or not unit.is_targetable():
 			continue
-		if caster.grid.get_distance(caster.cell, unit.cell) > caster.attack_range:
+		if caster.grid.get_distance(caster.cell, unit.cell) > caster.attack_range + range_bonus:
 			continue
 		if best == null or unit.get_stat(Stats.Stat.MIGHT) > best.get_stat(Stats.Stat.MIGHT):
 			best = unit
