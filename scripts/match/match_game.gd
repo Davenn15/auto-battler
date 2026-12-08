@@ -153,9 +153,6 @@ func _ready() -> void:
 		opponent_faction = MatchRules.resolve_faction(opponent_faction_choice)
 	player.faction = player_faction
 	ai.faction = Net.opponent_faction if online else opponent_faction
-	var player_bottom := not online or Net.is_host()   # placeholder faction borders (see _start_combat)
-	grid.team_factions = {PLAYER_TEAM: player.faction if player_bottom else ai.faction,
-			ENEMY_TEAM: ai.faction if player_bottom else player.faction}
 	if spectating:
 		_setup_spectating()
 	elif online:
@@ -204,6 +201,11 @@ func _frame_camera(turned: bool = false) -> void:
 	camera.position = box.get_center() + (-shift if turned else shift)
 	BattleUnit.view_rotation = PI if turned else 0.0
 	BattleUnit.swap_team_colors = my_team != PLAYER_TEAM and turned
+	# Placeholder faction borders around each half: yours always around the bottom half on
+	# screen. Turned (the joiner watching combat in the host's layout), the board's bottom
+	# rows are the opponent's, seen at the top.
+	grid.team_factions = {PLAYER_TEAM: ai.faction if turned else player.faction,
+			ENEMY_TEAM: player.faction if turned else ai.faction}
 	BattleUnit.sound_team = my_team   # only your own units play their own attack sounds
 	grid.queue_redraw()   # the board tint follows the colour swap
 
@@ -1201,6 +1203,7 @@ func _begin_encounter() -> void:
 	_manager = null
 	_clear_board()
 	_fog.hide_fog()
+	_frame_camera()   # the joiner's view was turned around for combat: their army is at the bottom again
 	var number := MatchRules.encounter_number(round_number)
 	var kind := MatchRules.encounter_kind(number)
 	var tier := MatchRules.encounter_tier(number)
@@ -1475,11 +1478,8 @@ func _start_combat() -> void:
 		p.last_fielded_ascensions = p.ascensions.duplicate()
 	_clear_board()
 	_fog.hide_fog()
-	# Placeholder faction borders around each half (team 1 is the host's army online).
-	var player_bottom := not online or Net.is_host()
-	grid.team_factions = {PLAYER_TEAM: player.faction if player_bottom else ai.faction,
-			ENEMY_TEAM: ai.faction if player_bottom else player.faction}
-	_frame_camera(my_team != PLAYER_TEAM)   # the joiner watches it turned around
+	# The joiner watches it turned around (the host's army is team 1, at the bottom of the board).
+	_frame_camera(my_team != PLAYER_TEAM)
 	ArmySpawner.spawn(bottom, PLAYER_TEAM, false, units_parent, bottom_ascensions)
 	ArmySpawner.spawn(top, ENEMY_TEAM, true, units_parent, top_ascensions)
 	damage_tracker.set_team_titles({my_team: player.player_name, 3 - my_team: ai.player_name}, my_team != PLAYER_TEAM)

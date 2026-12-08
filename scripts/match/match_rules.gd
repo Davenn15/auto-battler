@@ -505,14 +505,15 @@ static func ascension_by_key(key: String) -> Ascension:
 
 ## Up to ASCENSION_OFFERS random Ascensions for the Encounter of `round_number`: that
 ## Encounter's tier only, leaving out any version of one the player already has. Never two
-## Hero Ascensions for the same unit at once (see Ascension.shares_hero_with). Empty past
+## Hero Ascensions for the same unit at once (see Ascension.shares_hero_with). Leans toward
+## one of each kind, Hero, Pillar and Generic (KIND_REPEAT_WEIGHT). Empty past
 ## tier 4 or when that pool has none left (the Encounter is then skipped).
 static func roll_ascension_offers(player: PlayerState, round_number: int, exclude: Array = []) -> void:
 	var pool := _offerable(player, round_number).filter(func(a): return not exclude.has(a))
 	var weights: Array = pool.map(func(a): return ascension_weight(player, a))
 	player.ascension_offers.clear()
 	while player.ascension_offers.size() < ASCENSION_OFFERS and not pool.is_empty():
-		var pick := _weighted_pick(weights)
+		var pick := _weighted_pick(_lean_by_kind(pool, weights, player.ascension_offers))
 		var picked: Ascension = pool[pick]
 		player.ascension_offers.append(picked)
 		for i in range(pool.size() - 1, -1, -1):   # it, and any other Hero for its unit(s)
@@ -595,7 +596,8 @@ static func reroll_ascension(player: PlayerState, round_number: int, slot: int) 
 	var pool := _reroll_pool(player, round_number, slot)
 	if player.reserve < player.ascension_reroll_cost or pool.is_empty():
 		return false
-	var weights: Array = pool.map(func(a): return ascension_weight(player, a))
+	var staying := player.ascension_offers.filter(func(o): return o != player.ascension_offers[slot])
+	var weights := _lean_by_kind(pool, pool.map(func(a): return ascension_weight(player, a)), staying)
 	player.reserve -= player.ascension_reroll_cost
 	player.spent(0, player.ascension_reroll_cost)
 	player.ascension_rerolled_away.append(player.ascension_offers[slot])
@@ -626,6 +628,42 @@ static func ascension_weight(player: PlayerState, ascension: Ascension) -> float
 
 ## Each Hero Ascension a player owns makes every other Hero Ascension this much as likely.
 const HERO_ASCENSION_REPEAT_WEIGHT := 0.75
+
+
+## The three kinds of Ascension a selection leans toward offering one of each (see
+## KIND_REPEAT_WEIGHT): Hero (for particular units), Pillar (touches one of its faction's
+## pillars, as the glossary's pillar view sorts them) and Generic (the rest).
+enum AscensionKind { HERO, PILLAR, GENERIC }
+
+## Each card of a kind already in the selection makes further cards of that kind this much
+## as likely, so selections lean toward one Hero, one Pillar and one Generic Ascension
+## without ever ruling a kind out.
+const KIND_REPEAT_WEIGHT := 0.6
+
+static var _kinds := {}   # Ascension key -> AscensionKind (the pillar check reads its text)
+
+static func ascension_kind(ascension: Ascension) -> AscensionKind:
+	var id: String = ascension.key if ascension.key != "" else str(ascension.get_instance_id())
+	if not _kinds.has(id):
+		if ascension.is_hero():
+			_kinds[id] = AscensionKind.HERO
+		elif not Pillars.of_ascension(ascension, ascension.faction_name()).is_empty():
+			_kinds[id] = AscensionKind.PILLAR
+		else:
+			_kinds[id] = AscensionKind.GENERIC
+	return _kinds[id]
+
+
+## `weights` (one per Ascension in `pool`) leaned away from kinds already among `shown`.
+static func _lean_by_kind(pool: Array, weights: Array, shown: Array) -> Array:
+	var counts := {}
+	for offer in shown:
+		var kind := ascension_kind(offer)
+		counts[kind] = counts.get(kind, 0) + 1
+	var result := []
+	for i in pool.size():
+		result.append(weights[i] * pow(KIND_REPEAT_WEIGHT, counts.get(ascension_kind(pool[i]), 0)))
+	return result
 
 
 static func _unit_weight(player: PlayerState, ascension: Ascension) -> float:
