@@ -1,22 +1,14 @@
-[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+[gd_resource type="Resource" script_class="AscensionFamily" format=3 uid="uid://cy5dv285652dp"]
 
-[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
-[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
-[ext_resource type="Script" path="res://data/ascensions/effects/blood_oath_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://civb8w40bfnkx" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" uid="uid://bwe8lufftj82p" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+[ext_resource type="Script" uid="uid://dfseabh2rxjyf" path="res://data/ascensions/effects/blood_oath_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://cj6m3iw6d33sq" path="res://scripts/unit_data.gd" id="3_70yk2"]
 
 [sub_resource type="Resource" id="Effect_tier2"]
 script = ExtResource("3")
-grit = 20.0
-vampirism = 0.05
-every = 3
-bleed_share = 0.1
-
-[sub_resource type="Resource" id="Effect_tier3"]
-script = ExtResource("3")
-grit = 35.0
-vampirism = 0.1
 every = 2
-bleed_share = 0.15
+bleed_share = 0.05
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
@@ -24,6 +16,13 @@ description = "Gains {grit} Grit and {vampirism%} Vampirism, and every {every} a
 tier = 2
 target = 1
 effect = SubResource("Effect_tier2")
+
+[sub_resource type="Resource" id="Effect_tier3"]
+script = ExtResource("3")
+grit = 30.0
+vampirism = 0.1
+every = 2
+bleed_share = 0.1
 
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")

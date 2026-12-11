@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/challenges/mirrored_one/mirrored_one_passive.tres" id="3"]
+[ext_resource type="Resource" path="res://data/challenges/mirrored_one/mirrored_one_gambit.tres" id="4"]
+[ext_resource type="Texture2D" path="res://assets/challenges/mirrored_one.svg" id="5"]
+
+[resource]
+script = ExtResource("1")
+display_name = "The Mirrored One"
+tier = 4
+summon_only = true
+max_health = 40000.0
+attack_range_cells = 1
+health_regen = 0.0
+passives = Array[ExtResource("2")]([ExtResource("3")])
+gambit = ExtResource("4")
+max_charge = 60.0
+starting_charge = 20.0
+sprite = ExtResource("5")
+might = 120.0
+insight = 120.0
+celerity = 110.0
+might_ward = 30.0
+insight_ward = 30.0
+celerity_ward = 30.0

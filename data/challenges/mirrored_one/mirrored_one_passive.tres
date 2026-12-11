@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MirroredOnePassive" format=3]
+
+[ext_resource type="Script" path="res://data/challenges/mirrored_one/mirrored_one_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Overtime"
+description = "Can't be killed. After 30 seconds, its attributes jump and all its damage becomes Pure."

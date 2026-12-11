@@ -5,12 +5,11 @@
 [ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="3"]
 [ext_resource type="Resource" uid="uid://dp6wsh4tpcj0l" path="res://data/units/obelisk/tier 2/grouser/passive/grouser_passive.tres" id="4"]
 [ext_resource type="Resource" uid="uid://c2jcjxkul0gsx" path="res://data/units/obelisk/tier 2/grouser/gambit/grouser_gambit.tres" id="5"]
-[ext_resource type="Resource" uid="uid://bjtoaxf2gxw4g" path="res://data/units/obelisk/tier 2/grouser/upgrades/a_path/grouser_a.tres" id="6"]
-[ext_resource type="Resource" uid="uid://kqj60tr2x1qn" path="res://data/units/obelisk/tier 2/grouser/upgrades/b_path/grouser_b.tres" id="7"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/grouser/upgrades/a_path/grouser_a.tres" id="6"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 2/grouser/upgrades/b_path/grouser_b.tres" id="7"]
 [ext_resource type="Texture2D" uid="uid://ddpk0c0j26rvp" path="res://assets/grouser.png" id="8"]
-
 [ext_resource type="Resource" path="res://data/units/obelisk/tier 2/grouser/grouser_attack.tres" id="20_atk"]
-[ext_resource type="AudioStream" path="res://assets/sfx/units/grouser_attack.wav" id="21_snd"]
+[ext_resource type="AudioStream" uid="uid://c4tbrfibakp2s" path="res://assets/sfx/units/grouser_attack.wav" id="21_snd"]
 
 [resource]
 script = ExtResource("1")
@@ -22,9 +21,9 @@ gambit = ExtResource("5")
 max_charge = 70.0
 starting_charge = 20.0
 sprite = ExtResource("8")
+hovers = true
 attack_animation = ExtResource("20_atk")
 attack_sound = ExtResource("21_snd")
-hovers = true
 might = 105.0
 insight = 85.0
 celerity = 85.0

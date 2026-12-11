@@ -45,6 +45,7 @@ func _ready() -> void:
 	money.add_child(_button("+20 Reserve", func(): _give(0, 20)))
 	column.add_child(_button("Fully upgrade the selected unit", _max_selected))
 	column.add_child(_button("Clear my Ascensions", _clear_ascensions))
+	column.add_child(_button("Make the next Encounter the Challenge", _challenge_next))
 
 	_picker = OptionButton.new()
 	_picker.fit_to_longest_item = false
@@ -104,6 +105,21 @@ func _max_selected() -> void:
 	while unit.level() < MatchRules.max_level(unit.data):
 		unit.path.append(0)
 	_status.text = "%s is now %s." % [unit.display_name(), unit.label().strip_edges()]
+	game.changed()
+
+
+## Moves the match's Challenge to the next Encounter round (after the coming combat), for
+## both players.
+func _challenge_next() -> void:
+	if game.online:
+		_status.text = "Offline only."
+		return
+	var r := game.round_number + 1
+	while not MatchRules.is_encounter_round(r):
+		r += 1
+	game.player.challenge_round = r
+	game.ai.challenge_round = r
+	_status.text = "Round %d is now the Challenge." % MatchRules.display_round(r)
 	game.changed()
 
 

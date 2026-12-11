@@ -40,7 +40,7 @@ const ENTRIES := {
 	"construct": ["Construct", "A unit that didn't start combat on the board (a summon or copy), or that was Reconstructed."],
 	"kill": ["Kill", "This unit's damage (attack, Gambit or anything of its own) landed the final blow on an enemy."],
 	"takedown": ["Takedown", "An enemy died within 3 seconds of this unit damaging it. A Kill is a Takedown too."],
-	"monovirus": ["Mono-Virus", "Each stack deals 0.7% of max health (at least 10) as Pure Damage every second for the rest of combat. Stacks have no limit."],
+	"monovirus": ["Mono-Virus", "Each stack deals 1% of max health (at least 20) as Pure Damage every second for the rest of combat. Stacks have no limit."],
 	"determination": ["Determination", "Grows as the unit loses health, from nothing at full health to its full value at 25% health or below."],
 	"reave": ["Reave", "Receives X% less healing and shielding. Reaves add together, but past 50% each extra point counts for less."],
 	"bolster": ["Bolster", "Raises Wards during combat, by a flat amount or a percent."],

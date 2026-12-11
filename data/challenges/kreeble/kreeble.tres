@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/challenges/kreeble.svg" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Kreeble"
+tier = 1
+summon_only = true
+max_health = 260.0
+attack_range_cells = 1
+health_regen = 0.0
+charge_regen = 0.0
+sprite = ExtResource("2")
+might = 30.0
+insight = 0.0
+celerity = 90.0
+might_ward = 10.0
+insight_ward = 10.0
+celerity_ward = 10.0

@@ -11,6 +11,8 @@ extends Node
 ## share fight more, and so on, so the battles go to the plans that might be best.
 
 signal plan_ready(summary: String)
+## run_challenge's result: the score (seconds, kills or damage).
+signal challenge_ran(score: float)
 
 ## How many plans to try each planning phase.
 @export var candidates: int = 12
@@ -53,6 +55,10 @@ var _seeds: Array = []     # battle k of every plan uses seed k (the same dice f
 var _opponent: Array[ArmyUnit] = []
 var _battles_run := 0
 var _picking_ascension := false
+## Testing plans in a Challenge (that round; 0: against an army, as usual).
+var _challenge_round := 0
+var _picking_challenge := false
+var _run_ticket := -1   # run_challenge's job (AiPool ticket), -1 for none
 
 
 ## Starts planning for `player`. `opponent_army` is the other player's last fielded army;
@@ -65,6 +71,45 @@ func plan(player: PlayerState, opponent_army: Array[ArmyUnit], combat_number: in
 		_random_plan(trial, combat_number, i)
 		_plans.append(trial)
 	_test_plans(opponent_army)
+
+
+## Challenge (see Challenge): picks one of the three challenges for `player` at
+## `round_number` by running its current army through each. Emits plan_ready once
+## `player.challenge_kind` is set.
+func pick_challenge(player: PlayerState, round_number: int) -> void:
+	_begin(player, [], battles_per_ascension, true)
+	_challenge_round = round_number
+	_picking_challenge = true
+	MatchRules.auto_place_bench(player)
+	for kind in Challenge.KINDS:
+		var trial := player.copy()
+		trial.challenge_kind = kind
+		_plans.append(trial)
+	_test_plans([])
+
+
+## Challenge planning: like plan, but each plan is tested in `player`'s chosen challenge
+## (player.challenge_kind) instead of against an army.
+func plan_challenge(player: PlayerState, combat_number: int, round_number: int) -> void:
+	_begin(player, [], battles_per_candidate, false)
+	_challenge_round = round_number
+	for i in candidates:
+		var trial := player.copy()
+		_random_plan(trial, combat_number, i)
+		_plans.append(trial)
+	_test_plans([])
+
+
+## The challenge itself (after planning): one run of `player`'s army through its chosen
+## challenge, in a background copy. Emits challenge_ran with the score.
+func run_challenge(player: PlayerState, round_number: int, combat_seed: int) -> void:
+	MatchRules.auto_place_bench(player)
+	var job := {"opponent": [], "candidates": [ArmyUnit.army_to_array(player.units)],
+			"candidate_ascensions": [ArmyUnit.ascensions_to_array(player.ascensions)],
+			"candidate_battles": [1], "candidate_seeds": [[combat_seed]], "battles": 1,
+			"time_limit": time_limit, "seed": randi(),
+			"challenge_round": round_number, "candidate_challenges": [player.challenge_kind]}
+	_run_ticket = AiPool.submit(job, _copy_count())
 
 
 ## Encounter: picks one of `player`'s ascension_offers by fighting its current army with
@@ -93,6 +138,8 @@ func _begin(player: PlayerState, opponent_ascensions: Array[Ascension], battles:
 	_results.clear()
 	_opponent_ascensions = opponent_ascensions.duplicate()
 	_picking_ascension = picking
+	_challenge_round = 0
+	_picking_challenge = false
 	var rungs: Array[int] = pick_rungs if picking else plan_rungs
 	var even: Array[int] = [battles]
 	_rungs = rungs.duplicate() if halving and not rungs.is_empty() else even
@@ -103,11 +150,11 @@ func _begin(player: PlayerState, opponent_ascensions: Array[Ascension], battles:
 
 func _test_plans(opponent_army: Array[ArmyUnit]) -> void:
 	var opponent := ArmyUnit.copy_army(opponent_army)
-	_used_stand_in = opponent.is_empty()
+	_used_stand_in = opponent.is_empty() and _challenge_round <= 0   # a Challenge needs no opponent
 	if _used_stand_in:
 		opponent = _stand_in_opponent(_player.aura_received)
 		_opponent_ascensions.clear()
-	if opponent.is_empty() or _plans.size() == 1:
+	if (opponent.is_empty() and _challenge_round <= 0) or _plans.size() == 1:
 		_finish(0)
 		return
 	_opponent = opponent
@@ -121,6 +168,16 @@ func _test_plans(opponent_army: Array[ArmyUnit]) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _run_ticket >= 0:
+		AiPool.pump()
+		var ran = AiPool.take(_run_ticket)
+		if ran != null:
+			_run_ticket = -1
+			var parsed = ran["result"]
+			var score := 0.0
+			if typeof(parsed) == TYPE_ARRAY and not parsed.is_empty() and typeof(parsed[0]) == TYPE_DICTIONARY:
+				score = float(parsed[0].get("score", 0.0))
+			challenge_ran.emit(score)
 	if not busy or _jobs.is_empty():
 		return
 	AiPool.pump()
@@ -154,7 +211,7 @@ func _next_rung() -> void:
 ## Battles plan `index` has fought so far.
 func _fought(index: int) -> int:
 	var r = _results[index]
-	return 0 if r == null else int(r["wins"] + r["draws"] + r["losses"])
+	return 0 if r == null else roundi(r["wins"] + r["draws"] + r["losses"])
 
 
 ## Wins (a draw half a win) per battle, then surviving-Aura margin; -INF if untested.
@@ -192,6 +249,9 @@ func _exit_tree() -> void:
 	for job in _jobs:
 		AiPool.cancel(job["ticket"])
 	_jobs.clear()
+	if _run_ticket >= 0:
+		AiPool.cancel(_run_ticket)
+		_run_ticket = -1
 	busy = false
 
 
@@ -277,6 +337,9 @@ func _start_jobs(opponent: Array[ArmyUnit]) -> void:
 			"candidate_seeds": mine.map(func(c): return c[2]),
 			"battles": _battles, "time_limit": time_limit, "seed": randi(),
 		}
+		if _challenge_round > 0:
+			job["challenge_round"] = _challenge_round
+			job["candidate_challenges"] = indices.map(func(i): return _plans[i].challenge_kind)
 		_jobs.append({"ticket": AiPool.submit(job, copies), "indices": indices})
 	if _jobs.is_empty():
 		_finish(_best_plan())   # nothing started: the best tested so far (plan 0 if none)
@@ -310,8 +373,12 @@ func _finish(index: int) -> void:
 			taken += " for " + holder.label().strip_edges()
 		summary = "%s took %s (%d options tested, %s%s)" % [
 				label, taken, tested, testing, ", against a stand-in army" if _used_stand_in else ""]
+	if _picking_challenge:
+		summary = "%s chose the %s challenge (%d tested, %s)" % [label, Challenge.NAMES.get(_player.challenge_kind, "?"), tested, testing]
+	elif _challenge_round > 0:
+		summary = "%s planned for its challenge in %.1fs (%d plans tested, %s)" % [label, seconds, tested, testing]
 	var r = _results[index] if index < _results.size() else null
-	if r != null:
+	if r != null and _challenge_round <= 0:
 		summary += "; its pick won %d of %d" % [r["wins"], r["wins"] + r["draws"] + r["losses"]]
 	_plans.clear()
 	plan_ready.emit(summary)

@@ -123,14 +123,38 @@ func _run(job: Dictionary) -> Array:
 	var candidate_ascensions: Array = job.get("candidate_ascensions", [])
 	var candidate_battles: Array = job.get("candidate_battles", [])
 	var candidate_seeds: Array = job.get("candidate_seeds", [])
+	var challenge_round := int(job.get("challenge_round", 0))
+	var candidate_challenges: Array = job.get("candidate_challenges", [])
 	var results := []
 	for c in job["candidates"].size():
 		var army := ArmyUnit.army_from_array(job["candidates"][c])
 		var ascensions := ArmyUnit.ascensions_from_array(candidate_ascensions[c] if c < candidate_ascensions.size() else [])
 		var battles := int(candidate_battles[c]) if c < candidate_battles.size() else int(job["battles"])
 		var seeds: Array = candidate_seeds[c] if c < candidate_seeds.size() else []
-		results.append(await score(self, army, opponent, battles, float(job["time_limit"]), ascensions, opponent_ascensions, seeds))
+		if challenge_round > 0:
+			var kind := int(candidate_challenges[c]) if c < candidate_challenges.size() else 0
+			results.append(await score_challenge(self, army, ascensions, kind, challenge_round, battles, seeds))
+		else:
+			results.append(await score(self, army, opponent, battles, float(job["time_limit"]), ascensions, opponent_ascensions, seeds))
 	return results
+
+
+## A Challenge instead of a battle (see Challenge): `army` runs challenge `kind` `battles`
+## times. Returns a tally in the usual shape, so plans rank the same way: each run counts
+## as (level + progress toward the next) / 3 of a win, the rest a loss; "score" is the
+## average raw score (seconds, kills or damage) and "level" the average level.
+static func score_challenge(host: Node, army: Array[ArmyUnit], ascensions: Array[Ascension], kind: int, round_number: int,
+		battles: int, seeds: Array = []) -> Dictionary:
+	var tally := {"wins": 0.0, "draws": 0, "losses": 0.0, "margin": 0.0, "score": 0.0, "level": 0.0}
+	for b in battles:
+		var combat_seed := int(seeds[b]) if b < seeds.size() else -1
+		var r: Dictionary = await ChallengeDirector.fight(host, army, ascensions, kind, round_number, combat_seed)
+		var value := Challenge.value_of(kind, round_number, r["score"]) / 3.0
+		tally["wins"] += value
+		tally["losses"] += 1.0 - value
+		tally["score"] += r["score"] / maxf(float(battles), 1.0)
+		tally["level"] += r["level"] / maxf(float(battles), 1.0)
+	return tally
 
 
 ## Fights `army` (on the far side, like the computer's army in a real combat) against

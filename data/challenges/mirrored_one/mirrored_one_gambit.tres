@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MirroredOneGambit" format=3]
+
+[ext_resource type="Script" path="res://data/challenges/mirrored_one/mirrored_one_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gambit_name = "The Mirrored One's Gambit"
+description = "Plays these in turn:
+1. Deals damage in a cone, split between every enemy hit.
+2. Rapidly attacks its target, each hit Breaking its Wards.
+3. Channels, firing glass shards at random enemies, then powers up: +30% attributes for the rest of combat."

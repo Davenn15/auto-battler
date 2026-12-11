@@ -44,6 +44,8 @@ func _init() -> void:
 	_ascensions()
 	_ascension_units()
 	_ascension_pairs()
+	_challenges()
+	_challenge_probes()
 	_patterns()
 	var text := "\n".join(out)
 	var w := FileAccess.open(folder.path_join("report.txt"), FileAccess.WRITE)
@@ -502,4 +504,88 @@ func _patterns() -> void:
 		if by_round[r].size() >= 5:
 			parts.append("R%d %.0fs" % [r, mean(by_round[r])])
 	say("  Avg combat length by round: " + ", ".join(parts))
+	say()
+
+
+func _challenges() -> void:
+	var by_kind := {}   # kind -> [entries], each the challenge plus the player's result
+	for row in players:
+		for c in row[1].get("challenges", []):
+			if not by_kind.has(c["kind"]):
+				by_kind[c["kind"]] = []
+			by_kind[c["kind"]].append({"c": c, "result": row[1]["result"]})
+	if by_kind.is_empty():
+		return
+	say("CHALLENGES: picks, levels reached and scores (by display round)")
+	var total := 0
+	for kind in by_kind:
+		total += by_kind[kind].size()
+	for kind in ["Survive", "Slay", "Excel"]:
+		var entries: Array = by_kind.get(kind, [])
+		if entries.is_empty():
+			say("  %s  never picked" % pad(kind, 8))
+			continue
+		var levels := [0, 0, 0, 0]
+		var results := []
+		for e in entries:
+			levels[clampi(int(e["c"]["level"]), 0, 3)] += 1
+			results.append(e["result"])
+		var avg_level := 0.0
+		for l in 4:
+			avg_level += l * levels[l]
+		avg_level /= entries.size()
+		say("  %s picked %s (n=%d)   levels 0/1/2/3: %d/%d/%d/%d   avg level %.2f   match winrate %s" % [pad(kind, 8),
+				pct(float(entries.size()) / total), entries.size(), levels[0], levels[1], levels[2], levels[3], avg_level, pct(mean(results))])
+		var rounds := {}
+		for e in entries:
+			var r := int(e["c"]["round"])
+			if not rounds.has(r):
+				rounds[r] = []
+			rounds[r].append(e["c"])
+		var keys := rounds.keys()
+		keys.sort()
+		for r in keys:
+			var scores := []
+			var lv := []
+			for c in rounds[r]:
+				scores.append(float(c["score"]))
+				lv.append(float(c["level"]))
+			scores.sort()
+			say("      round %d: n=%d  score median %.0f (min %.0f, max %.0f)  avg level %.2f" % [(r + 1) / 2, scores.size(),
+					scores[scores.size() / 2], scores[0], scores[-1], mean(lv)])
+	say()
+
+
+## --probe-challenges: every army at each Neutral Encounter round ran all three challenges.
+## Score percentiles per challenge and round, and how many reached each level, to set the
+## thresholds by.
+func _challenge_probes() -> void:
+	var rows := {}   # "kind|round" -> [probe, ...]
+	for row in players:
+		for probe in row[1].get("probes", []):
+			var key := "%s|%d" % [probe["kind"], int(probe["round"])]
+			if not rows.has(key):
+				rows[key] = []
+			rows[key].append(probe)
+	if rows.is_empty():
+		return
+	say("CHALLENGE PROBES: every army ran each challenge at each Neutral Encounter round")
+	say("  (score percentiles p10/p25/p50/p75/p90; share reaching level 1/2/3 with the current thresholds)")
+	for kind in ["Survive", "Slay", "Excel"]:
+		for r in [5, 9, 13, 17]:
+			var key := "%s|%d" % [kind, r]
+			if not rows.has(key):
+				continue
+			var list: Array = rows[key]
+			var scores := list.map(func(p): return float(p["score"]))
+			scores.sort()
+			var at := func(q: float) -> float: return scores[clampi(int(q * (scores.size() - 1)), 0, scores.size() - 1)]
+			var reach := [0, 0, 0]
+			for p in list:
+				for l in 3:
+					if int(p["level"]) > l:
+						reach[l] += 1
+			say("  %s round %d (n=%d): %.0f / %.0f / %.0f / %.0f / %.0f   L1 %s  L2 %s  L3 %s" % [pad(kind, 8), (r + 1) / 2, list.size(),
+					at.call(0.1), at.call(0.25), at.call(0.5), at.call(0.75), at.call(0.9),
+					pct(float(reach[0]) / list.size()), pct(float(reach[1]) / list.size()), pct(float(reach[2]) / list.size())])
 	say()

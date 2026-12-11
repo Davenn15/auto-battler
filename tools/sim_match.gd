@@ -33,6 +33,9 @@ var keep_share := 1.0 / 3.0
 var time_limit := 90.0
 ## Test battles fought in the last match (for reports).
 var battles_fought := 0
+## Also runs every army through all three Challenges at each Neutral Encounter round, for
+## measuring only (the record's "probes"; see _probe).
+var probe_challenges := false
 
 
 func _init(p_host: Node) -> void:
@@ -50,9 +53,13 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 	battles_fought = 0
 	var factions := MatchRules.factions()
 	var players: Array[PlayerState] = [PlayerState.new(), PlayerState.new()]
+	var challenge_round := Challenge.pick_round(randi())
 	for i in 2:
 		players[i].faction = factions[randi() % factions.size()]
 		players[i].player_name = "P%d" % i
+		players[i].challenge_round = challenge_round
+	var challenges: Array = [[], []]   # each Challenge played: {kind, score, level, rewards, round}
+	var probes: Array = [[], []]       # probe_challenges: {kind, round, score, level, aura}
 	var picks: Array = [[], []]      # each Ascension taken: {name, tier, round, unit}
 	var offers: Array = [[], []]     # each Ascension offered
 	var combats: Array = []
@@ -74,8 +81,17 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 			p.last_fielded = ArmyUnit.copy_army(p.board_units())
 			p.last_fielded_round = round_number
 			p.last_fielded_ascensions = p.ascensions.duplicate()
+		BattleArena.track_units = true   # each unit's damage, support and tanking (only real combats)
 		var r: Dictionary = await BattleArena.fight(host, players[0].units, players[1].units, COMBAT_LIMIT, -1,
 				players[0].ascensions, players[1].ascensions)
+		BattleArena.track_units = false
+		var unit_stats := [[], []]   # per side: [unit text, damage, support, tank] for each fielded unit
+		for i in 2:
+			var stats: Dictionary = r.get("unit_stats", {}).get(i + 1, {})
+			for index in stats:
+				if index >= 0 and index < players[i].units.size():
+					var s: Dictionary = stats[index]
+					unit_stats[i].append([_army_text([players[i].units[index]])[0], s["damage"], s["support"], s["tank"]])
 		ArmySpawner.apply_match_gains(players[0].units, r["gains"].get(1, {}))   # Codger B's rest-of-match gains
 		ArmySpawner.apply_match_gains(players[1].units, r["gains"].get(2, {}))
 		players[0].reserve += ArmySpawner.reserve_from(r["gains"], 1)   # Von Carrow's bounty
@@ -97,12 +113,23 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 		combats.append({"round": round_number, "winner": r["winner"], "time": snappedf(r["time"], 0.1),
 				"armies": [_army_text(players[0].last_fielded), _army_text(players[1].last_fielded)],
 				"aura": [players[0].army_aura(), players[1].army_aura()],
-				"hp": [players[0].hp, players[1].hp]})
+				"hp": [players[0].hp, players[1].hp], "unit_stats": unit_stats})
 		combats_done += 1
 		if not players[0].is_alive() or not players[1].is_alive() or combats_done >= MAX_COMBATS:
 			break
 		# Encounter round
 		round_number += 1
+		if probe_challenges and MatchRules.is_encounter_round(round_number) \
+				and MatchRules.encounter_kind(MatchRules.encounter_number(round_number)) == MatchRules.EncounterKind.NEUTRAL:
+			for i in 2:
+				probes[i].append_array(await _probe(players[i], round_number))
+		if Challenge.is_challenge_round(players[0], round_number):
+			for i in 2:
+				var c: Dictionary = await _challenge(players[i], policies[i], round_number, combats_done + 1)
+				c["round"] = round_number
+				challenges[i].append(c)
+			round_number += 1
+			continue
 		if MatchRules.is_encounter_round(round_number):
 			for i in 2:
 				MatchRules.roll_ascension_offers(players[i], round_number)
@@ -124,7 +151,7 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 		var p := players[i]
 		record["players"].append({"faction": p.faction, "result": result if i == 0 else 1.0 - result,
 				"hp": p.hp, "army": _army_text(p.units), "army_aura": p.army_aura(),
-				"ascensions": picks[i], "offers": offers[i]})
+				"ascensions": picks[i], "offers": offers[i], "challenges": challenges[i], "probes": probes[i]})
 	record["combat_log"] = combats
 	return record
 
@@ -163,18 +190,59 @@ func _pick(p: PlayerState, opponent_army: Array[ArmyUnit], opponent_ascensions: 
 			"unit": holder.data.display_name if holder != null else ""}
 
 
+## Measuring only: `p`'s army as it stands runs each challenge once at `round_number`.
+## Changes nothing in the match.
+func _probe(p: PlayerState, round_number: int) -> Array:
+	var trial := p.copy()
+	MatchRules.auto_place_bench(trial)
+	var found := []
+	for kind in Challenge.KINDS:
+		var r: Dictionary = await ChallengeDirector.fight(host, trial.units, trial.ascensions, kind, round_number, randi() & 0x7fffffff)
+		found.append({"kind": Challenge.NAMES[kind], "round": round_number, "score": snappedf(r["score"], 0.1),
+				"level": r["level"], "aura": trial.army_aura()})
+	return found
+
+
+## A Challenge round, as the computer plays it (see AiPlanner.pick_challenge): picks the
+## challenge its army does best in, plans for it (a fresh shop), runs it once and takes the
+## rewards. Returns {kind, score, level, rewards}.
+func _challenge(p: PlayerState, policy: AiPolicy, round_number: int, combat_number: int) -> Dictionary:
+	MatchRules.auto_place_bench(p)
+	var picks: Array[PlayerState] = []
+	for kind in Challenge.KINDS:
+		var trial := p.copy()
+		trial.challenge_kind = kind
+		picks.append(trial)
+	p.challenge_kind = picks[await best(picks, [], [], p.aura_received, pick_rungs, round_number)].challenge_kind
+	MatchRules.start_planning(p, combat_number)
+	var plans: Array[PlayerState] = []
+	for c in candidates:
+		var trial := p.copy()
+		policy.make_plan(trial, combat_number, c)
+		plans.append(trial)
+	p.adopt(plans[await best(plans, [], [], p.aura_received, plan_rungs, round_number)])
+	MatchRules.auto_place_bench(p)
+	var r: Dictionary = await ChallengeDirector.fight(host, p.units, p.ascensions, p.challenge_kind, round_number,
+			randi() & 0x7fffffff)
+	var rewards := Challenge.roll_rewards(r["level"])
+	Challenge.apply_rewards(p, rewards)
+	return {"kind": Challenge.NAMES[p.challenge_kind], "score": snappedf(r["score"], 0.1), "level": r["level"],
+			"rewards": Challenge.rewards_text(rewards)}
+
+
 ## Index of the plan that does best against the opponent (most wins, a draw half a win,
 ## then surviving-Aura margin), by successive halving over `rungs`.
+## With `challenge_round`, each plan runs its own challenge_kind instead (see Challenge).
 func best(plans: Array[PlayerState], opponent_army: Array[ArmyUnit], opponent_ascensions: Array[Ascension],
-		aura_received: int, rungs: Array) -> int:
+		aura_received: int, rungs: Array, challenge_round: int = 0) -> int:
 	if plans.size() == 1:
 		return 0
 	var opponent := ArmyUnit.copy_army(opponent_army)
 	var opp_asc := opponent_ascensions.duplicate()
-	if opponent.is_empty():
+	if opponent.is_empty() and challenge_round <= 0:
 		opponent = stand_in(aura_received)
 		opp_asc.clear()
-	if opponent.is_empty():
+	if opponent.is_empty() and challenge_round <= 0:
 		return 0
 	var total: int = rungs[rungs.size() - 1]
 	var seeds: Array = []
@@ -191,8 +259,13 @@ func best(plans: Array[PlayerState], opponent_army: Array[ArmyUnit], opponent_as
 			var extra: int = target - t["n"]
 			if extra <= 0:
 				continue
-			var tally: Dictionary = await AI_EVAL.score(host, plans[i].units, opponent, extra, time_limit,
-					plans[i].ascensions, opp_asc, seeds.slice(t["n"], target))
+			var tally: Dictionary
+			if challenge_round > 0:
+				tally = await AI_EVAL.score_challenge(host, plans[i].units, plans[i].ascensions, plans[i].challenge_kind,
+						challenge_round, extra, seeds.slice(t["n"], target))
+			else:
+				tally = await AI_EVAL.score(host, plans[i].units, opponent, extra, time_limit,
+						plans[i].ascensions, opp_asc, seeds.slice(t["n"], target))
 			for key in ["wins", "draws", "losses"]:
 				t[key] += tally[key]
 			t["margin"] += tally["margin"] * extra

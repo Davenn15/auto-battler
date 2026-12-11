@@ -1107,6 +1107,72 @@ func hide_encounter() -> void:
 	_encounter_tab.visible = false
 
 
+## A Challenge round (see Challenge): the Encounter panel shows the three challenges as
+## cards, each with this round's thresholds. Picking one calls game.choose_challenge.
+func show_challenge_pick(round_number: int) -> void:
+	_encounter_tab.visible = false
+	for child in _encounter_cards.get_children():
+		_encounter_cards.remove_child(child)
+		child.queue_free()
+	_encounter.visible = not MatchGame.spectating
+	if not _encounter.visible:
+		return
+	_encounter_title.text = "Challenge: choose one"
+	_set_quest_mode(false)
+	_encounter_back.visible = false
+	_encounter_reserve.text = "[center]Each reward is Reserve, Keepsakes or Max Aura, bigger at higher levels. Nothing to lose.[/center]"
+	for kind in Challenge.KINDS:
+		var card := _challenge_card(kind, round_number, func(): game.choose_challenge(kind))
+		var stack := VBoxContainer.new()
+		stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		stack.add_child(card)
+		_encounter_cards.add_child(stack)
+	_place_encounter.call_deferred()
+
+
+func _challenge_card(kind: int, round_number: int, on_pressed: Callable) -> Button:
+	var card := Button.new()
+	card.custom_minimum_size = ENCOUNTER_CARD
+	card.pressed.connect(on_pressed)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.16, 0.16, 0.2) if state == "normal" or state == "focus" else Color(0.21, 0.21, 0.26)
+		style.border_color = RoundTrack.CHALLENGE_COLOR.lightened(0.25) if state == "hover" else RoundTrack.CHALLENGE_COLOR
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(4)
+		if state == "focus":
+			style.draw_center = false
+		card.add_theme_stylebox_override(state, style)
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.scroll_active = false
+	text.fit_content = true
+	text.position = Vector2(8, 10)
+	text.size = Vector2(ENCOUNTER_CARD.x - 16, 0)
+	text.add_theme_font_size_override("normal_font_size", 12)
+	text.add_theme_font_size_override("bold_font_size", 14)
+	text.text = challenge_card_text(kind, round_number)
+	card.add_child(text)
+	return card
+
+
+## A challenge's card text: its name, enemy, what to do and this round's levels.
+static func challenge_card_text(kind: int, round_number: int) -> String:
+	var color := RoundTrack.CHALLENGE_COLOR.to_html(false)
+	var lines := PackedStringArray()
+	lines.append("[center][b]%s[/b][/center]" % Challenge.NAMES[kind])
+	lines.append("[center][color=#%s]%s[/color][/center]" % [color, Challenge.ENEMY_NAMES[kind]])
+	lines.append(Challenge.BLURBS[kind])
+	lines.append("")
+	var thresholds := Challenge.thresholds(kind, round_number)
+	var rolls: Array[int] = Challenge.settings().rolls_per_level
+	for i in thresholds.size():
+		var n: int = rolls[i] if i < rolls.size() else 0
+		lines.append("Level %d: %s  [color=#%s](%d rewards)[/color]" % [i + 1, Challenge.score_text(kind, thresholds[i]), color, n])
+	return "\n".join(lines)
+
+
 ## Minimizes the Encounter: the cards go and a tab under the board brings them back.
 func minimize_encounter(choices: int) -> void:
 	_encounter.visible = false
@@ -1586,15 +1652,17 @@ func refresh_top() -> void:
 
 func _refresh_top() -> void:
 	var p := game.player
-	_round_track.show_round(game.round_number, p.faction)
+	_round_track.show_round(game.round_number, p.faction, p.challenge_round)
 	var phase_name := "Opening Shop" if game.is_opening() else "Player Combat"
-	if game.phase == MatchGame.Phase.ENCOUNTER:
+	if game.in_challenge():
+		phase_name = "Challenge: %s" % Challenge.NAMES[p.challenge_kind] if p.challenge_kind >= 0 else "Challenge"
+	elif game.phase == MatchGame.Phase.ENCOUNTER:
 		phase_name = "Encounter"
 	var choosing := game.phase in [MatchGame.Phase.PLANNING, MatchGame.Phase.WAITING]
 	if choosing and not game.is_opening():
 		phase_name += " (planning)"
 	var online_bits := ""
-	if game.online and choosing:
+	if game.online and choosing and not game.in_challenge():
 		if game.phase == MatchGame.Phase.PLANNING and MatchGame.PLANNING_TIMER_ON:
 			phase_name += " · [color=#ffd24d]%d s left[/color]" % ceili(maxf(game.planning_left, 0.0))
 		online_bits = "   [color=#7fdc7f]Ready ✓[/color]" if game.ai_ready else "   [color=#9a9aa5]planning…[/color]"

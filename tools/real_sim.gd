@@ -14,6 +14,8 @@ extends Node
 ##     --no-halving      the old even testing: --battles N per plan (default 2) and
 ##                       --pick-battles N per Ascension option (default 6)
 ##     --seed N
+##     --probe-challenges  also run every army through all three Challenges at each Neutral
+##                       Encounter round, for measuring only (each player's "probes")
 ##
 ## Both players use the computer's strategy (AiPolicy.load_trained(): the trained one in
 ## data/ai/ if there is one, else the default), and battles run in lean mode (SimMode).
@@ -30,6 +32,7 @@ var pick_battles := 6
 var rungs := "1,3,6"
 var pick_rungs := "2,6"
 var halving := true
+var probe_challenges := false
 var seed_value := 1
 
 
@@ -49,6 +52,7 @@ func _ready() -> void:
 	rungs = _arg(args, "--rungs", rungs)
 	pick_rungs = _arg(args, "--pick-rungs", pick_rungs)
 	halving = not args.has("--no-halving")
+	probe_challenges = args.has("--probe-challenges")
 	seed_value = int(_arg(args, "--seed", str(randi())))
 	if args.has("--worker"):
 		_worker(args)
@@ -71,8 +75,8 @@ func _coordinate() -> void:
 	FileAccess.open(out_path, FileAccess.WRITE).close()
 	var count := clampi(workers, 1, total_matches)
 	var testing := ("halving %s, Ascensions %s" % [rungs, pick_rungs]) if halving else ("%d battles per plan, %d per Ascension" % [battles, pick_battles])
-	print("Real sim: %d matches on %d workers (%d plans, %s), seed %d, strategy %s -> %s" %
-			[total_matches, count, candidates, testing, seed_value,
+	print("Real sim: %d matches on %d workers (%d plans, %s%s), seed %d, strategy %s -> %s" %
+			[total_matches, count, candidates, testing, ", probing Challenges" if probe_challenges else "", seed_value,
 			"trained" if AiPolicy.has_trained() else "default", out_dir])
 	var pids: Array = []
 	for w in count:
@@ -84,7 +88,7 @@ func _coordinate() -> void:
 				"--candidates", str(candidates), "--battles", str(battles), "--pick-battles", str(pick_battles),
 				"--rungs", rungs, "--pick-rungs", pick_rungs,
 				"--out", out_dir.path_join("w%d.jsonl" % w)]
-				+ ([] if halving else ["--no-halving"]))
+				+ ([] if halving else ["--no-halving"]) + (["--probe-challenges"] if probe_challenges else []))
 		pids.append(pid)
 	var started := Time.get_ticks_msec()
 	var last_report := 0
@@ -122,6 +126,7 @@ func _worker(args: PackedStringArray) -> void:
 	sim.candidates = candidates
 	sim.plan_rungs = SimMatch.parse_rungs(rungs) if halving else [battles]
 	sim.pick_rungs = SimMatch.parse_rungs(pick_rungs) if halving else [pick_battles]
+	sim.probe_challenges = probe_challenges
 	var policy := AiPolicy.load_trained()
 	for m in total_matches:
 		var record: Dictionary = await sim.play(randi(), [policy, policy])

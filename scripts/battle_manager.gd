@@ -26,6 +26,9 @@ var in_overtime: bool = false
 ## Seeds every roll in the fight (see CombatRng). Two computers with the same armies and
 ## the same seed play the same fight. Negative = pick one at random.
 var combat_seed: int = -1
+## Challenge Combats: the fight ends only when team 1 (the player's army) falls, or when the
+## ChallengeDirector calls finish (time's up). Enemies running out doesn't end it.
+var challenge_mode := false
 
 
 func _ready() -> void:
@@ -117,11 +120,21 @@ func _check_battle_end() -> void:
 	var teams_alive := {}
 	for node in get_tree().get_nodes_in_group("units"):
 		teams_alive[(node as BattleUnit).team] = true
+	if challenge_mode:
+		if not teams_alive.has(1):
+			finish(2)
+		return
 	if teams_alive.size() > 1:
 		return
+	finish(teams_alive.keys()[0] if teams_alive.size() == 1 else -1)
 
+
+## Ends the fight now: every unit stops and battle_ended goes out with `winner` (-1: none).
+## A Challenge's director calls it when time runs out.
+func finish(winner: int) -> void:
+	if phase != Phase.COMBAT:
+		return
 	phase = Phase.RESULT
 	for node in get_tree().get_nodes_in_group("units"):
 		(node as BattleUnit).stop_combat()
-	var winner: int = teams_alive.keys()[0] if teams_alive.size() == 1 else -1
 	battle_ended.emit(winner)

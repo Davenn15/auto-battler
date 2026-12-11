@@ -1,16 +1,15 @@
 [gd_resource type="Resource" script_class="RailgunGambit" format=3 uid="uid://1iptelc56nfd"]
 
-[ext_resource type="Script" path="res://data/units/obelisk/tier 3/batr_ee/gambit/railgun_gambit.gd" id="1"]
-
-[ext_resource type="AudioStream" path="res://assets/sfx/units/battery_railgun.wav" id="22_snd"]
+[ext_resource type="Script" uid="uid://djxjery75bjce" path="res://data/units/obelisk/tier 3/batr_ee/gambit/railgun_gambit.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://bfmaleg0cp48p" path="res://assets/sfx/units/battery_railgun.wav" id="22_snd"]
 
 [resource]
 script = ExtResource("1")
-sound = ExtResource("22_snd")
-sound_lead = 0.5
-damage = 200.0
-insight_scaling = 2.0
-per_voltage_insight = 0.04
+damage = 250.0
+insight_scaling = 2.5
+per_voltage_insight = 0.07
 gambit_name = "Railgun"
 cast_time = 0.5
 description = "Fires a railgun shot at the enemy in range with the highest Might, spending all its Voltage and dealing {damage+insight_scaling} Insight damage plus {per_voltage_insight%} Insight per Voltage spent."
+sound = ExtResource("22_snd")
+sound_lead = 0.5

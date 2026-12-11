@@ -5,7 +5,7 @@ extends Control
 ## upward arrow, a Faction Ascension that faction's emblem (Sword Court: a crown pierced by
 ## a sword; Obelisk: an eye with circuit nerves). Hover an icon for what it is.
 
-enum Kind { OPENING, COMBAT, NEUTRAL, FACTION, SKIPPED }
+enum Kind { OPENING, COMBAT, NEUTRAL, FACTION, SKIPPED, CHALLENGE }
 
 const BEFORE := 2   # rounds shown before the current one
 const AFTER := 4    # and after it
@@ -18,6 +18,7 @@ const COMBAT_COLOR := Color(0.95, 0.45, 0.4)
 const NEUTRAL_COLOR := Color(0.85, 0.85, 0.92)
 const OPENING_COLOR := Color(0.95, 0.8, 0.35)
 const SKIPPED_COLOR := Color(0.4, 0.4, 0.45)
+const CHALLENGE_COLOR := Color(0.77, 0.61, 1.0)
 const FACTION_COLORS := {
 	"Sword Court": Color(1.0, 0.82, 0.35),
 	"Obelisk": Color(0.4, 0.9, 1.0),
@@ -26,6 +27,7 @@ const FACTION_COLORS := {
 
 var round_number := 1
 var faction := ""
+var challenge_round := 0   # this match's Challenge (0 = none), see Challenge
 
 
 func _init() -> void:
@@ -34,20 +36,23 @@ func _init() -> void:
 	tooltip_text = " "   # turns tooltips on; the text comes from _get_tooltip
 
 
-func show_round(p_round: int, p_faction: String) -> void:
-	if p_round == round_number and p_faction == faction:
+func show_round(p_round: int, p_faction: String, p_challenge_round: int = 0) -> void:
+	if p_round == round_number and p_faction == faction and p_challenge_round == challenge_round:
 		return
 	round_number = p_round
 	faction = p_faction
+	challenge_round = p_challenge_round
 	queue_redraw()
 
 
-## What round `r` is.
-static func kind_of(r: int) -> Kind:
+## What round `r` is (`p_challenge_round`: the match's Challenge round, 0 for none).
+static func kind_of(r: int, p_challenge_round: int = 0) -> Kind:
 	if r <= 1:
 		return Kind.OPENING
 	if MatchRules.is_combat_round(r):
 		return Kind.COMBAT
+	if r == p_challenge_round:
+		return Kind.CHALLENGE
 	var number := MatchRules.encounter_number(r)
 	if MatchRules.encounter_tier(number) > MatchRules.MAX_ASCENSION_TIER:
 		return Kind.SKIPPED
@@ -55,7 +60,9 @@ static func kind_of(r: int) -> Kind:
 
 
 func describe(r: int) -> String:
-	match kind_of(r):
+	match kind_of(r, challenge_round):
+		Kind.CHALLENGE:
+			return "Round %d: Challenge (replaces this Neutral Ascension)" % MatchRules.display_round(r)
 		Kind.OPENING:
 			return "Round %d: Opening Shop" % MatchRules.display_round(r)
 		Kind.COMBAT:
@@ -110,12 +117,13 @@ func _draw() -> void:
 		draw_circle(center, icon * 0.58, backdrop)
 		if current:
 			draw_arc(center, icon * 0.6, 0.0, TAU, 32, Color(1.0, 0.85, 0.4), 2.0, true)
-		var color := color_of(kind_of(r), faction)
+		var kind := kind_of(r, challenge_round)
+		var color := color_of(kind, faction)
 		if past:
 			color = color.darkened(0.5)
-		draw_icon(self, kind_of(r), faction, center, icon * 0.8, color)
+		draw_icon(self, kind, faction, center, icon * 0.8, color)
 		# The tier, in small print, for Ascensions.
-		if kind_of(r) in [Kind.NEUTRAL, Kind.FACTION] and font != null:
+		if kind in [Kind.NEUTRAL, Kind.FACTION] and font != null:
 			var tier := str(MatchRules.encounter_tier(MatchRules.encounter_number(r)))
 			var at := center + Vector2(icon * 0.42, icon * 0.55)
 			draw_string_outline(font, at, tier, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, backdrop)
@@ -132,6 +140,8 @@ static func color_of(kind: Kind, p_faction: String) -> Color:
 			return NEUTRAL_COLOR
 		Kind.FACTION:
 			return FACTION_COLORS.get(p_faction, NEUTRAL_COLOR)
+		Kind.CHALLENGE:
+			return CHALLENGE_COLOR
 	return SKIPPED_COLOR
 
 
@@ -153,6 +163,17 @@ static func draw_icon(canvas: CanvasItem, kind: Kind, p_faction: String, center:
 				_draw_crown(canvas, center, p_size, color)
 		Kind.SKIPPED:
 			canvas.draw_arc(center, p_size * 0.18, 0.0, TAU, 16, color, 1.5, true)
+		Kind.CHALLENGE:
+			_draw_rings(canvas, center, p_size, color)
+
+
+## A Challenge: three rings, one inside the other (its three levels), with a dot at the centre.
+static func _draw_rings(canvas: CanvasItem, c: Vector2, s: float, color: Color) -> void:
+	var r := s / 2.0
+	var width := maxf(s * 0.08, 1.3)
+	canvas.draw_arc(c, r, 0.0, TAU, 32, color, width, true)
+	canvas.draw_arc(c, r * 0.58, 0.0, TAU, 24, color, width, true)
+	canvas.draw_circle(c, r * 0.2, color)
 
 
 ## Two crossed swords.

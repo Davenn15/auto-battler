@@ -1,31 +1,23 @@
-[gd_resource type="Resource" script_class="AscensionFamily" format=3]
+[gd_resource type="Resource" script_class="AscensionFamily" format=3 uid="uid://c1cs7pu4w3gu"]
 
-[ext_resource type="Script" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
-[ext_resource type="Script" path="res://data/ascensions/scripts/ascension.gd" id="2"]
-[ext_resource type="Script" path="res://data/ascensions/effects/gambit_might_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://civb8w40bfnkx" path="res://data/ascensions/scripts/ascension_family.gd" id="1"]
+[ext_resource type="Script" uid="uid://bwe8lufftj82p" path="res://data/ascensions/scripts/ascension.gd" id="2"]
+[ext_resource type="Script" uid="uid://7b2ynjsayta7" path="res://data/ascensions/effects/gambit_might_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://cj6m3iw6d33sq" path="res://scripts/unit_data.gd" id="3_g1u8v"]
 
 [sub_resource type="Resource" id="Effect_tier1"]
 script = ExtResource("3")
 might_per_play = 5.0
 
-[sub_resource type="Resource" id="Effect_tier2"]
-script = ExtResource("3")
-might_per_play = 10.0
-
-[sub_resource type="Resource" id="Effect_tier3"]
-script = ExtResource("3")
-might_per_play = 15.0
-
-[sub_resource type="Resource" id="Effect_tier4"]
-script = ExtResource("3")
-might_per_play = 20.0
-
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
 description = "Your units gain {might} Might. Whenever one plays its Gambit, it gains {might_per_play} Might for the rest of combat."
-tier = 1
 might = 5.0
 effect = SubResource("Effect_tier1")
+
+[sub_resource type="Resource" id="Effect_tier2"]
+script = ExtResource("3")
+might_per_play = 10.0
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
@@ -34,12 +26,20 @@ tier = 2
 might = 10.0
 effect = SubResource("Effect_tier2")
 
+[sub_resource type="Resource" id="Effect_tier3"]
+script = ExtResource("3")
+might_per_play = 15.0
+
 [sub_resource type="Resource" id="Ascension_tier3"]
 script = ExtResource("2")
 description = "Your units gain {might} Might. Whenever one plays its Gambit, it gains {might_per_play} Might for the rest of combat."
 tier = 3
 might = 15.0
 effect = SubResource("Effect_tier3")
+
+[sub_resource type="Resource" id="Effect_tier4"]
+script = ExtResource("3")
+might_per_play = 20.0
 
 [sub_resource type="Resource" id="Ascension_tier4"]
 script = ExtResource("2")
