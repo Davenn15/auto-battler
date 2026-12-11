@@ -6,4 +6,4 @@
 script = ExtResource("1")
 regen = 10.0
 passive_name = "Self-Repair"
-description = "Byte has +{regen} Regeneration (health per second)."
+description = "+{regen} Regeneration (health per second)."

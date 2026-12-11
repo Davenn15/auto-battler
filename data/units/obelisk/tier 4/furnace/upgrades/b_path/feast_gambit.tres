@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.3
 gambit_name = "Feeding Frenzy"
 cast_time = 0.3
-description = "Furnace gains {celerity} Celerity and {might} Might and Bolsters each Ward by {wards} for {duration} seconds, then marks the enemy with the most Keepsakes (ties go to the closer one) and rushes toward them to attack them. While the boost lasts, every attack is a compacting bite that deals {bite_share%} of the target's max health as additional Might damage. The first time each round Furnace gets a Takedown on a marked target, it permanently eats their rightmost item, gaining its stats."
+description = "For {duration} seconds, gains {celerity} Celerity and {might} Might, Bolsters each Ward by {wards}, and its attacks deal an extra {bite_share%} of the target's max health as Might damage. Marks and rushes the enemy with the most Keepsakes. The first time each round it gets a Takedown on a marked target, it permanently eats their rightmost item, gaining its stats."

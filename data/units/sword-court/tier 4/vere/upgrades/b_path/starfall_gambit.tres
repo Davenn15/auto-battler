@@ -15,4 +15,4 @@ drop_interval = 0.15
 ward_bonus = 60.0
 gambit_name = "Starfall"
 cast_time = 0.5
-description = "Bolsters her Celerity Ward and Insight Ward by {ward_bonus} and channels for {channel_time} seconds over the area with the most enemies, rooted. Every {star_interval} seconds a star appears over a random enemy there. When the channel ends, the stars fall one after another, each an Attack on its enemy."
+description = "Bolsters her Celerity Ward and Insight Ward by {ward_bonus} and channels in place for {channel_time} seconds over the area with the most enemies, placing a star over a random enemy there every {star_interval} seconds. Then the stars fall, each an Attack on its enemy."

@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_psep8")
-description = "Attacks gain the Hit Effect: Vestibule gains {charge} Charge."
+description = "Hit Effect: gains {charge} Charge."

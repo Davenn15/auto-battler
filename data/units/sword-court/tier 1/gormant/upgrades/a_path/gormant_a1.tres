@@ -7,5 +7,5 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Wide Maw"
-description = "Bloodfeed heals for 50% of the Bleed damage taken by enemies within 2 cells of him."
+description = "Bloodfeed heals for 50% of the Bleed damage taken by enemies within 2 cells."
 passives = Array[ExtResource("2")]([ExtResource("3")])

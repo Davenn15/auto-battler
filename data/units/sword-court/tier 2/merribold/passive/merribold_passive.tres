@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_0utdy")
 max_bonus_regen = 35.0
-description = "Merribold has Determination: +{max_bonus_regen} Regeneration."
+description = "Has Determination: +{max_bonus_regen} Regeneration."
 metadata/_custom_type_script = "uid://dsdg5fwt82r75"

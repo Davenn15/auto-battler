@@ -16,4 +16,4 @@ knockback_cells = 1
 stun_duration = 1.25
 gambit_name = "Flex"
 cast_time = 0.3
-description = "Flexes for {duration} seconds, gaining Regeneration equal to {regen_share%|maxhp} per second and Bolstering each Ward by {ward_bonus}, but he can't attack meanwhile. Then he uppercuts his target for {damage+might_scaling} Might damage, knocking it back {knockback_cells} cells and stunning it for {stun_duration|cc} seconds."
+description = "Flexes for {duration} seconds, unable to attack: gains Regeneration of {regen_share%|maxhp} per second and Bolsters each Ward by {ward_bonus}. Then uppercuts his target for {damage+might_scaling} Might damage, knocking it back {knockback_cells} cells and stunning it for {stun_duration|cc} seconds."

@@ -7,6 +7,6 @@
 [resource]
 script = ExtResource("1_up")
 
-description = "When his Companion dies, Ravall gains 40 Celerity, 40 Might and 15% Vampirism for the rest of combat."
+description = "When his Companion dies, he gains 40 Celerity, 40 Might and 15% Vampirism for the rest of combat."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
 

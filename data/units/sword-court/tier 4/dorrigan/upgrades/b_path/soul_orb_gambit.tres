@@ -8,4 +8,4 @@
 script = ExtResource("1_orb")
 sound = ExtResource("22_snd")
 gambit_name = "Soul Orb"
-description = "Sends her soul orb to orbit the ally being targeted by the most enemies. While it orbits them, they have {ward} Insight Ward and Celerity Ward and a {parry_chance%} chance to Parry attacks. Casting it again shields that ally for {shield+shield_insight_scaling|shield}. If the ally dies, the orb moves to the ally being targeted by the most enemies."
+description = "Her soul orb orbits the ally targeted by the most enemies, giving them {ward} Insight Ward and Celerity Ward and a {parry_chance%} chance to Parry attacks. Recasting shields that ally for {shield+shield_insight_scaling|shield}."

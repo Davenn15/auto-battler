@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_swift")
 passive_name = "Twin Souls"
-description = "Has two Gambits with different max Charge values: her First Gambit at 50 Charge, her Second at 110. Every Charge she gains fills both. Has Swiftness."
+description = "Has two Gambits: her First at 50 Charge and her Second at 110. Charge fills both. Has Swiftness."

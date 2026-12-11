@@ -10,9 +10,9 @@ passive_name = "Lulling Note"
 every = 3
 sleep_time = 3.0
 wake_share = 0.15
-description = "Every {every} attacks, plays a Lulling note to the enemy within his attack range that the fewest allies are targeting: it Sleeps for {sleep_time|cc} seconds, or until it takes {wake_share%} of its max health in damage."
+description = "Every {every} attacks, puts the enemy in range that the fewest allies are targeting to Sleep for {sleep_time|cc} seconds, or until it takes {wake_share%} of its max health in damage."
 
 [resource]
 script = ExtResource("1_vdg5c")
-description = "Every {every} attacks, plays a Lulling note to the enemy within his attack range that the fewest allies are targeting, putting it to Sleep for {sleep_time|cc} seconds."
+description = "Every {every} attacks, puts the enemy in range that the fewest allies are targeting to Sleep for {sleep_time|cc} seconds."
 passives = Array[ExtResource("3")]([SubResource("Note")])

@@ -14,7 +14,7 @@ cap_share = 0.25
 [resource]
 script = ExtResource("1")
 ascension_name = "Auto-Repair"
-description = "Firewall gains {regen_bonus} Regeneration. All of his Regeneration becomes {shield_ratio} times its value in Shield instead of healing him, up to {cap_share%} of his max health. The Shield lasts until it breaks."
+description = "Firewall gains {regen_bonus} Regeneration. His Regeneration gives {shield_ratio} times as much Shield instead of healing, up to {cap_share%} of his max health. The Shield doesn't expire."
 tier = 3
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

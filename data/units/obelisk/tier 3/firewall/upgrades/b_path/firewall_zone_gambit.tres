@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.3
 gambit_name = "Firewall Zone"
 cast_time = 0.3
-description = "Creates a firewall zone for {duration} seconds on the space of the enemy that has dealt the most damage this combat. Whenever an enemy in a firewall zone deals any damage, Firewall gains {shield_share%} of it as Shield."
+description = "Creates a firewall zone for {duration} seconds under the enemy that has dealt the most damage this combat. Firewall gains {shield_share%} of the damage enemies in a zone deal as Shield."

@@ -11,7 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ascension_name = "Ricochet"
-description = "Fault's Gambit projectiles bounce off the edge of the board once. Ion Salvo bolts fly on through their target, bounce, and hit the first enemy on their way back; the Ion Cannon orb flies back across the board (with B2, it detonates at both edges)."
+description = "Fault's Gambit projectiles bounce off the board's edge once: Ion Salvo bolts pass their target and hit the first enemy on the way back; the Ion Cannon orb flies back across the board (with B2, it detonates at both edges)."
 tier = 4
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

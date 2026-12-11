@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1_0r1s7")
 upgrade_name = "Inceptive"
-description = "Vere has +{bonus_chance%} Wrack Chance and +{bonus_damage%} Wrack Damage against enemies above {threshold%} health."
+description = "+{bonus_chance%} Wrack Chance and +{bonus_damage%} Wrack Damage against enemies above {threshold%} health."
 passives = Array[ExtResource("2_uc4c6")]([ExtResource("5_6n53q")])
 next_choices = Array[ExtResource("1_0r1s7")]([ExtResource("2_0iu3h"), ExtResource("3_ho63w")])
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 max_bonus = 75.0
-description = "Lordred has Determination: +{max_bonus} Might, Insight and Celerity."
+description = "Has Determination: +{max_bonus} Might, Insight and Celerity."

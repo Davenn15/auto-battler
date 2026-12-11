@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.3
 gambit_name = "Injector Dart"
 cast_time = 0.3
-description = "Conjures an injector dart that seeks out and injects its target, dealing {damage+insight_scaling} Might damage."
+description = "Fires a seeking dart at its target for {damage+insight_scaling} Might damage."

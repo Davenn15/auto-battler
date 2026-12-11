@@ -9,6 +9,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Clamped"
-description = "New Gambit: Constrict. Grouser wraps itself around its target for {duration|cc} seconds, Coiling it and Breaking each of its Wards by {ward_shred}. Meanwhile it stays on that target, and its attacks are squeezes dealing {squeeze_share%} of the target's max health as extra Might damage."
+description = "New Gambit: Constrict. Wraps around its target for {duration|cc} seconds, Coiling it and Breaking its Wards. Its attacks on it deal {squeeze_share%} of its max health as extra Might damage."
 gambit = ExtResource("2")
 next_choices = Array[ExtResource("1")]([ExtResource("3"), ExtResource("4")])

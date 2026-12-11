@@ -6,5 +6,5 @@
 [resource]
 script = ExtResource("1_up")
 
-description = "Fydd and Fain gain Determination: Buff Tally triggers up to 3 times as fast."
+description = "Gain Determination: Buff Tally triggers up to 3 times as fast."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])

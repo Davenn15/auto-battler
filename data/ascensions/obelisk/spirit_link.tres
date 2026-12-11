@@ -11,7 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ascension_name = "Spirit Link"
-description = "Every {interval} seconds, M-Path sends out a healing pulse that evens out your units' health: every ally is set to their average health %."
+description = "Every {interval} seconds, M-Path sets every ally to your army's average health %."
 tier = 2
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

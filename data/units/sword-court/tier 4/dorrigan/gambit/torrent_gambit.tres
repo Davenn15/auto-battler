@@ -12,4 +12,4 @@ cast_time = 0.7
 scaling = 0.5
 damage = 50.0
 gambit_name = "Soul Torrent"
-description = "Unleashes a torrent of {blades} soul blades from her soul orb at the enemy her pureblade is lodged in, each dealing {damage+scaling:insight} Insight damage. Can only be cast while her pureblade is lodged in an enemy."
+description = "Fires {blades} soul blades at the enemy her pureblade is lodged in, each dealing {damage+scaling:insight} Insight damage. Needs a lodged pureblade."

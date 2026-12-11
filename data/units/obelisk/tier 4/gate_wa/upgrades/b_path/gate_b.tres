@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Reconstructed"
-description = "New Gambit: Return. Reconstructs the last ally that died beside it with {health_share%} of its health (each ally only once). Reconstructed allies count as its own for its passive's heal and boost. Whenever an ally dies, gains {charge} Charge."
+description = "New Gambit: Return. Reconstructs the last ally that died (once per ally); they count as its own for its passive. Gains {charge} Charge whenever an ally dies."
 passives = Array[ExtResource("2")]([ExtResource("6")])
 gambit = ExtResource("3")
 next_choices = Array[ExtResource("1")]([ExtResource("4"), ExtResource("5")])

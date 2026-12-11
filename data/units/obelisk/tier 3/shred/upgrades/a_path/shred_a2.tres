@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "When Shred gets a Takedown, there's a {chance%} chance you gain a random Shard from among the ones making up its Keepsakes."
+description = "Its Takedowns have a {chance%} chance to give you a random Shard from its Keepsakes."
 passives = Array[ExtResource("2")]([ExtResource("3")])

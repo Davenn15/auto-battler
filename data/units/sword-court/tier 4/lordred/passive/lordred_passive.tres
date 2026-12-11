@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 share = 1.2
-description = "Whenever an ally gains stats for the rest of combat, Lordred gains {share%} of them too."
+description = "Whenever an ally gains stats for the rest of combat, he gains {share%} of them too."

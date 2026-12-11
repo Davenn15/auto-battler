@@ -11,7 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ascension_name = "Guardhound"
-description = "All attributes Ravall gains in combat are converted into their respective Ward instead: Might into Might Ward, Insight into Insight Ward, Celerity into Celerity Ward."
+description = "Attributes Ravall gains in combat become the matching Ward instead (Might into Might Ward, and so on)."
 tier = 2
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

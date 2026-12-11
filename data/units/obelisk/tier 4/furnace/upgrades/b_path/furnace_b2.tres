@@ -7,5 +7,5 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Gorged"
-description = "Gains {health_per_keepsake} Health and {vampirism_per_keepsake%} Vampirism for each Keepsake it has consumed this game, including those consumed before this upgrade."
+description = "Gains {health_per_keepsake} Health and {vampirism_per_keepsake%} Vampirism for each Keepsake it has consumed this game, even before this upgrade."
 passives = Array[ExtResource("2")]([ExtResource("3")])

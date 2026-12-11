@@ -13,4 +13,4 @@ width_cells = 1.5
 sleep_time = 3.0
 wake_share = 0.15
 cast_time = 1.0
-description = "Plays Lulling Notes to every enemy in a rectangle {length_cells} cells long in front of him. Each Sleeps its enemy for {sleep_time|cc} seconds, or until it takes {wake_share%} of its max health in damage."
+description = "Puts every enemy in a {length_cells}-cell rectangle in front of him to Sleep for {sleep_time|cc} seconds, or until it takes {wake_share%} of its max health in damage."

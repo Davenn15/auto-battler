@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 projectile_slow = 0.1
 gambit_name = "Warding"
 cast_time = 0.5
-description = "Blows a protective bubble {radius_cells} cells wide around himself that stays where it was played for {duration} seconds. Allies inside are Bolstered by {ward_bonus} on each Ward, and enemy projectiles inside move at {projectile_slow%} speed."
+description = "Blows a bubble {radius_cells} cells wide where he stands, lasting {duration} seconds. Allies inside are Bolstered by {ward_bonus} on each Ward, and enemy projectiles inside move at {projectile_slow%} speed."

@@ -7,4 +7,4 @@ script = ExtResource("1")
 heal_share = 0.3
 range_cells = 1
 passive_name = "Bloodfeed"
-description = "Gormant heals for {heal_share%} of the Bleed damage taken by enemies within {range_cells} cell of him."
+description = "Heals for {heal_share%} of the Bleed damage taken by enemies within {range_cells} cell."

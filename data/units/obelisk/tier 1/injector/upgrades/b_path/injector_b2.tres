@@ -7,5 +7,5 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Dead Man's Code"
-description = "When Injector dies, it plays its Gambit."
+description = "Plays its Gambit when it dies."
 passives = Array[ExtResource("2")]([ExtResource("3")])

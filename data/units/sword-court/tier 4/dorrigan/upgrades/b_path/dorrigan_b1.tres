@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_up")
-description = "If Pureblade Sink kills its target, Dorrigan and her soul-orbed ally each gain 30 Charge."
+description = "If Pureblade Sink kills its target, she and her soul-orbed ally each gain 30 Charge."
 second_gambit_bonuses = Dictionary[String, float]({
 "kill_charge": 30.0
 })

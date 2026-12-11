@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "The crookblade stays embedded for {embed_time} seconds before the yank, and the enemy has {embed_celerity} less Celerity meanwhile."
+description = "The yank waits {embed_time} seconds, and the enemy has {embed_celerity} less Celerity until then."
 gambit_overrides = Dictionary[String, float]({
 "embed_celerity": 30.0,
 "embed_time": 2.0

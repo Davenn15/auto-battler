@@ -7,6 +7,6 @@
 [resource]
 script = ExtResource("1_up")
 
-description = "When his Companion casts its Gambit, Ravall gains full Charge."
+description = "When his Companion casts its Gambit, he gains full Charge."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
 

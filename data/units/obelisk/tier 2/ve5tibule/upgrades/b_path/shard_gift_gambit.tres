@@ -11,4 +11,4 @@ sound_lead = 0.3
 range_cells = 4
 gambit_name = "Gift"
 cast_time = 0.3
-description = "Sends {targets} allies within {range_cells} cells a temporary Shard. If an ally already holds a Shard, the new one combines with it into a keepsake. Everything given is taken back when combat ends."
+description = "Gives {targets} allies within {range_cells} cells a Shard until combat ends. It combines with a Shard they hold into a Keepsake."

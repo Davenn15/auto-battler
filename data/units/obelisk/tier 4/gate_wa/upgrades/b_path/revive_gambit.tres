@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.4
 gambit_name = "Return"
 cast_time = 0.4
-description = "Reconstructs the last {count} allies that died beside it, with {health_share%} of their max health. Each ally can only be revived once."
+description = "Reconstructs the last {count} allies that died beside it, with {health_share%} of their max health. Once per ally."

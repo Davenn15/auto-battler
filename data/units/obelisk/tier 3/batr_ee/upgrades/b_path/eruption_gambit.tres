@@ -14,4 +14,4 @@ range_cells = 2
 silence_time = 1.5
 gambit_name = "Eruption"
 cast_time = 0.5
-description = "Erupts with volatile electricity, dealing {damage+insight_scaling} Insight damage to every enemy within {range_cells} cells and Silencing them for {silence_time|cc} seconds."
+description = "Erupts, dealing {damage+insight_scaling} Insight damage to every enemy within {range_cells} cells and Silencing them for {silence_time|cc} seconds."

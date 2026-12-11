@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Barrage fires {missiles} missiles."
+description = "Fires {missiles} missiles."
 gambit_bonuses = Dictionary[String, float]({
 "missiles": 4.0
 })

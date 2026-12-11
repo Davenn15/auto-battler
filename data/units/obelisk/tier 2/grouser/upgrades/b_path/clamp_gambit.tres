@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.2
 gambit_name = "Constrict"
 cast_time = 0.2
-description = "Grouser wraps itself around its target for {duration|cc} seconds, Coiling it and Breaking each of its Wards by {ward_shred}. Meanwhile it stays on that target, and its attacks are constricting squeezes that deal {squeeze_share%} of the target's max health as extra Might damage."
+description = "Wraps around its target for {duration|cc} seconds, Coiling it and Breaking each of its Wards by {ward_shred}. Meanwhile it only attacks that target, dealing an extra {squeeze_share%} of its max health as Might damage."

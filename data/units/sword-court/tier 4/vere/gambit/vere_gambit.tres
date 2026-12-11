@@ -9,5 +9,5 @@ script = ExtResource("1_bkxj8")
 sound = ExtResource("22_snd")
 sound_lead = 0.15
 cast_time = 0.5
-description = "A three-part combo, one part each time: blink and strike the enemy with the most Insight, then the most Celerity, then the most health, hardest of all. Each strike adds a bonus of {bonus_damage} plus {bonus_scaling%} of the matching stat; the last adds {finisher_damage} more."
+description = "A three-part combo, one part per cast: blinks to and strikes the enemy with the most Insight, then the most Celerity, then the most health. Each strike adds {bonus_damage} plus {bonus_scaling%} of the matching stat; the last adds {finisher_damage} more."
 metadata/_custom_type_script = "uid://blvbunkhy2lej"

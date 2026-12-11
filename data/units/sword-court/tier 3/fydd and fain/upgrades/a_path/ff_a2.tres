@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_up")
 
-description = "Fydd and Fain have 70 Immovability while Rampaging."
+description = "70 Immovability while Rampaging."
 gambit_bonuses = Dictionary[String, float]({
 "immovability": 70.0
 })

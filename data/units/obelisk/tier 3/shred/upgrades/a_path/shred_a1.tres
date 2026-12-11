@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "Enemies within {radius} hex of Shred are Reaved {cut%}."
+description = "Enemies within {radius} hex of it are Reaved {cut%}."
 passives = Array[ExtResource("2")]([ExtResource("3")])

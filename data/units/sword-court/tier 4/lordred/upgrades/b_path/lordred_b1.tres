@@ -6,6 +6,6 @@
 
 [resource]
 script = ExtResource("1_mho86")
-description = "The first time each combat an ally gains Glory, Lordred gains Glory too."
+description = "The first time each combat an ally gains Glory, he gains Glory too."
 passives = Array[ExtResource("2_i6g5s")]([ExtResource("3_i6g5s")])
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

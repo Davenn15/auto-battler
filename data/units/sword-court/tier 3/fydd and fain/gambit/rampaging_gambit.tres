@@ -8,4 +8,4 @@
 script = ExtResource("1")
 sound = ExtResource("22_snd")
 gambit_name = "Rampaging"
-description = "Fydd and Fain go on a rampage for {duration} seconds, gaining {celerity} Celerity, attacking random enemies in range, and with their Buff Tally bonuses {amplify%} bigger. The first time the rampage ends each combat, they gain Glory if they are alive."
+description = "Rampage for {duration} seconds: +{celerity} Celerity, attack random enemies in range, and Buff Tally bonuses are {amplify%} bigger. The first time it ends each combat, they gain Glory."

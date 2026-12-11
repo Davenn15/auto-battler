@@ -11,4 +11,4 @@ damage = 90.0
 timer_color = Color(1, 0.5, 0.2, 1)
 interval = 5.0
 passive_name = "Matter Bomb"
-description = "Every {interval} seconds: lobs an unstable matter bomb at the enemy with the lowest health. It bursts on landing, dealing {damage+might_scaling} Might damage to every enemy within {radius_cells} cells."
+description = "Every {interval} seconds: lobs a bomb at the lowest-health enemy, dealing {damage+might_scaling} Might damage to enemies within {radius_cells} cells."

@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "Battery Bolsters each Ward by {wards_per_voltage} per Voltage it has."
+description = "Bolsters each Ward by {wards_per_voltage} per Voltage it has."
 passives = Array[ExtResource("2")]([ExtResource("3")])

@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_3aqsf")
 max_ward_bonus = 50.0
-description = "Merribold has Determination: +{max_ward_bonus} to each Ward."
+description = "Has Determination: +{max_ward_bonus} to each Ward."
 metadata/_custom_type_script = "uid://bujbbxwbrwq5s"

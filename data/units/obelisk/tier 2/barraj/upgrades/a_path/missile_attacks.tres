@@ -7,4 +7,4 @@ script = ExtResource("1")
 blast_cells = 1.0
 damage = 80.0
 passive_name = "Missile Attacks"
-description = "Each attack also fires a missile at a random enemy in range that explodes on it for {damage+might_scaling} damage, dealing half to others within {blast_cells} cells."
+description = "Each attack also fires a missile at a random enemy in range for {damage+might_scaling} damage, and half to others within {blast_cells} cells."

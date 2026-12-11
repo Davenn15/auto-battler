@@ -7,6 +7,6 @@
 [resource]
 script = ExtResource("1_up")
 
-description = "His Companion heals for 30% of all damage Ravall deals."
+description = "His Companion heals for 30% of all damage he deals."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
 

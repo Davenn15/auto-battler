@@ -9,6 +9,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Disruptive"
-description = "New Gambit: Disrupting Charge. Charges through the farthest enemy within {range_cells} cells, dealing {damage+might_scaling} damage to and stunning everyone she passes for {stun_duration|cc} seconds."
+description = "New Gambit: Disrupting Charge. Charges through the farthest enemy within {range_cells} cells, damaging and stunning every enemy she passes."
 gambit = ExtResource("2")
 next_choices = Array[ExtResource("1")]([ExtResource("3"), ExtResource("4")])

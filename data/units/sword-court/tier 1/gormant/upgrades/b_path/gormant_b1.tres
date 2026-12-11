@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Rending Horrors"
-description = "Horrors Beneath also inflicts Bleed {bleed} (Pure Damage) on every enemy in it."
+description = "Horrors Beneath also inflicts Bleed {bleed}."
 gambit_bonuses = Dictionary[String, float]({
 "bleed": 80.0
 })

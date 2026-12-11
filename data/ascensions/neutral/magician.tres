@@ -14,7 +14,7 @@ damage_insight_scaling = 0.15
 [resource]
 script = ExtResource("1")
 ascension_name = "Neutral Magician"
-description = "Choose one of your units: it gains {insight} Insight and {gambit_power%} Gambit Power. For every {charge_per_motes} Charge it spends, it sends a healing mote to its nearest ally that heals {heal+heal_insight_scaling}, and a harming mote to its nearest enemy that deals {damage+damage_insight_scaling} Insight damage."
+description = "Choose one of your units: it gains {insight} Insight and {gambit_power%} Gambit Power. For every {charge_per_motes} Charge it spends, it heals its nearest ally for {heal+heal_insight_scaling} and deals {damage+damage_insight_scaling} Insight damage to its nearest enemy."
 tier = 2
 target = 1
 insight = 20.0

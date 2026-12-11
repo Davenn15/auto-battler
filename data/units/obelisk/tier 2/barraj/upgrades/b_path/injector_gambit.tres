@@ -16,4 +16,4 @@ might_scaling = 0.2
 damage_type = 1
 gambit_name = "Injector"
 cast_time = 0.4
-description = "Channels {missiles} injector missiles, each fired at random within the cone holding the most enemies within {range_cells} cells (or at the nearest enemy, if none is). Each hits the first enemy it touches, dealing {damage+might_scaling} Insight damage and giving it {virus_stacks} stacks of Mono-Virus."
+description = "Channels {missiles} missiles fired at random into the cone with the most enemies within {range_cells} cells. Each hits the first enemy it touches for {damage+might_scaling} Insight damage and {virus_stacks} stacks of Mono-Virus."

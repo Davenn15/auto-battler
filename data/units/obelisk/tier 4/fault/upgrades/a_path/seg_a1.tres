@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "If Fault would die, its duplicate dies instead: Fault teleports to the duplicate's space and gains a Shield equal to {shield_share%} of the duplicate's remaining health for {shield_duration|shieldtime} seconds."
+description = "If it would die, its duplicate dies instead: it teleports to the duplicate and gains a Shield of {shield_share%} of the duplicate's remaining health for {shield_duration|shieldtime} seconds."
 passives = Array[ExtResource("2")]([ExtResource("3")])

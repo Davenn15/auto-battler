@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "Vestibule's Hit Effects trigger an additional time against Coiled enemies."
+description = "His Hit Effects trigger twice against Coiled enemies."
 passives = Array[ExtResource("2")]([ExtResource("3")])

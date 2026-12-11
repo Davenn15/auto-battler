@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "The followed ally has {immovability} Immovability while Frame follows it."
+description = "The followed ally has {immovability} Immovability."
 gambit_overrides = Dictionary[String, float]({
 "immovability": 50.0
 })

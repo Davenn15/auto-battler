@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-description = "The first time each combat an ally gains Glory, Lordred gains Glory too."
+description = "The first time each combat an ally gains Glory, he gains Glory too."

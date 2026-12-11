@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "The first time each combat Plant's Shield isn't broken by the time it ends, she gains a stack of Glory: her base max health and attributes are 5% higher for the rest of the match."
+description = "The first time each combat Plant's Shield lasts until Plant ends, she gains Glory: +5% base max health and attributes for the rest of the match."
 gambit_overrides = Dictionary[String, float]({
 "glory_if_unbroken": 1.0
 })

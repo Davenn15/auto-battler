@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Volatile"
-description = "-1 Range. Whenever Battery expends Voltage, it gains a Shield of {shield+shield_insight_scaling} per Voltage expended for {shield_duration|shieldtime} seconds. New Gambit: Eruption. Erupts with volatile electricity, dealing {damage+insight_scaling} Insight damage to every enemy within {range_cells} cells and Silencing them for {silence_time|cc} seconds."
+description = "-1 Range. Spending Voltage gives it a Shield of {shield+shield_insight_scaling} per Voltage for {shield_duration|shieldtime} seconds. New Gambit: Eruption. Damages and Silences every enemy within {range_cells} cells."
 passives = Array[ExtResource("2")]([ExtResource("6")])
 gambit = ExtResource("3")
 attack_range_bonus = -1

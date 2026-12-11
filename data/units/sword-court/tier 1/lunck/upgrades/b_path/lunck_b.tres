@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1_xb06s")
 upgrade_name = "Adoring"
-description = "New Gambit: Adoration. Rushes to his strongest ally and gives them a {shield_amount|shield} shield and +{wrack_chance%} Wrack Chance for {duration|shieldtime} seconds."
+description = "New Gambit: Adoration. Gives his strongest ally a shield and +{wrack_chance%} Wrack Chance."
 gambit = ExtResource("1_wwfeg")
 next_choices = Array[ExtResource("1_xb06s")]([ExtResource("3_bvlcg"), ExtResource("4_5v0hw")])
 metadata/_custom_type_script = "uid://cf7ptbnm7a5s5"

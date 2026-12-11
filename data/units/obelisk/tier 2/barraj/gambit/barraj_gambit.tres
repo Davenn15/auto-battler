@@ -16,4 +16,4 @@ damage = 80.0
 might_scaling = 0.3
 gambit_name = "Barrage"
 cast_time = 0.7
-description = "Channels a barrage of {missiles} missiles. Each one flies at a random enemy within {range_cells} cells (or the nearest enemy, if none is), following it, and explodes on it: {damage+might_scaling} damage to its target, half to everyone else within {blast_cells} cells."
+description = "Channels {missiles} homing missiles at random enemies within {range_cells} cells. Each deals {damage+might_scaling} damage to its target and half to others within {blast_cells} cells."

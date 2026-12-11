@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "Once Vestibule has played his Gambit {play_count} times in a combat, you gain a random Shard in your Keepsake inventory after it."
+description = "Once he has played his Gambit {play_count} times in a combat, you gain a random Shard in your Keepsake inventory."
 passives = Array[ExtResource("2_afbf8")]([ExtResource("3_1yn2i")])

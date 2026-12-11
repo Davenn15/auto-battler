@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 passive_name = "Buff Tally"
-description = "Every 3 seconds in combat, Fydd and Fain gain a random buff for the rest of combat: 8 Might and 5 Might Ward, 8 Celerity and 5 Celerity Ward, 8 Insight and 5 Insight Ward, 60 Health, 3% Wrack Chance and 5% Wrack Damage, or 3% Dodge Chance."
+description = "Every 3 seconds, they gain a random buff for the rest of combat: 8 Might and 5 Might Ward, 8 Celerity and 5 Celerity Ward, 8 Insight and 5 Insight Ward, 60 Health, 3% Wrack Chance and 5% Wrack Damage, or 3% Dodge Chance."

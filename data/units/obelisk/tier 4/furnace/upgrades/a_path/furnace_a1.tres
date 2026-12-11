@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Stripping Cables"
-description = "While Furnace has an enemy Coiled, it Saps {sap_wards} of each Ward and {sap_health_share%} of their max health from them every second."
+description = "Every second, Saps {sap_wards} of each Ward and {sap_health_share%} of max health from enemies it has Coiled."
 gambit_overrides = Dictionary[String, float]({
 "sap_health_share": 0.02,
 "sap_wards": 10.0

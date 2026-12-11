@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "All Voltage Vestibule gains is {bonus%} higher."
+description = "Voltage he gains is {bonus%} higher."
 passives = Array[ExtResource("2")]([ExtResource("3_s3v17")])

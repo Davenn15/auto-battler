@@ -13,4 +13,4 @@ duration = 8.0
 interval = 3.0
 gambit_name = "Networked"
 cast_time = 0.3
-description = "Emanates a redistribution aura {radius_cells} hex around him for {duration} seconds. Every {interval} seconds, the allies inside (him included) share their health: each ends at the same share of its max health."
+description = "Emanates an aura {radius_cells} hex around him for {duration} seconds. Every {interval} seconds, allies inside (him included) even out their health to the same share of max health."

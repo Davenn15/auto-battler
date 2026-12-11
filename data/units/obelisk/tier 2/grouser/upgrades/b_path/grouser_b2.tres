@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "If the wrapped target dies while Grouser is wrapped around it, Grouser heals for {heal_on_kill%|maxhp|heal}."
+description = "If the wrapped target dies, he heals for {heal_on_kill%|maxhp|heal}."
 gambit_overrides = Dictionary[String, float]({
 "heal_on_kill": 0.25
 })

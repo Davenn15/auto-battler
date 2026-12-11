@@ -6,4 +6,4 @@
 script = ExtResource("1")
 wards_per_voltage = 1.0
 passive_name = "Charged Plating"
-description = "Battery Bolsters each Ward by {wards_per_voltage} per Voltage it has."
+description = "Bolsters each Ward by {wards_per_voltage} per Voltage it has."

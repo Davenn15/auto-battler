@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_umoo5")
 passive_name = "Energized"
-description = "Each time Vestibule plays his Gambit, he gains {voltage} Voltage (after that Gambit clears his Voltage, so he keeps it for the next one)."
+description = "Each time he plays his Gambit, he gains {voltage} Voltage afterwards, keeping it for the next one."

@@ -17,4 +17,4 @@ celerity_scaling = 0.1
 damage_type = 2
 gambit_name = "Rotor"
 cast_time = 0.6
-description = "Conjures an energy rotor that circles him for the rest of combat, dealing {damage+celerity_scaling} damage to enemies it passes through. Further casts speed his rotors up by {speed_bonus%} for {duration} seconds, during which he gains no Charge."
+description = "Conjures a rotor that circles him for the rest of combat, dealing {damage+celerity_scaling} damage to enemies it passes through. Recasting speeds his rotors up by {speed_bonus%} for {duration} seconds, during which he gains no Charge."

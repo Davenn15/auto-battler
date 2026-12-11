@@ -11,4 +11,4 @@ sound_lead = 0.6
 duration = 3.0
 gambit_name = "Code Spiral"
 cast_time = 0.6
-description = "Calls down a corrupted code spiral on the spot within her range that covers the most enemies ({radius_cells} cells around it). For {duration} seconds, every enemy inside takes {damage+insight_scaling} Insight damage every {damage_interval} seconds and gets {stacks_per_second} stacks of Mono-Virus each second. She can't gain Charge while it lasts."
+description = "Calls down a {radius_cells}-cell code spiral where it covers the most enemies in range. For {duration} seconds, enemies inside take {damage+insight_scaling} Insight damage every {damage_interval} seconds and {stacks_per_second} stacks of Mono-Virus each second. She can't gain Charge meanwhile."

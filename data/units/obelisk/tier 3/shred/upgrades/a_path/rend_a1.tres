@@ -7,4 +7,4 @@ script = ExtResource("1")
 cut = 0.3
 radius = 1
 passive_name = "Rending Field"
-description = "Enemies within {radius} hex of Shred are Reaved {cut%}."
+description = "Enemies within {radius} hex of it are Reaved {cut%}."

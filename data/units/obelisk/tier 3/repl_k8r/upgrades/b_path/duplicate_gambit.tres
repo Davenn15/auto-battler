@@ -11,4 +11,4 @@ sound_lead = 0.75
 share_keepsakes = 1
 gambit_name = "Replicate"
 cast_time = 0.75
-description = "Duplicates itself into {copies} identical copies. {health_share%} of its current and max health is split evenly between them, and every copy gets all of its keepsakes. Copies have Charge and can use it too. Each time any Replicator casts it, every Replicator's max Charge rises by {charge_per_cast}."
+description = "Splits into {copies} identical copies that share {health_share%} of its current and max health. Each copy gets all its Keepsakes and can cast too. Each cast raises every Replicator's max Charge by {charge_per_cast}."

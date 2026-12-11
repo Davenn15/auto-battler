@@ -9,6 +9,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Energized"
-description = "Each time Vestibule plays his Gambit, he gains {voltage} Voltage, keeping it for his next Gambit."
+description = "Each time he plays his Gambit, he gains {voltage} Voltage, keeping it for his next Gambit."
 passives = Array[ExtResource("2")]([ExtResource("5_jmfn0")])
 next_choices = Array[ExtResource("1")]([ExtResource("4"), ExtResource("5")])

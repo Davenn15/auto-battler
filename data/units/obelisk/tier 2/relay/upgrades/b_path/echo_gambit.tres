@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.1
 gambit_name = "Echo"
 cast_time = 0.3
-description = "Casts the last Gambit that was cast by a unit in your army. Waits with full Charge until an ally has cast one."
+description = "Casts the last Gambit an ally cast. Waits at full Charge until one has."

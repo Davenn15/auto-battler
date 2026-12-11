@@ -116,7 +116,7 @@ func _build() -> void:
 	if not OS.has_feature("template"):   # project runs only: an exported build has nothing new to load
 		var reload := Button.new()
 		reload.text = "Reload Game"
-		reload.tooltip_text = "Closes the game and starts it again, picking up any changes made to the project since it was launched."
+		reload.tooltip_text = "Restarts the game, picking up any project changes made since it launched."
 		reload.custom_minimum_size = Vector2(0, 40)
 		reload.add_theme_font_size_override("font_size", 16)
 		reload.pressed.connect(_reload_game)

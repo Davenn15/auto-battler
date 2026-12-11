@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "If the railgun shot Kills its target, Battery gets {kill_charge_share%} of its Charge back and {kill_voltage} Voltage."
+description = "If the railgun shot Kills its target, it gets {kill_charge_share%} of its Charge back and {kill_voltage} Voltage."
 gambit_overrides = Dictionary[String, float]({
 "kill_charge_share": 0.5,
 "kill_voltage": 20.0

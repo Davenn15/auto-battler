@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 passive_name = "Dead Man's Code"
-description = "When Injector dies, it plays its Gambit."
+description = "Plays its Gambit when it dies."

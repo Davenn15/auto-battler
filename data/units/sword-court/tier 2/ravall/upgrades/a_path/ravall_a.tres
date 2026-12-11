@@ -9,6 +9,6 @@
 [resource]
 script = ExtResource("1_up")
 upgrade_name = "Loyal"
-description = "Companion's Hit Effect also gives Ravall and his Companion 3 Might Ward and 3 Celerity Ward."
+description = "Companion's Hit Effect also gives them both 3 Might Ward and 3 Celerity Ward."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
 next_choices = Array[ExtResource("1_up")]([ExtResource("4_a1"), ExtResource("5_a2")])

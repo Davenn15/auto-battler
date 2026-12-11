@@ -14,5 +14,5 @@ ward_per_taunt = 25.0
 ward_time = 3.5
 cast_time = 0.75
 glory_on_survive = true
-description = "Taunts enemies within {range_cells} cells into attacking him for {taunt_time|cc} seconds, and Bolsters each Ward by {ward_per_taunt} for each one taunted, for {ward_time} seconds. The first time each combat he is still alive when that Bolster ends, he gains Glory."
+description = "Taunts enemies within {range_cells} cells for {taunt_time|cc} seconds and Bolsters each Ward by {ward_per_taunt} per enemy taunted for {ward_time} seconds. The first time each combat he survives until that Bolster ends, he gains Glory."
 metadata/_custom_type_script = "uid://csx1sbsldjj8r"

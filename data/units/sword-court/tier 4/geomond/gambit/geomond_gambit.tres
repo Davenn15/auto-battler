@@ -11,4 +11,4 @@ sound_lead = 0.2
 width_cells = 1.0
 gambit_name = "Earthsplitter"
 cast_time = 0.5
-description = "Leaps to the ally within {leap_cells} cells with the lowest health. Both gain a Shield of {shield_share%} of their max health (+{shield_per_insight%} per Insight) and Bolster each Ward by {ward_amount+ward_might_scaling} for {support_duration} seconds. Then he flips into the air and slams the line {length_cells} cells long and {width_cells} wide that hits the most enemies, dealing {damage+might_scaling} damage plus {max_health_percent%} of each enemy's max health and stunning them for {stun_time|cc} seconds."
+description = "Leaps to the lowest-health ally within {leap_cells} cells. For {support_duration} seconds, both gain a Shield of {shield_share%} of their max health (+{shield_per_insight%} per Insight) and Bolster each Ward by {ward_amount+ward_might_scaling}. Then he slams the {length_cells}-by-{width_cells} line with the most enemies, dealing {damage+might_scaling} damage plus {max_health_percent%} of their max health and stunning them for {stun_time|cc} seconds."

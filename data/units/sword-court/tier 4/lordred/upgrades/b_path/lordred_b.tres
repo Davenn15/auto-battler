@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1_3v0nq")
 upgrade_name = "Vainglorious"
-description = "Lordred has Determination: +{max_bonus} to each Ward. New Gambit: Taunt. Forces enemies within {range_cells} cells to attack him for {taunt_time|cc} seconds and Bolsters each of his Wards by {ward_per_taunt} for each one, for {ward_time} seconds. The first time each combat he is still alive when that Bolster ends, he gains Glory."
+description = "Has Determination: +{max_bonus} to each Ward. New Gambit: Taunt. Taunts enemies within {range_cells} cells and Bolsters his Wards for each one. If he outlasts the Bolster, he gains Glory (once per combat)."
 passives = Array[ExtResource("2_jc0rf")]([ExtResource("6_m4ecb")])
 gambit = ExtResource("1_aso1m")
 next_choices = Array[ExtResource("1_3v0nq")]([ExtResource("3_51enw"), ExtResource("4_4eyvx")])

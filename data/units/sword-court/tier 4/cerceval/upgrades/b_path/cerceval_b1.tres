@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "Whenever an ally within {radius_cells} cells is healed, Cerceval is healed for {share%} of it."
+description = "Whenever an ally within {radius_cells} cells is healed, he heals for {share%} of it."
 passives = Array[ExtResource("2")]([ExtResource("3")])

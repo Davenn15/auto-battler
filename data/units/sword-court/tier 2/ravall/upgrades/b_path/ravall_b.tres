@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1_up")
 upgrade_name = "Feral"
-description = "Companion gives Ravall twice its bonus, and his Companion gets nothing from it. New Gambit: Feral Slash. Slashes his target for {gambit.slash_damage+gambit.slash_might_scaling:might} Might damage, then leaps and slashes down on it for {gambit.overhead_damage+gambit.overhead_might_scaling:might} Might damage and inflicts Bleed {gambit.bleed} (Pure Damage)."
+description = "Companion gives Ravall double its bonus and his Companion nothing. New Gambit: Feral Slash. Slashes his target twice, for {gambit.slash_damage+gambit.slash_might_scaling:might} and {gambit.overhead_damage+gambit.overhead_might_scaling:might} Might damage, and inflicts Bleed {gambit.bleed}."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
 gambit = ExtResource("6_g")
 next_choices = Array[ExtResource("1_up")]([ExtResource("4_b1"), ExtResource("5_b2")])

@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.4
 gambit_name = "Siphon Drones"
 cast_time = 0.4
-description = "Launches {drones} siphon drones at the enemies within {range_cells} cells with the most health. Each drains {drain_share%} of its enemy's max health for the rest of combat, then flies back and heals Controller that much."
+description = "Launches {drones} siphon drones at the highest-health enemies within {range_cells} cells. Each drains {drain_share%} of its enemy's max health for the rest of combat and heals Controller that much."

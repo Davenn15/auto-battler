@@ -12,4 +12,4 @@ sound_lead = 0.4
 node_profile = ExtResource("2")
 gambit_name = "Deploy Node"
 cast_time = 0.4
-description = "Summons a Node: a Construct with range 2 that attacks with Might, whose Gambit deals {node_profile.gambit.damage} + {node_profile.gambit.insight_scaling%} of its Insight as Insight damage in a line through its target. With {max_nodes} Nodes out, gives all of them max Charge instead."
+description = "Summons a Node, a range 2 Construct whose Gambit deals {node_profile.gambit.damage} + {node_profile.gambit.insight_scaling%} of its Insight as Insight damage in a line. With {max_nodes} Nodes out, fills all their Charge instead."

@@ -11,7 +11,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ascension_name = "Code-Frenzy"
-description = "Injector's attacks gain the Hit Effect: Injector gains a stack of Mono-Virus. Injector gains {might_per_stack} Might and {celerity_per_stack} Celerity for each stack of Mono-Virus on it."
+description = "Injector's attacks gain the Hit Effect: give itself a stack of Mono-Virus. It gains {might_per_stack} Might and {celerity_per_stack} Celerity per Mono-Virus stack on it."
 tier = 1
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 effect = SubResource("Effect")

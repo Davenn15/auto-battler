@@ -6,4 +6,4 @@
 script = ExtResource("1")
 might_per_hit = 3.0
 passive_name = "Companion"
-description = "The ally Ravall starts combat closest to is his Companion. Hit Effect: he and his Companion each gain {might_per_hit} Might for the rest of combat."
+description = "His Companion is the ally he starts combat closest to. Hit Effect: he and his Companion each gain {might_per_hit} Might for the rest of combat."

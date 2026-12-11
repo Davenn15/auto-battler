@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.3
 gambit_name = "Coiling Bolts"
 cast_time = 0.3
-description = "Sends out {bolts} spiralling bolts at the nearest enemies within {range_cells} cells, one each. Each deals {damage+insight_scaling} Insight damage and Coils its target for {coil_time|cc} seconds."
+description = "Fires {bolts} bolts at the nearest enemies within {range_cells} cells, one each, dealing {damage+insight_scaling} Insight damage and Coiling them for {coil_time|cc} seconds."

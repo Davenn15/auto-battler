@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 passive_name = "Handshake"
-description = "Relay gains the passive of the ally it starts combat nearest to (not Constructs)."
+description = "Copies the passive of the ally it starts combat nearest to (not Constructs)."

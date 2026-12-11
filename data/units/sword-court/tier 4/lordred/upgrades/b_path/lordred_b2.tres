@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1")
-description = "Lordred has a {chance%} chance to Parry each projectile that hits him."
+description = "{chance%} chance to Parry each projectile that hits him."
 passives = Array[ExtResource("2")]([ExtResource("3")])

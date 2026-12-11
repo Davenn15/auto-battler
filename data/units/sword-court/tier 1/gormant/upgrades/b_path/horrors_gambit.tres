@@ -13,4 +13,4 @@ hinder_share = 0.3
 hinder_time = 4.0
 gambit_name = "Horrors Beneath"
 cast_time = 0.4
-description = "Gormant unleashes the horrors beneath his cloak in a {range_cells}-cell cone toward his target, Hindering every enemy in it by {hinder_share%} for {hinder_time|cc} seconds."
+description = "Unleashes the horrors beneath his cloak in a {range_cells}-cell cone toward his target, Hindering every enemy in it by {hinder_share%} for {hinder_time|cc} seconds."

@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 passive_name = "Packet Filter"
-description = "Starts combat with a {start_shield|shield} Shield. While it has a Shield, it takes {share%} of all damage dealt to allies within {range_cells} cells instead of them."
+description = "Starts combat with a {start_shield|shield} Shield. While shielded, it takes {share%} of the damage dealt to allies within {range_cells} cells in their place."

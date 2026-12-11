@@ -7,6 +7,6 @@
 [resource]
 script = ExtResource("1_up")
 
-description = "Ravall and his Companion each gain Determination: 50 Celerity."
+description = "He and his Companion each gain Determination: 50 Celerity."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_p")])
 

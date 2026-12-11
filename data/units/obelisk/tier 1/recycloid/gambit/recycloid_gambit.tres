@@ -12,4 +12,4 @@ duration = 5.0
 damage_per_second = 0.15
 gambit_name = "Vacuum"
 cast_time = 0.4
-description = "Channels a life-draining vacuum on his current target, dealing {damage_per_second%} of its max health every second for {duration} seconds."
+description = "Channels a vacuum on his target, dealing {damage_per_second%} of its max health per second for {duration} seconds."

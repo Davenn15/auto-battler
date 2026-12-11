@@ -11,4 +11,4 @@ damage = 250.0
 might_scaling = 2.0
 bonus_per_second = 0.4
 gambit_name = "Pinpoint Strike"
-description = "Gains a {shield_share%|maxhp|shield} shield and winds up, faster and faster. When the shield breaks or after {max_windup} seconds, flies to the enemy with the highest Insight, dealing {damage+might_scaling} damage and stunning it for {stun_time|cc} seconds. +{bonus_per_second%} damage per second spent winding up."
+description = "Gains a {shield_share%|maxhp|shield} shield and winds up. When the shield breaks or after {max_windup} seconds, flies at the highest-Insight enemy, dealing {damage+might_scaling} damage (+{bonus_per_second%} per second wound up) and stunning it for {stun_time|cc} seconds."

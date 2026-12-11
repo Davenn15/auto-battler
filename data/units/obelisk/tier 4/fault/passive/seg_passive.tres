@@ -6,4 +6,4 @@
 script = ExtResource("1")
 share = 0.04
 passive_name = "Core Dump"
-description = "Fault's attacks deal bonus Pure Damage equal to {share%} of the damage its target has dealt this combat."
+description = "Its attacks deal bonus Pure Damage equal to {share%} of the damage its target has dealt this combat."

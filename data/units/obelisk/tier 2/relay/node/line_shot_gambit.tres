@@ -6,4 +6,4 @@
 script = ExtResource("1")
 gambit_name = "Line Shot"
 cast_time = 0.2
-description = "Fires a line of data through its target, {length_cells} cells long, dealing {damage+insight_scaling} Insight damage to every enemy on it."
+description = "Fires a {length_cells}-cell line through its target, dealing {damage+insight_scaling} Insight damage to every enemy on it."

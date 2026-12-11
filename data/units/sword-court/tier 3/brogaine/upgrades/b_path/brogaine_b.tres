@@ -9,6 +9,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Rowdy"
-description = "New Gambit: Called Out. Singles out the enemy with the most max health and charges at it. For {duration} seconds, Brogaine and that enemy can only attack each other, can't gain Charge, and take {reduction%} less damage from anyone else. Brogaine gains +{celerity_bonus} Celerity for the duel."
+description = "New Gambit: Called Out. Duels the enemy with the most max health: for {duration} seconds they can only attack each other and take {reduction%} less damage from anyone else."
 gambit = ExtResource("2")
 next_choices = Array[ExtResource("1")]([ExtResource("3"), ExtResource("4")])

@@ -10,9 +10,9 @@ passive_name = "Starlit Guard"
 shield = 150.0
 insight_scaling = 1.0
 shield_duration = 3.0
-description = "Whenever Vere plays her Gambit, she gains a {shield+insight_scaling|shield} Shield for {shield_duration|shieldtime} seconds."
+description = "Whenever she plays her Gambit, she gains a {shield+insight_scaling|shield} Shield for {shield_duration|shieldtime} seconds."
 
 [resource]
 script = ExtResource("1")
-description = "Whenever Vere plays her Gambit, she gains a {shield+insight_scaling|shield} Shield for {shield_duration|shieldtime} seconds."
+description = "Whenever she plays her Gambit, she gains a {shield+insight_scaling|shield} Shield for {shield_duration|shieldtime} seconds."
 passives = Array[ExtResource("3")]([SubResource("Shield")])

@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Frame can gain Charge and cast Compassing again while following."
+description = "Can gain Charge and recast Compassing while following."
 gambit_overrides = Dictionary[String, float]({
 "can_charge": 1.0
 })

@@ -13,7 +13,7 @@ shield_duration = 3.0
 [resource]
 script = ExtResource("1")
 ascension_name = "Neutral Enchanter"
-description = "Choose one of your units: it gains the Hit Effect: send a spectral butterfly to the injured ally within its attack range with the lowest health %. It heals them for {heal+insight_scaling|heal} and Shields them for {shield|shield} for {shield_duration|shieldtime} seconds. With no injured ally in range, it goes to the ally targeted by the most enemies."
+description = "Choose one of your units: it gains the Hit Effect: a butterfly heals the ally in its range with the lowest health % for {heal+insight_scaling|heal} and Shields them for {shield|shield} for {shield_duration|shieldtime} seconds."
 tier = 3
 target = 1
 effect = SubResource("Resource_enchanter")

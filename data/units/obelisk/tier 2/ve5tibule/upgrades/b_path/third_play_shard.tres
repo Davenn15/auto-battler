@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_oeyvt")
 passive_name = "Surplus"
-description = "Once Vestibule has played his Gambit {play_count} times in a combat, you gain a random Shard in your Keepsake inventory after it."
+description = "Once he has played his Gambit {play_count} times in a combat, you gain a random Shard in your Keepsake inventory."

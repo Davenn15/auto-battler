@@ -18,7 +18,7 @@ duration = 4.0
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Gains {voltage_gain} Voltage each time it plays its Gambit. Each time it spends Voltage, it releases a swarm of Electromites at the nearest enemy, dealing {damage_per_voltage} Celerity damage per Voltage spent over {duration} seconds. More Electromites on the same enemy add to the rest and restart the time."
+description = "Gains {voltage_gain} Voltage each time it plays its Gambit. Spending Voltage sends Electromites at the nearest enemy, dealing {damage_per_voltage} Celerity damage per Voltage over {duration} seconds. More Electromites on the same enemy stack and restart the timer."
 tier = 1
 target = 1
 requires_gambit = true
@@ -26,7 +26,7 @@ effect = SubResource("Effect_tier1")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Gains {voltage_gain} Voltage each time it plays its Gambit. Each time it spends Voltage, it releases a swarm of Electromites at the nearest enemy, dealing {damage_per_voltage} Celerity damage per Voltage spent over {duration} seconds. More Electromites on the same enemy add to the rest and restart the time."
+description = "Gains {voltage_gain} Voltage each time it plays its Gambit. Spending Voltage sends Electromites at the nearest enemy, dealing {damage_per_voltage} Celerity damage per Voltage over {duration} seconds. More Electromites on the same enemy stack and restart the timer."
 tier = 2
 target = 1
 requires_gambit = true

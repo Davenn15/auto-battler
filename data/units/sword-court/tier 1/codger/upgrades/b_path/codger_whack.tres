@@ -9,4 +9,4 @@ script = ExtResource("1")
 gambit_name = "Crook Thrash"
 cast_time = 0.4
 sound = ExtResource("20_snd")
-description = "Whacks an enemy in range with his crookblade {hits} times, each dealing {damage+might_scaling} damage. The last whack Hinders it by {hinder_share%} for {hinder_duration} seconds."
+description = "Whacks an enemy in range {hits} times for {damage+might_scaling} damage each. The last whack Hinders it by {hinder_share%} for {hinder_duration} seconds."

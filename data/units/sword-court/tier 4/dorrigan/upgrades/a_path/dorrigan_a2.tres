@@ -6,5 +6,5 @@
 
 [resource]
 script = ExtResource("1_up")
-description = "Dorrigan gains Hit Effect: Fire a soul blade at the enemy her pureblade is lodged in (or her attack target if none), dealing a Soul Torrent blade's damage: {second_gambit.damage+second_gambit.scaling:insight} Insight damage."
+description = "Hit Effect: fire a soul blade at the enemy her pureblade is lodged in, dealing {second_gambit.damage+second_gambit.scaling:insight} Insight damage."
 passives = Array[ExtResource("2_pass")]([ExtResource("3_sbp")])

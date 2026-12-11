@@ -8,6 +8,6 @@
 [resource]
 script = ExtResource("1_up")
 upgrade_name = "Feuding"
-description = "New Gambit: The Feud. Fydd and Fain part ways for the rest of combat, splitting their current health evenly (both keep the same max health, keepsakes and other stats). Fydd gains 30 to each Ward, becomes melee, and his Gambit becomes Pent Up: stun his target for 1.5 seconds. Fain gains 40 Celerity, becomes melee, gains Hit Effect: inflict Bleed 40, and has no Gambit."
+description = "New Gambit: The Feud. Fydd and Fain split up for the rest of combat and become melee. Fydd gains 30 to each Ward and a stunning Gambit; Fain gains 40 Celerity and the Hit Effect: Bleed 40."
 gambit = ExtResource("3_g")
 next_choices = Array[ExtResource("1_up")]([ExtResource("4_b1"), ExtResource("5_b2")])

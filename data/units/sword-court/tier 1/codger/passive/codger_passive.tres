@@ -6,4 +6,4 @@
 script = ExtResource("1")
 passive_name = "Dazing Blows"
 stun_duration = 1.0
-description = "Codger's Gambit damage stuns enemies for {stun_duration|cc} second."
+description = "His Gambit damage stuns for {stun_duration|cc} second."

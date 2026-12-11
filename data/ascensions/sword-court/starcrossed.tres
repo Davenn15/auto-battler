@@ -17,7 +17,7 @@ insight_per_enemy = 15.0
 [resource]
 script = ExtResource("1")
 ascension_name = "Starcrossed"
-description = "Bremes' attacks and Gambit damage inflict Starburn: a burn that deals {burn_share%} of the damage again as Insight damage over {burn_duration} seconds. The first time each enemy is inflicted with Starburn, Vere gains {insight_per_enemy} Insight for the rest of combat."
+description = "Bremes' attacks and Gambit damage inflict Starburn worth {burn_share%} of the damage over {burn_duration} seconds. The first time each enemy gets Starburn, Vere gains {insight_per_enemy} Insight for the rest of combat."
 tier = 4
 affected_units = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
 needs_all_affected = true

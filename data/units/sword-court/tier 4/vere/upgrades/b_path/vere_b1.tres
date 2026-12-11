@@ -10,9 +10,9 @@ passive_name = "Supernova"
 duration = 3.5
 burst_share = 0.04
 burst_radius = 1
-description = "Vere's Starburn lasts {duration} seconds and keeps ramping up the whole time. Each one that runs its course also bursts for {burst_share%} of each enemy's max health within {burst_radius} cell as Pure Damage."
+description = "Her Starburn lasts {duration} seconds and ramps the whole time. When it pops, it also deals {burst_share%} of max health as Pure Damage to each enemy within {burst_radius} cell."
 
 [resource]
 script = ExtResource("1")
-description = "Vere's Starburn lasts {duration} seconds and keeps ramping up the whole time. When it pops, it also deals {burst_share%} of each enemy's max health within {burst_radius} cell of the target as Pure Damage."
+description = "Her Starburn lasts {duration} seconds and ramps the whole time. When it pops, it also deals {burst_share%} of max health as Pure Damage to each enemy within {burst_radius} cell of the target."
 passives = Array[ExtResource("3")]([SubResource("Supernova")])

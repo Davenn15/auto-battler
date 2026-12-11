@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Wide Area Network"
-description = "Firewall zones are permanent, lasting the rest of combat."
+description = "Firewall zones last the rest of combat."
 gambit_overrides = Dictionary[String, float]({
 "permanent": 1.0
 })
