@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MonolithPassive" format=3]
+
+[ext_resource type="Script" path="res://data/challenges/monolith/monolith_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Pulse"
+description = "Stands still and can't be killed. When damaged, it pulses: its Wards are Bolstered and every enemy takes damage, more the closer they are."

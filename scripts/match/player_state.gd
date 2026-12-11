@@ -42,6 +42,13 @@ var shop_locked := false
 ## Units the next fresh shop is sure to offer: ones an Ascension they took buffs but they
 ## don't own yet (see MatchRules.take_ascension). Used up by that shop.
 var promised_units: Array[UnitData] = []
+## The round of this match's Challenge (it replaces that Neutral Encounter; 0 = none). The
+## same for both players. See Challenge.
+var challenge_round := 0
+## The challenge picked for it (a Challenge.Kind), -1 before the pick.
+var challenge_kind := -1
+## Raises the Aura income cap (Challenge rewards' Max Aura), on top of Ascensions'.
+var max_aura_bonus := 0
 
 ## The army as it was when this player last fought: what the other player gets to see
 ## (and what the computer opponent plans against). Empty before the first combat.
@@ -107,6 +114,9 @@ func copy() -> PlayerState:
 	other.reroll_cost = reroll_cost
 	other.shop_locked = shop_locked
 	other.promised_units = promised_units.duplicate()
+	other.challenge_round = challenge_round
+	other.challenge_kind = challenge_kind
+	other.max_aura_bonus = max_aura_bonus
 	other.last_fielded = ArmyUnit.copy_army(last_fielded)
 	other.last_fielded_round = last_fielded_round
 	other.ascensions = ascensions.duplicate()
@@ -132,6 +142,7 @@ func adopt(other: PlayerState) -> void:
 	ascension_offers = other.ascension_offers
 	reroll_cost = other.reroll_cost
 	promised_units = other.promised_units
+	challenge_kind = other.challenge_kind
 
 
 ## Called after this player pays for something (MatchRules): the spend sounds, only for

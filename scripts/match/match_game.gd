@@ -153,6 +153,11 @@ func _ready() -> void:
 		opponent_faction = MatchRules.resolve_faction(opponent_faction_choice)
 	player.faction = player_faction
 	ai.faction = Net.opponent_faction if online else opponent_faction
+	# The match's Challenge round (it replaces one Neutral Encounter), the same for both
+	# players: online it comes from the shared match seed. Not when watching two computers.
+	if not spectating:
+		player.challenge_round = Challenge.pick_round(hash([Net.match_seed, "challenge"]) if online else randi())
+		ai.challenge_round = player.challenge_round
 	if spectating:
 		_setup_spectating()
 	elif online:
@@ -162,6 +167,7 @@ func _ready() -> void:
 	else:
 		ai.is_ai = true
 		ai_planner.plan_ready.connect(_on_ai_plan_ready)
+		ai_planner.challenge_ran.connect(_on_ai_challenge_ran)
 	if not online:
 		# The computer's background copies, started now so they're ready by its first plan
 		# and kept running all match (closed in _exit_tree).
@@ -249,11 +255,16 @@ func _begin_planning() -> void:
 	selected = null
 	_frame_camera()
 	for p in [player, ai]:
+		if _challenge_on and p == ai:
+			continue   # the computer's challenge planning starts once it has picked (see _ai_challenge_step)
 		MatchRules.start_planning(p, combat_number())
 	# The last fight's meter stays up so it can inform planning (hidden before the first).
 	damage_tracker.set_planning(true)
 	_show_planning_board()
 	_announce_round()
+	if _challenge_on:   # your own challenge: nobody to wait for
+		hud.refresh()
+		return
 	if online:
 		ai_ready = _remote_armies.has(round_number)   # they may have finished already
 		planning_left = PLANNING_TIME
@@ -333,6 +344,9 @@ func _process(delta: float) -> void:
 
 
 func _on_ai_plan_ready(summary: String) -> void:
+	if _ai_challenge.get("state", "") in ["pick", "plan"]:
+		_ai_challenge_step(summary)
+		return
 	if _ai_pick == "running":
 		_ai_pick = "done"
 		_ai_pick_summary = summary
@@ -353,7 +367,12 @@ func _on_ai_plan_ready(summary: String) -> void:
 func _show_planning_board() -> void:
 	_clear_board()
 	var units := ArmySpawner.spawn(player.units, PLAYER_TEAM, false, units_parent, player.ascensions)
-	for unit in ArmySpawner.spawn(ai.last_fielded, ENEMY_TEAM, true, units_parent, ai.last_fielded_ascensions):
+	var shown_enemy: Array[BattleUnit] = []
+	if _challenge_on and player.challenge_kind >= 0:   # the challenge's enemy instead of the opponent
+		shown_enemy = ChallengeDirector.preview(player.challenge_kind, round_number, units_parent)
+	else:
+		shown_enemy = ArmySpawner.spawn(ai.last_fielded, ENEMY_TEAM, true, units_parent, ai.last_fielded_ascensions)
+	for unit in shown_enemy:
 		unit.modulate.a = 0.6
 		units.append(unit)
 	# Everything that starts with combat shows while planning too: stats, shields, auras
@@ -365,7 +384,10 @@ func _show_planning_board() -> void:
 		for unit in units:
 			if unit.team == PLAYER_TEAM:
 				KeepsakeVfx.upgrade_ready(unit, MatchRules.upgrade_affordable(player, _army_of(unit)))
-	_fog.show_fog(grid, ai.faction, ai.last_fielded_round)
+	if _challenge_on:
+		_fog.hide_fog()
+	else:
+		_fog.show_fog(grid, ai.faction, ai.last_fielded_round)
 
 
 func _clear_board() -> void:
@@ -1044,7 +1066,7 @@ func press_ready() -> void:
 	if phase != Phase.PLANNING:
 		return
 	Sfx.play(get_tree(), Sfx.READY)
-	if online:
+	if online and not _challenge_on:   # a challenge is your own: nothing to send
 		_submit()
 		return
 	_return_table()
@@ -1108,6 +1130,9 @@ func _submit() -> void:
 func _try_proceed() -> void:
 	if phase != Phase.WAITING:
 		return
+	if _challenge_on:   # the computer runs its own challenge alongside
+		_proceed()
+		return
 	if not online:
 		if ai_ready:
 			_proceed()
@@ -1123,6 +1148,8 @@ func _proceed() -> void:
 	if is_opening():
 		_advance_rounds()
 		_begin_planning()
+	elif _challenge_on:
+		_start_challenge_combat()
 	else:
 		_start_combat()
 
@@ -1162,6 +1189,12 @@ func _on_net_message(kind: String, data: Dictionary) -> void:
 			var mine: String = _fingerprints.get(for_round, "")
 			if mine != "" and mine != data["fingerprint"]:
 				_warn_mismatch(for_round, mine, data["fingerprint"])
+		"challenge_result":   # the opponent finished their challenge
+			_opponent_challenge = data
+			add_log("%s's challenge: %s" % [ai.player_name, _challenge_summary(data)])
+			if _challenge_on and phase == Phase.RESULT:
+				_show_challenge_result()
+			hud.refresh()
 
 
 func _warn_mismatch(for_round: int, host_print: String, joiner_print: String) -> void:
@@ -1186,7 +1219,9 @@ func _on_opponent_left() -> void:
 ## Encounter after a combat.
 func _advance_rounds() -> void:
 	round_number += 1
-	if MatchRules.is_encounter_round(round_number):
+	if Challenge.is_challenge_round(player, round_number):
+		add_log("Round %d: Challenge. Choose one, plan, then fight it." % MatchRules.display_round(round_number))
+	elif MatchRules.is_encounter_round(round_number):
 		add_log("Round %d: Encounter. Choose an Ascension." % MatchRules.display_round(round_number))
 	else:
 		add_log("Round %d: Player Combat. Plan, then fight." % MatchRules.display_round(round_number))
@@ -1197,6 +1232,9 @@ func _advance_rounds() -> void:
 ## An Encounter round: each player picks one of the Ascensions on offer. An empty offer
 ## (that pool has run out) skips the pick. Then on to the next combat's planning.
 func _begin_encounter() -> void:
+	if Challenge.is_challenge_round(player, round_number):
+		_begin_challenge()
+		return
 	phase = Phase.ENCOUNTER
 	if is_instance_valid(_manager):   # the last combat's (its banners go with it)
 		_manager.queue_free()
@@ -1236,7 +1274,7 @@ func _begin_encounter() -> void:
 ## (offline only), unless they've started already. Called when the combat before it ends,
 ## so they think while you read the result, and again when the Encounter begins.
 func _start_early_picks(encounter_round: int) -> void:
-	if online or not MatchRules.is_encounter_round(encounter_round):
+	if online or not MatchRules.is_encounter_round(encounter_round) or Challenge.is_challenge_round(player, encounter_round):
 		return
 	if _ai_pick == "":
 		MatchRules.roll_ascension_offers(ai, encounter_round)
@@ -1687,6 +1725,9 @@ func _damage_hit(from_mine: bool, team: int, damage: int, hp_after: int, win_str
 func continue_after_result() -> void:
 	if phase != Phase.RESULT:
 		return
+	if _challenge_on:
+		_end_challenge()
+		return
 	hud.hide_result()
 	if not player.is_alive() or not ai.is_alive():
 		phase = Phase.GAME_OVER
@@ -1714,6 +1755,196 @@ func continue_after_result() -> void:
 		return
 	_advance_rounds()
 	_begin_encounter()
+
+
+# ---------- Challenges ----------
+# A Challenge round (see Challenge) replaces one Neutral Encounter: each player picks a
+# challenge, plans (a fresh shop, no income), fights it alone and gets rewards for the
+# level reached. Offline the computer does the same alongside, in its background copies;
+# online each player runs their own and sends the other their result.
+
+var _challenge_on := false   # this round is the Challenge (pick, planning, fight, result)
+var _challenge_director: ChallengeDirector
+var _my_challenge := {}          # {kind, score, level, rewards (text)} once fought
+var _opponent_challenge := {}    # the same for the opponent, once known
+var _ai_challenge := {}          # offline: {state: "pick", "plan", "run" or "done"}
+var _challenge_continue := false # Continue was pressed while the computer was still going
+
+
+func in_challenge() -> bool:
+	return _challenge_on
+
+
+func _begin_challenge() -> void:
+	phase = Phase.ENCOUNTER
+	_challenge_on = true
+	_challenge_continue = false
+	_my_challenge = {}
+	_opponent_challenge = {}
+	if is_instance_valid(_manager):
+		_manager.queue_free()
+	_manager = null
+	_clear_board()
+	_fog.hide_fog()
+	_frame_camera()
+	player.challenge_kind = -1
+	ai.challenge_kind = -1
+	_start_ai_challenge()
+	hud.refresh()
+	hud.show_challenge_pick(round_number)
+
+
+## The player picks challenge `kind`: on to its planning phase.
+func choose_challenge(kind: int) -> void:
+	if not _challenge_on or phase != Phase.ENCOUNTER or player.challenge_kind >= 0:
+		return
+	player.challenge_kind = kind
+	hud.hide_encounter()
+	add_log("You chose %s: %s." % [Challenge.NAMES[kind], Challenge.ENEMY_NAMES[kind]])
+	_begin_planning()
+
+
+## Offline: the computer picks a challenge, plans for it and runs it, one step after
+## another in its background copies (see _ai_challenge_step and _on_ai_challenge_ran).
+func _start_ai_challenge() -> void:
+	if online or spectating:
+		_ai_challenge = {"state": "done"}
+		return
+	_ai_challenge = {"state": "pick"}
+	ai_planner.pick_challenge(ai, round_number)
+
+
+func _ai_challenge_step(summary: String) -> void:
+	add_log(summary + ".")
+	match _ai_challenge["state"]:
+		"pick":
+			_ai_challenge["state"] = "plan"
+			MatchRules.start_planning(ai, combat_number())   # its fresh shop
+			ai_planner.plan_challenge(ai, combat_number(), round_number)
+		"plan":
+			_ai_challenge["state"] = "run"
+			ai_planner.run_challenge(ai, round_number, randi() & 0x7fffffff)
+	hud.refresh()
+
+
+func _on_ai_challenge_ran(score: float) -> void:
+	if _ai_challenge.get("state", "") != "run":
+		return
+	_ai_challenge["state"] = "done"
+	var level := Challenge.level_for(ai.challenge_kind, round_number, score)
+	var rewards := Challenge.roll_rewards(level)
+	Challenge.apply_rewards(ai, rewards)
+	_opponent_challenge = {"kind": ai.challenge_kind, "score": score, "level": level, "rewards": Challenge.rewards_text(rewards)}
+	add_log("%s's challenge: %s" % [ai.player_name, _challenge_summary(_opponent_challenge)])
+	if _challenge_on and phase == Phase.RESULT:
+		_show_challenge_result()
+	hud.refresh()
+	if _challenge_continue:
+		_end_challenge()
+
+
+## The player's challenge fight: only your army, as team 1 at the bottom, against the
+## challenge's enemy.
+func _start_challenge_combat() -> void:
+	phase = Phase.COMBAT
+	_fight_over = false
+	var kind := player.challenge_kind
+	MatchRules.auto_place_bench(player)
+	_clear_board()
+	_fog.hide_fog()
+	_frame_camera()
+	BattleUnit.swap_team_colors = false
+	BattleUnit.sound_team = PLAYER_TEAM   # your army is team 1 here, host or not
+	ArmySpawner.spawn(player.units, PLAYER_TEAM, false, units_parent, player.ascensions)
+	if is_instance_valid(_manager):
+		_manager.queue_free()
+	_manager = BattleManager.new()
+	_manager.auto_start = false
+	_manager.damage_tracker = damage_tracker
+	add_child(_manager)
+	_challenge_director = ChallengeDirector.new()
+	add_child(_challenge_director)
+	_challenge_director.setup(kind, round_number, _manager, grid, units_parent)
+	_challenge_director.finished.connect(_on_challenge_finished)
+	damage_tracker.set_team_titles({PLAYER_TEAM: player.player_name, ENEMY_TEAM: Challenge.ENEMY_NAMES[kind]}, false)
+	damage_tracker.set_planning(false)
+	hud.refresh()
+	var none: Array[Ascension] = []
+	var no_army: Array[ArmyUnit] = []
+	hud.show_combat_intro(player.player_name, none, player.board_units(), Challenge.ENEMY_NAMES[kind], none, no_army, COMBAT_COUNTDOWN)
+	await get_tree().create_timer(COMBAT_COUNTDOWN).timeout
+	if not is_inside_tree() or phase != Phase.COMBAT:
+		return
+	hud.finish_combat_intro()
+	await get_tree().physics_frame   # let every unit finish _ready
+	_combat_time = 0.0
+	combat_music.play(combat_track_override if combat_track_override != null else CombatMusic.pick(music_faction()))
+	_manager.start_battle()
+
+
+func _on_challenge_finished(score: float) -> void:
+	if phase != Phase.COMBAT or _fight_over:
+		return
+	_fight_over = true
+	combat_music.stop()
+	# What your units gained for the rest of the match this fight (Codger B, bounties).
+	var gains := ArmySpawner.collect_match_gains(get_tree())
+	ArmySpawner.apply_match_gains(player.units, gains.get(PLAYER_TEAM, {}))
+	player.reserve += ArmySpawner.reserve_from(gains, PLAYER_TEAM)
+	player.inventory.append_array(ArmySpawner.shards_from(gains, PLAYER_TEAM))
+	var kind := player.challenge_kind
+	var level := Challenge.level_for(kind, round_number, score)
+	var rewards := Challenge.roll_rewards(level)
+	Challenge.apply_rewards(player, rewards)
+	_my_challenge = {"kind": kind, "score": score, "level": level, "rewards": Challenge.rewards_text(rewards)}
+	add_log("Your challenge: %s" % _challenge_summary(_my_challenge))
+	if online:
+		Net.send("challenge_result", {"round": round_number, "kind": kind, "score": score, "level": level,
+				"rewards": _my_challenge["rewards"]})
+	phase = Phase.RESULT
+	_show_challenge_result()
+	hud.refresh()
+
+
+## "Slay: 24 kills, level 2 (+8 Reserve, +2 Keepsakes)".
+static func _challenge_summary(c: Dictionary) -> String:
+	var kind := int(c.get("kind", 0))
+	var level := int(c.get("level", 0))
+	return "%s: %s, %s (%s)" % [Challenge.NAMES.get(kind, "?"), Challenge.score_text(kind, float(c.get("score", 0.0))),
+			"level %d" % level if level > 0 else "no level reached", c.get("rewards", "No reward")]
+
+
+func _show_challenge_result() -> void:
+	var lines := PackedStringArray()
+	if not _my_challenge.is_empty():
+		var level := int(_my_challenge["level"])
+		lines.append("Level %d!" % level if level > 0 else "No level reached.")
+		lines.append("You: %s" % _challenge_summary(_my_challenge))
+	if not _opponent_challenge.is_empty():
+		lines.append("%s: %s" % [ai.player_name, _challenge_summary(_opponent_challenge)])
+	else:
+		lines.append("%s is still on their challenge." % ai.player_name)
+	hud.show_result("\n".join(lines))
+
+
+## Continue after the challenge: on to the next combat's planning. Offline it waits for the
+## computer to finish its own challenge first.
+func _end_challenge() -> void:
+	if not online and _ai_challenge.get("state", "done") != "done":
+		_challenge_continue = true
+		hud.hide_result()
+		add_log("Waiting for %s to finish their challenge..." % ai.player_name)
+		hud.refresh()
+		return
+	_challenge_continue = false
+	_challenge_on = false
+	hud.hide_result()
+	if is_instance_valid(_challenge_director):
+		_challenge_director.queue_free()
+	_challenge_director = null
+	damage_tracker.set_team_titles({my_team: player.player_name, 3 - my_team: ai.player_name}, my_team != PLAYER_TEAM)
+	_advance_rounds()
+	_begin_planning()
 
 
 # ---------- Watching two computers ----------

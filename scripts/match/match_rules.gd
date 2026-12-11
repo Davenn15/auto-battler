@@ -35,6 +35,7 @@ static func start_aura() -> int:
 static func max_aura_received(player: PlayerState = null) -> int:
 	var cap := NEW_MAX_AURA_RECEIVED if Economy.tier_rework else OLD_MAX_AURA_RECEIVED
 	if player != null:
+		cap += player.max_aura_bonus   # Challenge rewards
 		for ascension in player.ascensions:
 			cap += ascension.max_aura_bonus
 	return cap

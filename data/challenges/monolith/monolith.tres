@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://dvqweembibsap"]
+
+[ext_resource type="Script" uid="uid://cj6m3iw6d33sq" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/challenges/monolith/monolith_passive.tres" id="3"]
+[ext_resource type="Texture2D" uid="uid://b5hbfdukuxge2" path="res://assets/challenges/monolith.svg" id="4"]
+[ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="5_rtklc"]
+
+[resource]
+script = ExtResource("1")
+display_name = "The Monolith"
+tier = 4
+summon_only = true
+max_health = 20000.0
+health_regen = 0.0
+charge_regen = 0.0
+passives = Array[ExtResource("2")]([ExtResource("3")])
+charge_on_attack = 0.0
+charge_on_hit = 0.0
+charge_per_damage = 0.0
+sprite = ExtResource("4")
+might = 0.0
+insight = 0.0
+celerity = 0.0

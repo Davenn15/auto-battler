@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="SoulOrbGambit" format=3]
+[gd_resource type="Resource" script_class="SoulOrbGambit" format=3 uid="uid://5ba16lfhaahh"]
 
-[ext_resource type="Script" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/b_path/scripts/soul_orb_gambit.gd" id="1_orb"]
-
-[ext_resource type="AudioStream" path="res://assets/sfx/units/dorrigan_soul_orb.wav" id="22_snd"]
+[ext_resource type="Script" uid="uid://8vs2b2kpmkob" path="res://data/units/sword-court/tier 4/dorrigan/upgrades/b_path/scripts/soul_orb_gambit.gd" id="1_orb"]
+[ext_resource type="AudioStream" uid="uid://cr0mlba5ihul4" path="res://assets/sfx/units/dorrigan_soul_orb.wav" id="22_snd"]
 
 [resource]
 script = ExtResource("1_orb")
-sound = ExtResource("22_snd")
+parry_chance = 0.35
 gambit_name = "Soul Orb"
 description = "Her soul orb orbits the ally targeted by the most enemies, giving them {ward} Insight Ward and Celerity Ward and a {parry_chance%} chance to Parry attacks. Recasting shields that ally for {shield+shield_insight_scaling|shield}."
+sound = ExtResource("22_snd")
