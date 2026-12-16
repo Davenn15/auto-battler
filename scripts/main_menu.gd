@@ -1,7 +1,7 @@
 extends Control
-## The start screen: a Setup panel (factions, the host's address) and, apart from it, the
-## buttons that start a game: play the computer, watch computers, host or join an online
-## match, or open the random battle sandbox.
+## The start screen: one button per game type (play the computer, watch computers, host or
+## join an online match, the random battle sandbox), plus the Glossary. Each game type but the
+## sandbox opens its own setup page: factions, overrides like the Dimension, the host's address.
 
 const MATCH_SCENE := "res://scenes/match.tscn"
 const RANDOM_BATTLE_SCENE := "res://scenes/random_battle.tscn"
@@ -19,6 +19,7 @@ var _your_faction: OptionButton
 var _computer_faction: OptionButton
 var _blue_faction: OptionButton
 var _red_faction: OptionButton
+var _dimension: OptionButton   # vs the computer and watched matches: Random or one Dimension
 
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func _ready() -> void:
 	BattleUnit.swap_team_colors = false
 	BattleUnit.sound_team = 0   # the menu brawl: every unit plays its own attack sounds
 	MatchGame.spectating = false
+	MatchGame.forced_dimension = Dimension.NONE   # online matches always roll their own
 	Engine.time_scale = 1.0
 	_carry_over_settings()
 	_music = MenuMusic.new()
@@ -82,55 +84,44 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 40)
 	column.add_child(title)
 
+	# Home: one button per game type. Each (but the Random Battle sandbox) opens its own
+	# setup page, with its choices and the button that starts it.
 	_buttons = VBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", 14)
 	column.add_child(_buttons)
-
-	# Setup: choices that don't start anything (factions, the host's address), in a quiet
-	# panel above the buttons that do.
-	var setup := _section("Setup", SETUP_PANEL)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 8)
-	setup.add_child(grid)
-	_your_faction = _faction_picker("yours")
-	_grid_row(grid, "Your faction", [_your_faction])
-	_computer_faction = _faction_picker("computer")
-	_grid_row(grid, "Computer's faction", [_computer_faction])
-	_blue_faction = _faction_picker("blue")
-	_red_faction = _faction_picker("red")
-	_grid_row(grid, "Watched match", [_caption("Blue"), _blue_faction, _caption("Red"), _red_faction])
-	_address = LineEdit.new()
-	_address.placeholder_text = "e.g. 100.101.102.103"
-	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_address.text = _saved_address()
-	_address.text_submitted.connect(func(_t): _join())
-	_grid_row(grid, "Host's address", [_address])
-	var glossary := Button.new()   # reference pages, kept here so the floor below stays free
+	var start := _section("Start a game", START_PANEL)
+	var solo := _launch_group(start, "Solo", 3)
+	solo.add_child(_launch_button("Play vs Computer", func(): _open_setup(Mode.COMPUTER), true))
+	solo.add_child(_launch_button("Watch Computers", func(): _open_setup(Mode.WATCH)))
+	solo.add_child(_launch_button("Random Battle", func(): get_tree().change_scene_to_file(RANDOM_BATTLE_SCENE)))
+	var online := _launch_group(start, "Online", 2)
+	online.add_child(_launch_button("Host Online Match", func(): _open_setup(Mode.HOST)))
+	online.add_child(_launch_button("Join Online Match", func(): _open_setup(Mode.JOIN)))
+	var extras := HBoxContainer.new()   # reference pages and tools, apart from the game types
+	extras.add_theme_constant_override("separation", 10)
+	_buttons.add_child(extras)
+	var glossary := Button.new()   # kept here so the floor below stays free
 	glossary.text = "Glossary"
 	glossary.custom_minimum_size = Vector2(0, 40)
+	glossary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	glossary.add_theme_font_size_override("font_size", 16)
 	glossary.pressed.connect(_open_glossary)
-	setup.add_child(glossary)
+	extras.add_child(glossary)
 	if not OS.has_feature("template"):   # project runs only: an exported build has nothing new to load
 		var reload := Button.new()
 		reload.text = "Reload Game"
 		reload.tooltip_text = "Restarts the game, picking up any project changes made since it launched."
 		reload.custom_minimum_size = Vector2(0, 40)
+		reload.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		reload.add_theme_font_size_override("font_size", 16)
 		reload.pressed.connect(_reload_game)
-		setup.add_child(reload)
+		extras.add_child(reload)
 
-	# Start a game: every button that launches something, styled apart from the setup.
-	var start := _section("Start a game", START_PANEL)
-	var solo := _launch_group(start, "Solo", 3)
-	solo.add_child(_launch_button("Play vs Computer", _play_computer, true))
-	solo.add_child(_launch_button("Watch Computers", _watch))
-	solo.add_child(_launch_button("Random Battle", func(): get_tree().change_scene_to_file(RANDOM_BATTLE_SCENE)))
-	var online := _launch_group(start, "Online", 2)
-	online.add_child(_launch_button("Host Online Match", _host))
-	online.add_child(_launch_button("Join Online Match", _join))
+	# A game type's setup page (built fresh each time it opens; see _open_setup).
+	_setup = VBoxContainer.new()
+	_setup.add_theme_constant_override("separation", 14)
+	_setup.visible = false
+	column.add_child(_setup)
 
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -144,6 +135,84 @@ func _build() -> void:
 	column.add_child(_cancel)
 
 
+# ---------- Setup pages ----------
+
+enum Mode {COMPUTER, WATCH, HOST, JOIN}
+const MODE_TITLES := ["Play vs Computer", "Watch Computers", "Host Online Match", "Join Online Match"]
+var _setup: VBoxContainer
+var _mode: int = Mode.COMPUTER
+
+
+## Shows game type `mode`'s setup page: its choices (each remembering its last value), then
+## its start button and Back.
+func _open_setup(mode: int) -> void:
+	_mode = mode
+	_status.text = ""
+	for child in _setup.get_children():
+		_setup.remove_child(child)
+		child.queue_free()
+	var page := _section(MODE_TITLES[mode], SETUP_PANEL, _setup)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
+	page.add_child(grid)
+	var start_text := "Start"
+	var start_action := _play_computer
+	match mode:
+		Mode.COMPUTER:
+			_your_faction = _faction_picker("yours")
+			_grid_row(grid, "Your faction", [_your_faction])
+			_computer_faction = _faction_picker("computer")
+			_grid_row(grid, "Computer's faction", [_computer_faction])
+			_dimension = _dimension_picker()
+			_grid_row(grid, "Dimension", [_dimension])
+		Mode.WATCH:
+			_blue_faction = _faction_picker("blue")
+			_grid_row(grid, "Blue's faction", [_blue_faction])
+			_red_faction = _faction_picker("red")
+			_grid_row(grid, "Red's faction", [_red_faction])
+			_dimension = _dimension_picker()
+			_grid_row(grid, "Dimension", [_dimension])
+			start_text = "Watch"
+			start_action = _watch
+		Mode.HOST:
+			_your_faction = _faction_picker("yours")
+			_grid_row(grid, "Your faction", [_your_faction])
+			start_text = "Host"
+			start_action = _host
+		Mode.JOIN:
+			_your_faction = _faction_picker("yours")
+			_grid_row(grid, "Your faction", [_your_faction])
+			_address = LineEdit.new()
+			_address.placeholder_text = "e.g. 100.101.102.103"
+			_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_address.text = _saved_address()
+			_address.text_submitted.connect(func(_t): _join())
+			_grid_row(grid, "Host's address", [_address])
+			start_text = "Join"
+			start_action = _join
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	page.add_child(row)
+	var back := Button.new()
+	back.text = "Back"
+	back.custom_minimum_size = Vector2(120, 48)
+	back.add_theme_font_size_override("font_size", 16)
+	back.pressed.connect(_show_home)
+	row.add_child(back)
+	row.add_child(_launch_button(start_text, start_action, mode == Mode.COMPUTER))
+	_buttons.visible = false
+	_setup.visible = true
+
+
+## Back to the game types.
+func _show_home() -> void:
+	_status.text = ""
+	_setup.visible = false
+	_buttons.visible = true
+
+
 const SETUP_PANEL := Color(0.11, 0.11, 0.14)
 const START_PANEL := Color(0.10, 0.13, 0.17)
 const LAUNCH := Color(0.16, 0.42, 0.62)          # launch buttons: a strong blue
@@ -152,14 +221,14 @@ const LAUNCH_TEXT := Color(1, 1, 1)
 
 
 ## A titled panel in the menu column; returns the box to put its contents in.
-func _section(heading: String, color: Color) -> VBoxContainer:
+func _section(heading: String, color: Color, parent: Container = null) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(14)
 	panel.add_theme_stylebox_override("panel", style)
-	_buttons.add_child(panel)
+	(parent if parent != null else _buttons).add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	panel.add_child(box)
@@ -235,12 +304,14 @@ func _watch() -> void:
 	MatchGame.spectating = true
 	MatchGame.player_faction_choice = _picked(_blue_faction)   # Random re-rolls every match
 	MatchGame.opponent_faction_choice = _picked(_red_faction)
+	MatchGame.forced_dimension = _picked_dimension()
 	get_tree().change_scene_to_file(MATCH_SCENE)
 
 
 func _play_computer() -> void:
 	MatchGame.player_faction_choice = _picked(_your_faction)
 	MatchGame.opponent_faction_choice = _picked(_computer_faction)
+	MatchGame.forced_dimension = _picked_dimension()
 	get_tree().change_scene_to_file(MATCH_SCENE)
 
 
@@ -266,6 +337,23 @@ func _faction_picker(key: String) -> OptionButton:
 			picker.select(picker.item_count - 1)
 	picker.item_selected.connect(func(i): _save_setting("factions", key, picker.get_item_text(i)))
 	return picker
+
+
+## Random, then every Dimension, remembering the last choice.
+func _dimension_picker() -> OptionButton:
+	var picker := OptionButton.new()
+	var saved: String = _setting("dimensions", "forced", "Random")
+	for name in ["Random"] + Array(Dimension.NAMES):
+		picker.add_item(name)
+		if name == saved:
+			picker.select(picker.item_count - 1)
+	picker.item_selected.connect(func(i): _save_setting("dimensions", "forced", picker.get_item_text(i)))
+	return picker
+
+
+## The Dimension picked for computer games (Dimension.NONE for Random).
+func _picked_dimension() -> int:
+	return Dimension.NAMES.find(_dimension.get_item_text(_dimension.selected)) if _dimension.selected >= 0 else Dimension.NONE
 
 
 func _picked(picker: OptionButton) -> String:
@@ -344,7 +432,7 @@ func _on_cancel() -> void:
 
 
 func _waiting(on: bool) -> void:
-	_buttons.visible = not on
+	_setup.visible = not on   # hosting and joining start from their setup page, and go back to it
 	_cancel.visible = on
 
 

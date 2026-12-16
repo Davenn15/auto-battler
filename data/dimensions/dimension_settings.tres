@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DimensionSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/dimension/dimension_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+zip_nen_insight_per_second = 2.0
+ice_monster_drop_at = 10.0
+ice_monster_growth_per_round = 0.3

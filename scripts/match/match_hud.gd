@@ -52,11 +52,13 @@ var _spectate_bar: HBoxContainer
 var _encounter: PanelContainer
 var _encounter_title: Label
 var _encounter_reserve: RichTextLabel   # "You have X Reserve", for the rerolls
+var _encounter_hint: Label   # "Choose one...": the Ascension and Challenge picks, not the Dimension reveal
 var _encounter_cards: HBoxContainer
 ## The minimized Encounter: a tab under the board that brings the cards back (see
 ## MatchGame.view_board_in_encounter).
 var _encounter_tab: Button
-var _encounter_minimize: Button   # "View board" (hidden while choosing a quest)
+var _encounter_minimize: Button   # "View board", under the panel (not for quests, Challenges or the Dimension)
+var _minimize_wanted := false   # whether the panel showing now offers View board
 var _encounter_back: Button   # Glorious Quest's quest cards: back to the unit pick
 var _unit_pick: PanelContainer
 var _unit_pick_text: RichTextLabel
@@ -894,32 +896,28 @@ func _build_encounter() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	_encounter.add_child(column)
-	# The title, centred, with the minimize button in the corner (a spacer of its width on
-	# the left keeps the title in the middle).
-	var title_row := HBoxContainer.new()
-	column.add_child(title_row)
+	# The title, centred. "View board" is its own button under the panel (see _place_encounter).
 	var minimize := Button.new()
-	minimize.text = "—  View board"
+	minimize.text = "View board"
 	minimize.focus_mode = Control.FOCUS_NONE
 	minimize.tooltip_text = "Hide the cards to look at your board (and your opponent's last army). Click a unit to see its details."
 	minimize.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	minimize.pressed.connect(func(): game.view_board_in_encounter(true))
+	minimize.visible = false
 	_encounter_minimize = minimize
-	var balance := Control.new()
-	balance.custom_minimum_size.x = minimize.get_combined_minimum_size().x
-	title_row.add_child(balance)
+	add_child(minimize)
 	_encounter_title = _label("", 18)
 	_encounter_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_encounter_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_row.add_child(_encounter_title)
-	title_row.add_child(minimize)
+	column.add_child(_encounter_title)
 	_encounter_tab = Button.new()
 	_encounter_tab.focus_mode = Control.FOCUS_NONE
 	_encounter_tab.visible = false
+	_encounter_minimize.visible = false
 	_encounter_tab.add_theme_font_size_override("font_size", 14)
 	_encounter_tab.pressed.connect(func(): game.view_board_in_encounter(false))
 	add_child(_encounter_tab)
 	var hint := _label("Choose one. It lasts for the rest of the match.", 11, Color(0.7, 0.7, 0.76))
+	_encounter_hint = hint
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_OFF   # wrapping at no width would make the panel huge
 	column.add_child(hint)
@@ -950,7 +948,9 @@ const ENCOUNTER_CARD := Vector2(190, 130)
 
 ## Shows the Encounter pick for the player's ascension_offers, or hides it when there are none.
 func show_encounter(title: String) -> void:
+	_encounter_hint.visible = true
 	_encounter_tab.visible = false
+	_encounter_minimize.visible = false
 	for child in _encounter_cards.get_children():
 		_encounter_cards.remove_child(child)   # now, so the last Encounter's cards don't count toward the size
 		child.queue_free()
@@ -991,7 +991,9 @@ func show_encounter(title: String) -> void:
 ## Glorious Quest: after its unit is confirmed, the Encounter panel shows the quests on
 ## offer as cards instead (no rerolls), with a Back button to the unit pick.
 func show_quests(ascension: Ascension, unit: ArmyUnit, quests: Array[Ascension]) -> void:
+	_encounter_hint.visible = true
 	_encounter_tab.visible = false
+	_encounter_minimize.visible = false
 	for child in _encounter_cards.get_children():
 		_encounter_cards.remove_child(child)
 		child.queue_free()
@@ -1009,7 +1011,7 @@ func show_quests(ascension: Ascension, unit: ArmyUnit, quests: Array[Ascension])
 
 ## The Encounter panel's quest look: Back instead of View board and the Reserve line.
 func _set_quest_mode(on: bool) -> void:
-	_encounter_minimize.visible = not on
+	_minimize_wanted = not on
 	_encounter_reserve.visible = not on
 	_encounter_back.visible = on
 
@@ -1100,17 +1102,26 @@ func _place_encounter() -> void:
 		card.custom_minimum_size.y = height
 	_encounter.reset_size()
 	_encounter.position = MatchGame.board_screen_center - _encounter.size / 2.0
+	# View board: its own button, centred under the panel.
+	_encounter_minimize.visible = _minimize_wanted
+	if _minimize_wanted:
+		_encounter_minimize.reset_size()
+		_encounter_minimize.position = Vector2(_encounter.position.x + (_encounter.size.x - _encounter_minimize.size.x) / 2.0,
+				_encounter.position.y + _encounter.size.y + 8.0)
 
 
 func hide_encounter() -> void:
 	_encounter.visible = false
 	_encounter_tab.visible = false
+	_encounter_minimize.visible = false
 
 
 ## A Challenge round (see Challenge): the Encounter panel shows the three challenges as
 ## cards, each with this round's thresholds. Picking one calls game.choose_challenge.
 func show_challenge_pick(round_number: int) -> void:
+	_encounter_hint.visible = true
 	_encounter_tab.visible = false
+	_encounter_minimize.visible = false
 	for child in _encounter_cards.get_children():
 		_encounter_cards.remove_child(child)
 		child.queue_free()
@@ -1119,6 +1130,7 @@ func show_challenge_pick(round_number: int) -> void:
 		return
 	_encounter_title.text = "Challenge: choose one"
 	_set_quest_mode(false)
+	_minimize_wanted = false   # the board shows nothing to look at yet
 	_encounter_back.visible = false
 	_encounter_reserve.text = "[center]Each reward is Reserve, Keepsakes or Max Aura, bigger at higher levels. Nothing to lose.[/center]"
 	for kind in Challenge.KINDS:
@@ -1128,6 +1140,64 @@ func show_challenge_pick(round_number: int) -> void:
 		stack.add_child(card)
 		_encounter_cards.add_child(stack)
 	_place_encounter.call_deferred()
+
+
+## Round 1: the match's Dimension, on one card; clicking it carries on (MatchGame.continue_dimension).
+func show_dimension(kind: int) -> void:
+	_encounter_hint.visible = false   # nothing to choose: the Dimension just happens
+	_encounter_tab.visible = false
+	_encounter_minimize.visible = false
+	for child in _encounter_cards.get_children():
+		_encounter_cards.remove_child(child)
+		child.queue_free()
+	_encounter.visible = not MatchGame.spectating
+	if not _encounter.visible:
+		return
+	_encounter_title.text = "Dimension"
+	_set_quest_mode(false)
+	_minimize_wanted = false
+	_encounter_back.visible = false
+	_encounter_reserve.text = "[center]This match takes place here. Click it to continue.[/center]"
+	var card := Button.new()
+	card.custom_minimum_size = Vector2(ENCOUNTER_CARD.x * 1.6, ENCOUNTER_CARD.y * 0.8)
+	card.pressed.connect(game.continue_dimension)
+	var bg := Dimension.background_color(kind)
+	var line := Dimension.line_color(kind)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = bg.lightened(0.08) if state == "hover" else bg
+		style.border_color = line.lightened(0.25) if state == "hover" else line
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(6)
+		if state == "focus":
+			style.draw_center = false
+		card.add_theme_stylebox_override(state, style)
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.scroll_active = false
+	text.fit_content = true
+	text.position = Vector2(12, 14)
+	text.size = Vector2(card.custom_minimum_size.x - 24, 0)
+	text.add_theme_font_size_override("normal_font_size", 13)
+	text.add_theme_font_size_override("bold_font_size", 22)
+	var hex := line.to_html(false)
+	text.text = "[center][b][color=#%s]%s[/color][/b][/center]\n[center][i]%s[/i][/center]\n\n[center]%s[/center]" % [
+			hex, Dimension.name_of(kind), Dimension.FLAVOURS[kind], Dimension.effect_text(kind)]
+	card.add_child(text)
+	var stack := VBoxContainer.new()
+	stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	stack.add_child(card)
+	_encounter_cards.add_child(stack)
+	_place_encounter.call_deferred()
+
+
+## The top bar's Dimension badge: its name in its colours.
+static func dimension_badge() -> String:
+	if Dimension.current == Dimension.NONE:
+		return ""
+	return "   [bgcolor=#%s][color=#%s] %s [/color][/bgcolor]" % [Dimension.background_color().to_html(false),
+			Dimension.line_color().to_html(false), Dimension.name_of(Dimension.current)]
 
 
 func _challenge_card(kind: int, round_number: int, on_pressed: Callable) -> Button:
@@ -1175,6 +1245,7 @@ static func challenge_card_text(kind: int, round_number: int) -> String:
 
 ## Minimizes the Encounter: the cards go and a tab under the board brings them back.
 func minimize_encounter(choices: int) -> void:
+	_encounter_minimize.visible = false
 	_encounter.visible = false
 	_encounter_tab.text = "Encounter (%d choice%s)    Show ▲" % [choices, "" if choices == 1 else "s"]
 	_encounter_tab.visible = true
@@ -1653,7 +1724,7 @@ func refresh_top() -> void:
 func _refresh_top() -> void:
 	var p := game.player
 	_round_track.show_round(game.round_number, p.faction, p.challenge_round)
-	var phase_name := "Opening Shop" if game.is_opening() else "Player Combat"
+	var phase_name := "Dimension" if game.is_opening() else "Player Combat"
 	if game.in_challenge():
 		phase_name = "Challenge: %s" % Challenge.NAMES[p.challenge_kind] if p.challenge_kind >= 0 else "Challenge"
 	elif game.phase == MatchGame.Phase.ENCOUNTER:
@@ -1667,7 +1738,7 @@ func _refresh_top() -> void:
 			phase_name += " · [color=#ffd24d]%d s left[/color]" % ceili(maxf(game.planning_left, 0.0))
 		online_bits = "   [color=#7fdc7f]Ready ✓[/color]" if game.ai_ready else "   [color=#9a9aa5]planning…[/color]"
 	# Health is on the bars by the board, money in the shop.
-	_top.text = "[b]Round %d[/b] · %s%s" % [MatchRules.display_round(game.round_number), phase_name, online_bits]
+	_top.text = "[b]Round %d[/b] · %s%s%s" % [MatchRules.display_round(game.round_number), phase_name, online_bits, dimension_badge()]
 	_money.text = "%s  %s  [font_size=10][color=#9a9aa5](%s given / %d)[/color][/font_size]" % [aura_text(p.aura, 13), reserve_text(p.reserve, 13),
 			aura_text(p.aura_received, 10), MatchRules.max_aura_received(p)]
 	_health_bars.show_players(p, game.ai, _next_combat_round())

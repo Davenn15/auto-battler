@@ -131,6 +131,9 @@ func _drain(enemy: BattleUnit) -> void:
 ## still on the ground when the battle ends doesn't keep hurting anyone.
 func _enemies_inside() -> Array[BattleUnit]:
 	var result: Array[BattleUnit] = []
+	if not is_instance_valid(grid):   # its fight's board is gone (a test fight cleared under it)
+		queue_free()
+		return result
 	for node in get_tree().get_nodes_in_group("units"):
 		var unit := node as BattleUnit
 		if unit == null or not unit.alive or not unit.active or unit.team == team:

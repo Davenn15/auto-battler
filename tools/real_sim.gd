@@ -14,6 +14,7 @@ extends Node
 ##     --no-halving      the old even testing: --battles N per plan (default 2) and
 ##                       --pick-battles N per Ascension option (default 6)
 ##     --seed N
+##     --dimension NAME  play every match in one Dimension (Kadd, Zip-Nen, Telpario); default random
 ##     --probe-challenges  also run every army through all three Challenges at each Neutral
 ##                       Encounter round, for measuring only (each player's "probes")
 ##
@@ -33,6 +34,7 @@ var rungs := "1,3,6"
 var pick_rungs := "2,6"
 var halving := true
 var probe_challenges := false
+var dimension := ""
 var seed_value := 1
 
 
@@ -53,6 +55,7 @@ func _ready() -> void:
 	pick_rungs = _arg(args, "--pick-rungs", pick_rungs)
 	halving = not args.has("--no-halving")
 	probe_challenges = args.has("--probe-challenges")
+	dimension = _arg(args, "--dimension", "")
 	seed_value = int(_arg(args, "--seed", str(randi())))
 	if args.has("--worker"):
 		_worker(args)
@@ -75,8 +78,8 @@ func _coordinate() -> void:
 	FileAccess.open(out_path, FileAccess.WRITE).close()
 	var count := clampi(workers, 1, total_matches)
 	var testing := ("halving %s, Ascensions %s" % [rungs, pick_rungs]) if halving else ("%d battles per plan, %d per Ascension" % [battles, pick_battles])
-	print("Real sim: %d matches on %d workers (%d plans, %s%s), seed %d, strategy %s -> %s" %
-			[total_matches, count, candidates, testing, ", probing Challenges" if probe_challenges else "", seed_value,
+	print("Real sim: %d matches on %d workers (%d plans, %s%s), Dimension %s, seed %d, strategy %s -> %s" %
+			[total_matches, count, candidates, testing, ", probing Challenges" if probe_challenges else "", dimension if dimension != "" else "random", seed_value,
 			"trained" if AiPolicy.has_trained() else "default", out_dir])
 	var pids: Array = []
 	for w in count:
@@ -88,7 +91,8 @@ func _coordinate() -> void:
 				"--candidates", str(candidates), "--battles", str(battles), "--pick-battles", str(pick_battles),
 				"--rungs", rungs, "--pick-rungs", pick_rungs,
 				"--out", out_dir.path_join("w%d.jsonl" % w)]
-				+ ([] if halving else ["--no-halving"]) + (["--probe-challenges"] if probe_challenges else []))
+				+ ([] if halving else ["--no-halving"]) + (["--probe-challenges"] if probe_challenges else [])
+				+ (["--dimension", dimension] if dimension != "" else []))
 		pids.append(pid)
 	var started := Time.get_ticks_msec()
 	var last_report := 0
@@ -127,6 +131,7 @@ func _worker(args: PackedStringArray) -> void:
 	sim.plan_rungs = SimMatch.parse_rungs(rungs) if halving else [battles]
 	sim.pick_rungs = SimMatch.parse_rungs(pick_rungs) if halving else [pick_battles]
 	sim.probe_challenges = probe_challenges
+	sim.force_dimension = Dimension.NAMES.find(dimension) if dimension != "" else Dimension.NONE
 	var policy := AiPolicy.load_trained()
 	for m in total_matches:
 		var record: Dictionary = await sim.play(randi(), [policy, policy])

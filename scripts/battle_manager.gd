@@ -29,6 +29,7 @@ var combat_seed: int = -1
 ## Challenge Combats: the fight ends only when team 1 (the player's army) falls, or when the
 ## ChallengeDirector calls finish (time's up). Enemies running out doesn't end it.
 var challenge_mode := false
+var _ice_dropped := false   # Calil Hoarn: the ice monsters dropped this fight
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func start_battle() -> void:
 		return
 	phase = Phase.COMBAT
 	ArmySpawner.reset_fallen()
+	Dimension.begin_fight(challenge_mode)
 	CombatRng.start(combat_seed if combat_seed >= 0 else randi())
 	combat_time = 0.0
 	in_overtime = false
@@ -63,6 +65,9 @@ func _physics_process(delta: float) -> void:
 	if phase != Phase.COMBAT:
 		return
 	combat_time += delta
+	if not _ice_dropped and Dimension.ice_monsters_due(combat_time, challenge_mode):   # Calil Hoarn
+		_ice_dropped = true
+		Dimension.drop_ice_monsters(self)
 	if not in_overtime and overtime_after > 0.0 and combat_time >= overtime_after:
 		_start_overtime()
 
@@ -118,15 +123,21 @@ func _check_battle_end() -> void:
 		return
 	# Units leave the "units" group before emitting `died`, so this count is current.
 	var teams_alive := {}
+	var neutrals_alive := false
 	for node in get_tree().get_nodes_in_group("units"):
-		teams_alive[(node as BattleUnit).team] = true
+		if (node as BattleUnit).team == Dimension.NEUTRAL_TEAM:
+			neutrals_alive = true   # Calil Hoarn's monsters: a team must kill them too to win
+		else:
+			teams_alive[(node as BattleUnit).team] = true
 	if challenge_mode:
 		if not teams_alive.has(1):
 			finish(2)
 		return
 	if teams_alive.size() > 1:
 		return
-	finish(teams_alive.keys()[0] if teams_alive.size() == 1 else -1)
+	if teams_alive.size() == 1 and neutrals_alive:
+		return   # the last team standing still has the monsters to beat
+	finish(teams_alive.keys()[0] if teams_alive.size() == 1 else -1)   # -1: nobody's left (the monsters can't win)
 
 
 ## Ends the fight now: every unit stops and battle_ended goes out with `winner` (-1: none).

@@ -34,6 +34,7 @@ static func start_aura() -> int:
 ## their Ascensions (Aura Maxing). Without a player, the base cap.
 static func max_aura_received(player: PlayerState = null) -> int:
 	var cap := NEW_MAX_AURA_RECEIVED if Economy.tier_rework else OLD_MAX_AURA_RECEIVED
+	cap += Dimension.max_aura_bonus()   # Telpario
 	if player != null:
 		cap += player.max_aura_bonus   # Challenge rewards
 		for ascension in player.ascensions:
@@ -384,7 +385,7 @@ static func buy_unit_offer(player: PlayerState, slot: int, _choice: int = -1) ->
 
 
 # ---------- Rounds and Encounters ----------
-# Opening Shop (round 1) -> Combat (2) -> Encounter (3) -> Combat (4) -> Encounter (5) -> ...
+# Dimension (round 1) -> Combat (2) -> Encounter (3) -> Combat (4) -> Encounter (5) -> ...
 
 enum EncounterKind { FACTION, NEUTRAL }
 ## Ascensions offered at each Encounter.

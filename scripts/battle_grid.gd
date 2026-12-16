@@ -387,7 +387,7 @@ class Backing extends Node2D:
 			for point in grid._hex_points(cell, 6):
 				box = box.expand(point)
 		var backing := StyleBoxFlat.new()
-		backing.bg_color = BattleGrid.BACKING_COLOR
+		backing.bg_color = BattleGrid.BACKING_COLOR if Dimension.current == Dimension.NONE else Dimension.background_color()   # placeholder Dimension look
 		backing.set_corner_radius_all(BattleGrid.BACKING_CORNER)
 		backing.anti_aliasing = true
 		var outer := box.grow(BattleGrid.BACKING_MARGIN)
@@ -438,8 +438,12 @@ func _draw_board(canvas: CanvasItem) -> void:
 			var bottom: bool = cell.y >= floori(rows / 2.0)
 			canvas.draw_colored_polygon(_hex_points(cell, 6), BOTTOM_TINT if bottom != swap else TOP_TINT)
 	if show_debug:
+		var line := Color(1, 1, 1, 0.25)
+		if Dimension.current != Dimension.NONE and not Engine.is_editor_hint():
+			line = Dimension.line_color()
+			line.a = 0.45   # placeholder Dimension look
 		for cell in _ids:
-			canvas.draw_polyline(_hex_points(cell, 7), Color(1, 1, 1, 0.25), 1.0, true)   # 7 points closes it; smoothed, so every border looks the same width at any window scale
+			canvas.draw_polyline(_hex_points(cell, 7), line, 1.0, true)   # 7 points closes it; smoothed, so every border looks the same width at any window scale
 	if _ids.has(_hover_cell):
 		canvas.draw_colored_polygon(_hex_points(_hover_cell, 6), Color(0.3, 0.6, 1.0, 0.35))
 

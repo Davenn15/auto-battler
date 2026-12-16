@@ -1,6 +1,7 @@
 class_name GameSettings
 extends RefCounted
-## Player settings kept between sessions in user://settings.cfg: the volume of sound
+## Player settings kept between sessions in user://settings.cfg: the "All Sound" volume
+## (the Master bus, scaling everything below), the volume of sound
 ## effects (the "Sounds" bus), of combat music (the "CombatMusic" bus) and of menu music
 ## (the "MenuMusic" bus), the volumes of your own units' sounds and the enemy's (the
 ## "AllySounds" and "EnemySounds" buses, which both feed "Sounds"), whether units play their
@@ -26,6 +27,7 @@ static var _unique_gambit_sounds := true   # off: every Gambit uses the shared G
 static var _mute_when_minimized := false   # on: no sound at all while the window is minimized
 static var _combat_music_volume := 1.0
 static var _menu_music_volume := 1.0
+static var _master_volume := 1.0   # "All Sound": scales everything (the Master bus)
 
 
 ## Your own units' sound volume, 0 to 1 (scaled again by the effects volume).
@@ -84,6 +86,12 @@ static var _glossary_tab := "units"
 static var _glossary_pool := ""   # the Ascensions tab's pool: "" = Neutral, else a faction
 
 
+## "All Sound": the volume everything else is scaled by, 0 to 1.
+static func master_volume() -> float:
+	ensure_loaded()
+	return _master_volume
+
+
 ## Sound effects volume, 0 to 1.
 static func effects_volume() -> float:
 	ensure_loaded()
@@ -100,6 +108,16 @@ static func combat_music_volume() -> float:
 static func menu_music_volume() -> float:
 	ensure_loaded()
 	return _menu_music_volume
+
+
+## Sets the "All Sound" volume (0 to 1), as set_effects_volume. Lowering it keeps every
+## other volume as it is.
+static func set_master_volume(value: float, save_now: bool = true) -> void:
+	ensure_loaded()
+	_master_volume = clampf(value, 0.0, 1.0)
+	_apply()
+	if save_now:
+		save()
 
 
 ## Sets the sound effects volume (0 to 1) and applies it at once. `save_now` off while a
@@ -168,6 +186,7 @@ static func ensure_loaded() -> void:
 		var music := float(config.get_value("sound", "music_volume", 1.0))
 		_combat_music_volume = clampf(float(config.get_value("sound", "combat_music_volume", music)), 0.0, 1.0)
 		_menu_music_volume = clampf(float(config.get_value("sound", "menu_music_volume", music)), 0.0, 1.0)
+		_master_volume = clampf(float(config.get_value("sound", "master_volume", 1.0)), 0.0, 1.0)
 		_glossary_tab = str(config.get_value("glossary", "tab", "units"))
 		_glossary_pool = str(config.get_value("glossary", "pool", ""))
 	_apply()
@@ -185,6 +204,7 @@ static func save() -> void:
 	config.set_value("sound", "mute_when_minimized", _mute_when_minimized)
 	config.set_value("sound", "combat_music_volume", _combat_music_volume)
 	config.set_value("sound", "menu_music_volume", _menu_music_volume)
+	config.set_value("sound", "master_volume", _master_volume)
 	config.set_value("glossary", "tab", _glossary_tab)
 	config.set_value("glossary", "pool", _glossary_pool)
 	config.save(PATH)
@@ -196,6 +216,8 @@ static func _apply() -> void:
 	_apply_bus(ENEMY_SOUNDS_BUS, _enemy_volume)
 	_apply_bus(COMBAT_MUSIC_BUS, _combat_music_volume)
 	_apply_bus(MENU_MUSIC_BUS, _menu_music_volume)
+	# Volume only, never mute: MinimizeMute owns the Master bus's mute.
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(_master_volume, 0.0001)))   # bus 0 = Master
 	_watch_minimized()
 
 

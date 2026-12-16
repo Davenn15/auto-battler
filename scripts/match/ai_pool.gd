@@ -96,6 +96,8 @@ static func submit(job: Dictionary, count: int) -> int:
 	var ticket := _next_ticket
 	_next_ticket += 1
 	job["ticket"] = ticket
+	job["dimension"] = Dimension.current   # the copy fights in the match's Dimension
+	job["dimension_round"] = Dimension.round_number
 	_queue.append({"ticket": ticket, "job": job})
 	pump()
 	return ticket

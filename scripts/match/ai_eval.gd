@@ -125,6 +125,8 @@ func _run(job: Dictionary) -> Array:
 	var candidate_seeds: Array = job.get("candidate_seeds", [])
 	var challenge_round := int(job.get("challenge_round", 0))
 	var candidate_challenges: Array = job.get("candidate_challenges", [])
+	Dimension.current = int(job.get("dimension", Dimension.NONE))
+	Dimension.round_number = int(job.get("dimension_round", 2))
 	var results := []
 	for c in job["candidates"].size():
 		var army := ArmyUnit.army_from_array(job["candidates"][c])

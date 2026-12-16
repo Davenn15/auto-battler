@@ -38,6 +38,7 @@ func _init() -> void:
 		players.append([m, m["players"][1], m["players"][0]])
 	_overview()
 	_factions()
+	_dimensions()
 	_units()
 	_paths()
 	_keepsakes()
@@ -588,4 +589,37 @@ func _challenge_probes() -> void:
 			say("  %s round %d (n=%d): %.0f / %.0f / %.0f / %.0f / %.0f   L1 %s  L2 %s  L3 %s" % [pad(kind, 8), (r + 1) / 2, list.size(),
 					at.call(0.1), at.call(0.25), at.call(0.5), at.call(0.75), at.call(0.9),
 					pct(float(reach[0]) / list.size()), pct(float(reach[1]) / list.size()), pct(float(reach[2]) / list.size())])
+	say()
+
+
+## Each Dimension: how many matches, how long they ran, and each faction's winrate in it.
+func _dimensions() -> void:
+	var by_dim := {}
+	for m in matches:
+		var d: String = m.get("dimension", "")
+		if d == "":
+			continue
+		if not by_dim.has(d):
+			by_dim[d] = []
+		by_dim[d].append(m)
+	if by_dim.is_empty():
+		return
+	say("DIMENSIONS: matches, length and faction winrates")
+	var names := by_dim.keys()
+	names.sort()
+	for d in names:
+		var list: Array = by_dim[d]
+		var combats := list.map(func(m): return float(m["combats"]))
+		var factions := {}
+		for m in list:
+			for p in m["players"]:
+				if not factions.has(p["faction"]):
+					factions[p["faction"]] = []
+				factions[p["faction"]].append(float(p["result"]))
+		var parts := []
+		var fnames := factions.keys()
+		fnames.sort()
+		for fac in fnames:
+			parts.append("%s %s (n=%d)" % [abbr(fac), pct(mean(factions[fac])), factions[fac].size()])
+		say("  %s %d matches, %.1f combats on average   %s" % [pad(d, 9), list.size(), mean(combats), "   ".join(parts)])
 	say()

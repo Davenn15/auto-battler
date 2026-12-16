@@ -64,7 +64,7 @@ func describe(r: int) -> String:
 		Kind.CHALLENGE:
 			return "Round %d: Challenge (replaces this Neutral Ascension)" % MatchRules.display_round(r)
 		Kind.OPENING:
-			return "Round %d: Opening Shop" % MatchRules.display_round(r)
+			return "Round %d: Dimension (%s)" % [MatchRules.display_round(r), Dimension.name_of(Dimension.current)] if Dimension.current != Dimension.NONE else "Round %d: Dimension" % MatchRules.display_round(r)
 		Kind.COMBAT:
 			return "Round %d: Player Combat" % MatchRules.display_round(r)
 		Kind.SKIPPED:
@@ -133,7 +133,7 @@ func _draw() -> void:
 static func color_of(kind: Kind, p_faction: String) -> Color:
 	match kind:
 		Kind.OPENING:
-			return OPENING_COLOR
+			return OPENING_COLOR if Dimension.current == Dimension.NONE else Dimension.line_color()
 		Kind.COMBAT:
 			return COMBAT_COLOR
 		Kind.NEUTRAL:
@@ -151,7 +151,7 @@ static func color_of(kind: Kind, p_faction: String) -> Color:
 static func draw_icon(canvas: CanvasItem, kind: Kind, p_faction: String, center: Vector2, p_size: float, color: Color) -> void:
 	match kind:
 		Kind.OPENING:
-			_draw_bag(canvas, center, p_size, color)
+			_draw_portal(canvas, center, p_size, color)
 		Kind.COMBAT:
 			_draw_swords(canvas, center, p_size, color)
 		Kind.NEUTRAL:
@@ -253,7 +253,7 @@ static func _draw_eye(canvas: CanvasItem, c: Vector2, s: float, color: Color) ->
 	canvas.draw_circle(c, h * 0.12, Color(0.11, 0.11, 0.14))
 
 
-## The Opening Shop: a coin purse.
+## A coin purse (unused since the Dimension round replaced the Opening Shop).
 static func _draw_bag(canvas: CanvasItem, c: Vector2, s: float, color: Color) -> void:
 	var h := s / 2.0
 	canvas.draw_circle(c + Vector2(0, h * 0.2), h * 0.62, color)
@@ -261,3 +261,12 @@ static func _draw_bag(canvas: CanvasItem, c: Vector2, s: float, color: Color) ->
 			c + Vector2(h * 0.45, -h * 0.8), c + Vector2(-h * 0.45, -h * 0.8)])
 	canvas.draw_colored_polygon(neck, color)
 	canvas.draw_line(c + Vector2(-h * 0.3, -h * 0.42), c + Vector2(h * 0.3, -h * 0.42), Color(0.11, 0.11, 0.14), maxf(s * 0.08, 1.2), true)
+
+
+## The Dimension round: a portal, filled with the Dimension's colour.
+static func _draw_portal(canvas: CanvasItem, c: Vector2, s: float, color: Color) -> void:
+	var h := s / 2.0
+	var fill := Dimension.background_color() if Dimension.current != Dimension.NONE else Color(0.11, 0.11, 0.14)
+	canvas.draw_circle(c, h * 0.78, fill)
+	canvas.draw_arc(c, h * 0.78, 0.0, TAU, 32, color, maxf(s * 0.1, 1.5), true)
+	canvas.draw_arc(c, h * 0.4, 0.3, TAU - 1.2, 20, color, maxf(s * 0.07, 1.0), true)

@@ -84,6 +84,7 @@ var _balance_button: Button
 var _balance_save: Button
 var _balance_revert: Button
 var _balance_sheet: BalanceSheet
+var _dimensions_page: DimensionsPage
 var _selected_ascension: Ascension = null
 var _ascension_card_styles: Array = []   # [ascension, StyleBoxFlat], to mark the pick
 var _family_card_styles: Array = []   # [[its versions], StyleBoxFlat]: family cards, likewise
@@ -143,7 +144,7 @@ func _ready() -> void:
 	gap.custom_minimum_size = Vector2(24, 0)
 	header.add_child(gap)
 	var tab_group := ButtonGroup.new()
-	var tabs := [["units", "Factions"], ["keepsakes", "Keepsakes"], ["ascensions", "Ascensions"]]
+	var tabs := [["units", "Factions"], ["keepsakes", "Keepsakes"], ["ascensions", "Ascensions"], ["dimensions", "Dimensions"]]
 	if BalanceStore.enabled():
 		tabs.append(["balance", "Balance"])   # running from the project only, never for players
 	for tab in tabs:
@@ -202,7 +203,7 @@ func _ready() -> void:
 	_keepsakes_scroll.add_child(_keepsake_panel())
 	# Opens on the tab (and Ascension pool) last open, even from an earlier session.
 	_tab = GameSettings.glossary_tab()
-	if not _tab in ["units", "keepsakes", "ascensions"] and not (_tab == "balance" and BalanceStore.enabled()):
+	if not _tab in ["units", "keepsakes", "ascensions", "dimensions"] and not (_tab == "balance" and BalanceStore.enabled()):
 		_tab = "units"
 	_ascension_pool = GameSettings.glossary_pool()
 	if _ascension_pool != "" and not MatchRules.glossary_factions().has(_ascension_pool):
@@ -215,6 +216,10 @@ func _ready() -> void:
 		_balance_sheet.visible = false
 		_balance_sheet.on_change = func(): _refresh_selection()
 		body.add_child(_balance_sheet)
+	_dimensions_page = DimensionsPage.new()
+	_dimensions_page.visible = false
+	_dimensions_page.on_change = func(): _refresh_selection()
+	body.add_child(_dimensions_page)
 	_search_scroll = ScrollContainer.new()
 	_search_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_search_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -245,6 +250,9 @@ func _show_tab(tab: String) -> void:
 	_factions_scroll.visible = tab == "units"
 	_keepsakes_scroll.visible = tab == "keepsakes"
 	_ascensions_panel.visible = tab == "ascensions"
+	_dimensions_page.visible = tab == "dimensions"
+	if tab == "dimensions":
+		_dimensions_page.refresh()
 	if _balance_sheet != null:
 		_balance_sheet.visible = tab == "balance"
 		if tab == "balance":
@@ -1520,6 +1528,8 @@ func _refresh_selection() -> void:
 		_show_ascension(_selected_ascension)
 	if _balance_sheet != null and _balance_sheet.visible:
 		_balance_sheet.refresh()
+	if _dimensions_page != null and _dimensions_page.visible:
+		_dimensions_page.refresh()
 
 
 func _on_balance_link(meta: Variant) -> void:
@@ -2113,6 +2123,7 @@ func _run_search() -> void:
 		_factions_scroll.visible = false
 		_keepsakes_scroll.visible = false
 		_ascensions_panel.visible = false
+		_dimensions_page.visible = false
 		if _balance_sheet != null:
 			_balance_sheet.visible = false
 		_search_scroll.visible = true

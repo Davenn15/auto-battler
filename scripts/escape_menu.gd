@@ -1,7 +1,7 @@
 class_name EscapeMenu
 extends CanvasLayer
 ## A small menu that Escape opens and closes over a match or the random battle: Resume,
-## Settings, or go back to the main menu. It doesn't pause anything (an online match can't
+## Settings, go back to the main menu, or exit the game. It doesn't pause anything (an online match can't
 ## be paused). The scene that adds it decides what leaving does, through `on_main_menu`.
 ## Settings (GameSettings, saved between sessions): the sound effects, combat music and
 ## menu music volumes.
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_main_page.add_child(_button("Settings", _show_settings))
 	if not on_main_menu_screen:
 		_main_page.add_child(_button("Main menu", _leave))
+	_main_page.add_child(_button("Exit game", _exit_game))
 	_settings_page = _page("Settings")
 	_settings_page.visible = false
 	pages.add_child(_settings_page)
@@ -88,6 +89,8 @@ func _build_settings(page: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 8)
 	page.add_child(grid)
+	# All Sound scales everything below it, so turning it down keeps the rest as set.
+	_volume_row(grid, "All Sound", GameSettings.master_volume, GameSettings.set_master_volume)
 	_volume_row(grid, "Effects", GameSettings.effects_volume, GameSettings.set_effects_volume)
 	# Your units' sounds and the enemy's, each scaled again under Effects.
 	_volume_row(grid, "    Allies", GameSettings.ally_volume, GameSettings.set_ally_volume)
@@ -223,3 +226,9 @@ func _leave() -> void:
 		on_main_menu.call()
 	else:
 		get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+## Closes the game. Quitting frees the scene tree, so the match still tidies up on the way
+## out (MatchGame._exit_tree closes the computer's background copies).
+func _exit_game() -> void:
+	get_tree().quit()

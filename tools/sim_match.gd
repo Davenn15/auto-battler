@@ -36,6 +36,8 @@ var battles_fought := 0
 ## Also runs every army through all three Challenges at each Neutral Encounter round, for
 ## measuring only (the record's "probes"; see _probe).
 var probe_challenges := false
+## A Dimension every match plays in (Dimension.Kind), or NONE for a random one each match.
+var force_dimension: int = Dimension.NONE
 
 
 func _init(p_host: Node) -> void:
@@ -54,27 +56,27 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 	var factions := MatchRules.factions()
 	var players: Array[PlayerState] = [PlayerState.new(), PlayerState.new()]
 	var challenge_round := Challenge.pick_round(randi())
+	Dimension.current = force_dimension if force_dimension != Dimension.NONE else Dimension.pick(randi())
 	for i in 2:
 		players[i].faction = factions[randi() % factions.size()]
 		players[i].player_name = "P%d" % i
 		players[i].challenge_round = challenge_round
+		Dimension.give_start_aura(players[i])
 	var challenges: Array = [[], []]   # each Challenge played: {kind, score, level, rewards, round}
 	var probes: Array = [[], []]       # probe_challenges: {kind, round, score, level, aura}
 	var picks: Array = [[], []]      # each Ascension taken: {name, tier, round, unit}
 	var offers: Array = [[], []]     # each Ascension offered
 	var combats: Array = []
-	var round_number := 1
+	var round_number := 2   # round 1 is the Dimension round: nothing to plan
 	var combats_done := 0
 	var started := Time.get_ticks_msec()
 	while true:
+		Dimension.round_number = round_number
 		# Planning: each plans against the other's last fielded army, like the computer does.
 		for i in 2:
 			MatchRules.start_planning(players[i], combats_done + 1)
 		for i in 2:
 			await _plan(players[i], policies[i], players[1 - i].last_fielded, players[1 - i].last_fielded_ascensions, combats_done + 1)
-		if round_number == 1:
-			round_number = 2
-			continue
 		# Combat
 		for p in players:
 			MatchRules.auto_place_bench(p)
@@ -145,7 +147,7 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 		result = 1.0
 	elif players[1].is_alive() and not players[0].is_alive():
 		result = 0.0
-	var record := {"seed": match_seed, "rounds": round_number, "combats": combats.size(),
+	var record := {"seed": match_seed, "dimension": Dimension.name_of(Dimension.current), "rounds": round_number, "combats": combats.size(),
 			"seconds": (Time.get_ticks_msec() - started) / 1000.0, "test_battles": battles_fought, "players": []}
 	for i in 2:
 		var p := players[i]

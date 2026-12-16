@@ -32,6 +32,7 @@ signal gambit_played(unit: BattleUnit)
 const TEAM_COLORS := {
 	1: Color(0.25, 0.5, 1.0),   # blue
 	2: Color(0.9, 0.25, 0.25),  # red
+	3: Color(0.62, 0.85, 0.96),  # ice: Calil Hoarn's neutral monsters (Dimension.NEUTRAL_TEAM)
 }
 
 const MAX_KEEPSAKES := 3
@@ -264,6 +265,7 @@ func _ready() -> void:
 	_setup_keepsake_icons()
 	_setup_ascension_marker()
 	update_glory_badge()
+	Dimension.slaked_badge(self)   # Murderworld
 	
 	charge = starting_charge
 	second_charge = starting_charge
@@ -300,6 +302,8 @@ var glory: int = 0
 ## Its owner's Aura-sink boost (MatchRules.sink_aura): base attributes and max health are this
 ## much higher (0.1 = +10%). Set before the unit enters the tree.
 var army_boost := 0.0
+## The match's Dimension reaches this unit (players' armies; see ArmySpawner and Dimension).
+var dimension_on := false
 ## What this fight added to them, written back to its ArmyUnit afterwards (real fights
 ## only; see ArmySpawner.collect_match_gains).
 var match_gains: Dictionary = {}
@@ -390,6 +394,8 @@ func _apply_data() -> void:
 		if ascension.applies_to(data):
 			max_health += ascension.health
 	max_health += match_stats.get(MATCH_HEALTH, 0.0)   # max health kept from earlier fights
+	if dimension_on:
+		max_health *= Dimension.health_multiplier()   # Kadd
 	move_speed = 120
 	attack_range = data.attack_range_cells
 	health_regen = data.health_regen
@@ -409,6 +415,8 @@ func _apply_data() -> void:
 		overrides.merge(upgrade.gambit_overrides, true)
 	if gambit != null and not (bonuses.is_empty() and overrides.is_empty()):
 		gambit = _gambit_with_changes(gambit, bonuses, overrides)
+	if dimension_on and Dimension.range_change() != 0:   # Kadd
+		attack_range = maxi(1, attack_range + Dimension.range_change())
 	second_gambit = Upgrade.second_gambit_after(data, chosen)
 	second_max_charge = data.second_max_charge
 	_second_in = false
@@ -419,11 +427,12 @@ func _apply_data() -> void:
 	charge_per_damage = data.charge_per_damage
 	for stat in Stats.Stat.values():
 		base_stats[stat] = data.get_base_stat(stat) * Stats.upgrade_multiplier(stat, level) * Stats.tier_multiplier(stat, data.tier) \
-				* Stats.buff_multiplier(stat, buffs)
+				* Stats.buff_multiplier(stat, buffs) * (Dimension.stat_multiplier(stat) if dimension_on else 1.0)
 	# Gains kept from earlier fights this match: stats first, then Glory on top of them.
 	for stat in match_stats:
 		if stat < MATCH_HEALTH:   # MATCH_HEALTH and up are counters, not stats
 			base_stats[stat] = base_stats.get(stat, 0.0) + match_stats[stat]
+	Dimension.apply_slaked(base_stats, match_stats.get(Dimension.MATCH_SLAKED, 0.0))   # Murderworld
 	if army_boost > 0.0:   # the Aura-sink boost: base attributes
 		for stat in [Stats.Stat.MIGHT, Stats.Stat.INSIGHT, Stats.Stat.CELERITY]:
 			base_stats[stat] = base_stats.get(stat, 0.0) * (1.0 + army_boost)
@@ -1403,6 +1412,8 @@ func _apply_battle_start_effects() -> void:
 	add_status(Grit.new())
 	add_status(Scar.new())
 	add_status(WardTracker.new())
+	if dimension_on:
+		Dimension.on_battle_start(self)
 	for passive in passives:
 		origin = DamageSource.name_of(passive, get_instance_id())
 		passive.on_battle_start(self)
@@ -2877,6 +2888,7 @@ func _announce_kill_and_takedowns() -> void:
 		if unit == null or not unit.alive or unit.team == team:
 			continue
 		if unit.get_instance_id() == killer_id:
+			Dimension.note_kill(unit)   # Murderworld
 			for status in unit.statuses.duplicate():
 				status.on_kill(unit, self)
 		if taken_down_by(unit):

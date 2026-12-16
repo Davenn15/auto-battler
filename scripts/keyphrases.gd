@@ -49,6 +49,8 @@ const PHRASES := [
 	["voltage", "", "\\bVoltage\\b"],
 	# The Mono-Virus keyword (see MonoVirusStatus): the Obelisk faction's stacking debuff.
 	["monovirus", "", "\\bMono-Virus\\b"],
+	# The Slaked keyword (see Dimension): Murderworld's stacks for the rest of the match.
+	["slaked", "", "\\bSlaked\\b"],
 	# The Sap keyword (see Sap): stealing a stat for the rest of combat. Capital S only.
 	["sap", "", "\\bSap(?:s|ped|ping)?\\b"],
 	# The Knock-up keyword (see KnockUp): thrown into the air, stunned.

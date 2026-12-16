@@ -1,7 +1,7 @@
 class_name MatchGame
 extends Node2D
 ## A match: you against the computer, or online against another player (see Net). Runs
-## the rounds (Opening Shop, then Player Combats with an Encounter between each), the planning phase
+## the rounds (the Dimension round, then Player Combats with an Encounter between each), the planning phase
 ## (shop, placing units, items, the ritual table), the combats, damage and income. The
 ## screen panels are MatchHud.
 ##
@@ -93,6 +93,9 @@ var _fingerprints: Dictionary = {}  # host: round -> the host's own fingerprint
 ## Watching mode: the computer plays both sides, match after match, with nothing to click.
 ## Set by the menu before it opens the match scene; the menu clears it again.
 static var spectating := false
+## Computer games only: the Dimension every match plays in (Dimension.NONE: a random one).
+## Set by the main menu's Dimension picker.
+static var forced_dimension: int = Dimension.NONE
 ## Seconds to look at the board once both computers have planned, and at each result.
 const SPECTATE_BOARD_PAUSE := 2.0
 const SPECTATE_RESULT_PAUSE := 3.0
@@ -158,6 +161,16 @@ func _ready() -> void:
 	if not spectating:
 		player.challenge_round = Challenge.pick_round(hash([Net.match_seed, "challenge"]) if online else randi())
 		ai.challenge_round = player.challenge_round
+	# The match's Dimension (round 1), the same for both players: online it comes from the
+	# shared match seed.
+	if not online and forced_dimension != Dimension.NONE:
+		Dimension.current = forced_dimension   # the main menu's picker, for testing
+	else:
+		Dimension.current = Dimension.pick(hash([Net.match_seed, "dimension"]) if online else randi())
+	Dimension.give_start_aura(player)
+	Dimension.give_start_aura(ai)
+	_default_clear_color = RenderingServer.get_default_clear_color()
+	RenderingServer.set_default_clear_color(Dimension.background_color().darkened(0.45))   # placeholder look
 	if spectating:
 		_setup_spectating()
 	elif online:
@@ -189,8 +202,7 @@ func _ready() -> void:
 	damage_tracker.expanded_changed.connect(func(_on): _layout_left.call_deferred())
 	unit_info.unit_selected.connect(_on_unit_info_selected)
 	_layout_left.call_deferred()
-	add_log("Round 1: Opening Shop. Spend your starting Aura and Reserve.")
-	_begin_planning()
+	_begin_dimension()
 
 
 ## Centres the board where the panels leave room for it. `turned` looks at it rotated half
@@ -286,8 +298,8 @@ func _announce_round() -> void:
 	var shown := MatchRules.display_round(round_number)
 	if shown == _announced_round or spectating:
 		return
-	var aura: int = player.aura if round_number == 1 else int(_round_income.get("aura", 0))
-	var reserve: int = player.reserve if round_number == 1 else int(_round_income.get("reserve", 0))
+	var aura: int = player.aura if combats_done == 0 else int(_round_income.get("aura", 0))
+	var reserve: int = player.reserve if combats_done == 0 else int(_round_income.get("reserve", 0))
 	var limit := MatchRules.empowered_limit(round_number)
 	var top_tier := 0
 	for tier in MatchRules.TIER_FIRST_COMBAT:
@@ -1218,6 +1230,7 @@ func _on_opponent_left() -> void:
 ## Moves on to the next round: a combat after the Opening Shop or an Encounter, an
 ## Encounter after a combat.
 func _advance_rounds() -> void:
+	Dimension.round_number = round_number + 1   # Calil Hoarn's ice monsters grow with it
 	round_number += 1
 	if Challenge.is_challenge_round(player, round_number):
 		add_log("Round %d: Challenge. Choose one, plan, then fight it." % MatchRules.display_round(round_number))
@@ -1225,6 +1238,33 @@ func _advance_rounds() -> void:
 		add_log("Round %d: Encounter. Choose an Ascension." % MatchRules.display_round(round_number))
 	else:
 		add_log("Round %d: Player Combat. Plan, then fight." % MatchRules.display_round(round_number))
+
+
+# ---------- Dimension round ----------
+
+## The clear colour before the match tinted it for its Dimension (put back on exit).
+var _default_clear_color: Variant = null
+
+
+## Round 1: the match's Dimension is shown; Continue goes on to round 2's planning.
+func _begin_dimension() -> void:
+	phase = Phase.ENCOUNTER
+	_clear_board()
+	_fog.hide_fog()
+	_frame_camera()
+	add_log("Round 1: Dimension. This match takes place in %s." % Dimension.name_of(Dimension.current))
+	hud.refresh()
+	hud.show_dimension(Dimension.current)
+	if spectating:
+		continue_dimension.call_deferred()
+
+
+func continue_dimension() -> void:
+	if round_number != 1 or phase != Phase.ENCOUNTER:
+		return
+	hud.hide_encounter()
+	_advance_rounds()
+	_begin_planning()
 
 
 # ---------- Encounters ----------
@@ -2104,3 +2144,6 @@ func new_match() -> void:
 ## Leaving the match, however it ends: close the computer's background copies.
 func _exit_tree() -> void:
 	AiPool.stop()
+	Dimension.current = Dimension.NONE
+	if _default_clear_color != null:
+		RenderingServer.set_default_clear_color(_default_clear_color)

@@ -17,6 +17,7 @@ static func spawn(army: Array[ArmyUnit], team: int, mirrored: bool, parent: Node
 		if not entry.placed:
 			continue
 		var unit := UNIT_SCENE.instantiate() as BattleUnit
+		unit.dimension_on = Dimension.current != Dimension.NONE
 		unit.data = entry.data
 		unit.team = team
 		unit.upgrade_path.assign(entry.path)
@@ -62,6 +63,7 @@ static func collect_match_gains(tree: SceneTree) -> Dictionary:
 	_fallen.clear()
 	for node in tree.get_nodes_in_group("units"):
 		var unit := node as BattleUnit
+		Dimension.note_damage(unit)   # Murderworld
 		if unit == null or unit.is_summon or not unit.has_meta("army_index"):
 			continue
 		if unit.match_gains.is_empty() and unit.glory_gained == 0 and unit.match_items_lost.is_empty():
@@ -70,6 +72,7 @@ static func collect_match_gains(tree: SceneTree) -> Dictionary:
 			gains[unit.team] = {}
 		gains[unit.team][unit.get_meta("army_index")] = {"stats": unit.match_gains.duplicate(), "glory": unit.glory_gained,
 				"lost": unit.match_items_lost.duplicate()}
+	Dimension.award_slaked(gains)   # Murderworld: each army's top killer
 	return gains
 
 
@@ -80,6 +83,7 @@ static var _fallen: Array = []
 ## A unit is dying: keeps what it earned this fight for the rest of the match (Glory,
 ## permanent stats), so dying later in the fight doesn't lose it.
 static func bank_fallen(unit: BattleUnit) -> void:
+	Dimension.note_damage(unit)   # Murderworld: its damage still counts toward Slaked
 	if unit.is_summon or not unit.has_meta("army_index"):
 		return
 	if unit.match_gains.is_empty() and unit.glory_gained == 0 and unit.match_items_lost.is_empty():
