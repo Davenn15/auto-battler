@@ -20,13 +20,12 @@ const LIST := [
 	{"name": "Beams", "faction": "Obelisk", "icon": "beams", "color": Color("7fe9ff"), "pattern": "\\bbeams?\\b"},
 	{"name": "Coils", "faction": "Obelisk", "icon": "coils", "color": Color("c9c9d1"), "pattern": "\\bcoil(?:s|ed|ing)?\\b"},
 	{"name": "Regeneration", "faction": "Obelisk", "icon": "regeneration", "color": Color("5fe08a"), "pattern": "regenerat|health regen"},
-	# Admonistration's, for the glossary only for now: "(?!)" never matches, so nothing
-	# (a Neutral Ascension mentioning Reave, say) is tagged with them yet.
-	{"name": "Sap", "faction": "Admonistration", "icon": "sap", "color": Color("b48ae0"), "pattern": "(?!)"},
-	{"name": "Reserve", "faction": "Admonistration", "icon": "reserve", "color": Color("c0c0c8"), "pattern": "(?!)"},
-	{"name": "Death", "faction": "Admonistration", "icon": "death", "color": Color("d8d4cc"), "pattern": "(?!)"},
-	{"name": "Reave", "faction": "Admonistration", "icon": "reave", "color": Color("e05068"), "pattern": "(?!)"},
-	{"name": "Orders", "faction": "Admonistration", "icon": "orders", "color": Color("e8d6a8"), "pattern": "(?!)"},   # forcing other units to act
+	{"name": "Sap", "faction": "Admonistration", "icon": "sap", "color": Color("b48ae0"), "pattern": "\\bsap(?:s|ped|ping)?\\b"},
+	{"name": "Reserve", "faction": "Admonistration", "icon": "reserve", "color": Color("c0c0c8"), "pattern": "\\breserve\\b"},
+	{"name": "Overhealth", "faction": "Admonistration", "icon": "overhealth", "color": Color("a05ae0"), "pattern": "\\boverhealth\\b"},
+	{"name": "Reave", "faction": "Admonistration", "icon": "reave", "color": Color("e05068"), "pattern": "\\breav(?:e|es|ed|ing)\\b"},
+	{"name": "Orders", "faction": "Admonistration", "icon": "orders", "color": Color("e8d6a8"), "pattern": "\\border(?:s|ed|ing)?\\b"},   # forcing other units to act
+	{"name": "Break", "faction": "Admonistration", "icon": "break", "color": Color("e8a060"), "pattern": "\\bbr(?:eak|eaks|eaking|oken)\\b"},
 ]
 
 ## Corrections to the keyword guesses: file (a unit's, an upgrade's or an Ascension's .tres)

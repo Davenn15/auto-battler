@@ -106,6 +106,7 @@ const ASCENSIONS_DIR := "res://data/ascensions"
 const KEEPSAKES_DIR := "res://data/keepsakes"
 
 static var _roster: Array[UnitData] = []
+static var _glossary_roster: Array[UnitData] = []   # the roster plus units not in the game yet
 static var _pools: Dictionary = {}
 static var _ascension_pools: Dictionary = {}   # faction name ("" = Neutral) -> Array[Ascension]
 static var _ascensions_by_key: Dictionary = {}  # Ascension.key -> Ascension
@@ -174,6 +175,18 @@ static func glossary_factions() -> PackedStringArray:
 		if not names.has(name):
 			names.append(name)
 	return names
+
+
+## Every unit the Glossary shows: the roster plus units not in the game yet.
+static func glossary_roster() -> Array[UnitData]:
+	if _glossary_roster.is_empty():
+		_glossary_roster = RandomTeams.load_roster(UNITS_DIR, true)
+	return _glossary_roster
+
+
+## `faction`'s units in the Glossary (with any not in the game yet).
+static func glossary_roster_for(faction: String) -> Array[UnitData]:
+	return glossary_roster().filter(func(d): return faction_of(d) == faction)
 
 
 ## The units a player of `faction` can buy.

@@ -468,8 +468,24 @@ func _save_address(address: String) -> void:
 func _reload_game() -> void:
 	var args := PackedStringArray(["--path", ProjectSettings.globalize_path("res://").trim_suffix("/")])
 	args.append_array(OS.get_cmdline_args())
-	OS.set_restart_on_exit(true, args)
+	if not _relaunch_outside_job(args):
+		OS.set_restart_on_exit(true, args)
 	get_tree().quit()
+
+
+## Windows: starts a new copy of the game through WMI, so it isn't a child of this one. A game
+## run from the editor sits in a job the editor closes once the game exits, which kills every
+## process in it, a copy started by restart-on-exit included. False if it couldn't.
+func _relaunch_outside_job(args: PackedStringArray) -> bool:
+	if OS.get_name() != "Windows":
+		return false
+	var parts := PackedStringArray(['"%s"' % OS.get_executable_path()])
+	for arg in args:
+		parts.append('"%s"' % arg.replace('"', '\\"'))
+	var command := " ".join(parts).replace("'", "''")   # inside a single-quoted PowerShell string
+	var script := "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine='%s'}; exit $r.ReturnValue" % command
+	var exit_code := OS.execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script])
+	return exit_code == 0
 
 
 ## Whether the Glossary is open over the menu.

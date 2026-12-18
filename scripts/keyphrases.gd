@@ -53,6 +53,8 @@ const PHRASES := [
 	["slaked", "", "\\bSlaked\\b"],
 	# The Sap keyword (see Sap): stealing a stat for the rest of combat. Capital S only.
 	["sap", "", "\\bSap(?:s|ped|ping)?\\b"],
+	# The Overhealth keyword: Admonistration's extra current and max health for the rest of combat.
+	["overhealth", "", "\\bOverhealth\\b"],
 	# The Knock-up keyword (see KnockUp): thrown into the air, stunned.
 	["knockup", "", "\\b(?:Knock-ups?|Knock(?:s|ed|ing)? up|knock(?:s|ed|ing)? up)\\b"],
 	# Keywords with no colour of their own (plain text, but still marked and explained; see
@@ -94,6 +96,7 @@ const HIT_EFFECT_COLOR := Color("e8c86a")
 const IMMOVABILITY_COLOR := Color(0.85, 0.74, 0.55)
 ## Sap's colour: a dusky purple (for now; the user may change it).
 const SAP_COLOR := Color("b48ae0")
+const OVERHEALTH_COLOR := Color("c78cff")   # the Overhealth pillar icon's purple, lightened
 
 static var _regex: RegEx
 static var _new_gambit: RegEx
@@ -147,6 +150,8 @@ static func extra_color(key: String) -> Color:
 			return MonoVirusStatus.SETTINGS.color.lightened(0.15)
 		"sap":
 			return SAP_COLOR
+		"overhealth":
+			return OVERHEALTH_COLOR
 	return Color.WHITE
 
 

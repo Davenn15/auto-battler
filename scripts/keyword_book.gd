@@ -48,6 +48,7 @@ const ENTRIES := {
 	"break": ["Break", "Lowers Wards during combat, by a flat amount or a percent."],
 	"gambit_power": ["Gambit Power", "Your Gambit's damage, healing, shielding, buff and debuff durations, and its summons' attributes and Wards are X% higher."],
 	"parry": ["Parry", "Takes only 25% of the strike's damage and reflects the rest back at the sender."],
+	"overhealth": ["Overhealth", "Increases current and max health for the rest of combat."],
 	"sap": ["Sap", "Steal some of a stat: the target loses it and you gain it for the rest of combat."],
 }
 

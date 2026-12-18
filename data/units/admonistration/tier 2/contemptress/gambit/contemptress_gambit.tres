@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="Gambit" format=3]
+
+[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+description = "Orders the nearest ally to attack her target and grants them increased Celerity for a duration."

@@ -317,7 +317,7 @@ func _faction_panel(faction: String) -> Control:
 		_add_pillar_rows(box, faction)
 		return panel
 	var by_tier := {1: [], 2: [], 3: [], 4: []}
-	for data in MatchRules.roster_for(faction):
+	for data in MatchRules.glossary_roster_for(faction):
 		if not by_tier.has(data.tier):
 			by_tier[data.tier] = []
 		by_tier[data.tier].append(data)
@@ -379,7 +379,7 @@ func _sort_toggle(compact: bool, by_pillar: bool, on_pick: Callable) -> Control:
 ## The Factions tab sorted by pillar: a row per `faction` pillar with every unit that touches
 ## it (by tier, then name; faded if only an upgrade brings it), then the units touching none.
 func _add_pillar_rows(box: VBoxContainer, faction: String) -> void:
-	var units: Array = MatchRules.roster_for(faction).duplicate()
+	var units: Array = MatchRules.glossary_roster_for(faction).duplicate()
 	units.sort_custom(func(a, b): return a.tier < b.tier if a.tier != b.tier else a.get_title().to_lower() < b.get_title().to_lower())
 	var touched := {}
 	for pillar in Pillars.LIST:
@@ -624,6 +624,7 @@ func _unit_tile(data: UnitData) -> Control:
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(picture)
 	picture.add_child(_sprite_halo(data.sprite, color, size_px))
+	_add_placeholder(picture, data)
 	var glow := ColorRect.new()
 	glow.color = color
 	glow.custom_minimum_size = Vector2(0, 3.0 if compact else GLOW_HEIGHT)
@@ -1940,6 +1941,10 @@ func _show_detail(data: UnitData) -> void:
 	_light_ascensions()
 	_detail_picture.visible = true
 	_detail_picture.texture = data.sprite
+	for child in _detail_picture.get_children():   # the last unit's placeholder emblem
+		if child.has_meta("placeholder"):
+			child.queue_free()
+	_add_placeholder(_detail_picture, data)
 	_use_unit_view(not _balance_on)
 	_fill_unit_view(data)
 	_detail_text.text = describe(data)
@@ -2164,7 +2169,7 @@ func _run_search() -> void:
 func _build_search_index() -> void:
 	for faction in MatchRules.glossary_factions():
 		var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(faction, OTHER_FACTION_COLOR)
-		for data in MatchRules.roster_for(faction):
+		for data in MatchRules.glossary_roster_for(faction):
 			_search_index.append({"kind": "unit", "object": data, "name": data.get_title(),
 					"sub": "%s · Tier %d unit" % [faction, data.tier], "text": _plain(describe(data)),
 					"color": color, "icon": data.sprite, "pool": ""})
@@ -2314,3 +2319,18 @@ func _open_search_result(entry: Dictionary) -> void:
 				GameSettings.set_glossary_view(_tab, _ascension_pool)
 				_search_moved_pool = true
 			_show_ascension(entry["object"])
+
+
+## A spriteless unit (one still being made): its faction's emblem in its picture's place.
+func _add_placeholder(picture: TextureRect, data: UnitData) -> void:
+	if data.sprite != null:
+		return
+	var emblem := MatchHud.FactionEmblem.new()
+	emblem.faction = MatchRules.faction_of(data)
+	emblem.set_meta("placeholder", true)
+	emblem.anchor_left = 0.2
+	emblem.anchor_top = 0.2
+	emblem.anchor_right = 0.8
+	emblem.anchor_bottom = 0.8
+	emblem.modulate.a = 0.85
+	picture.add_child(emblem)

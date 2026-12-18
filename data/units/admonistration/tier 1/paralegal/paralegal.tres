@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="3"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 1/paralegal/passive/paralegal_passive.tres" id="4"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 1/paralegal/gambit/paralegal_gambit.tres" id="5"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 1/paralegal/upgrades/a_path/paralegal_a.tres" id="6"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 1/paralegal/upgrades/b_path/paralegal_b.tres" id="7"]
+
+[resource]
+script = ExtResource("1")
+display_name = "paralegal"
+tier = 1
+glossary_only = true
+upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])
+passives = Array[ExtResource("2")]([ExtResource("4")])
+gambit = ExtResource("5")

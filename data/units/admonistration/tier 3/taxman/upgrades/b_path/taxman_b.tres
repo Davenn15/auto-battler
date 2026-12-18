@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/b_path/taxman_b1.tres" id="2"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/b_path/taxman_b2.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/b_path/taxman_bribe.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = ""
+description = "+1 Attack Range. New Gambit: Bribes the enemy in range with the highest percentage Charge, causing their next Gambit to deal damage to themselves and stun themselves for a duration instead of any other effects."
+gambit = ExtResource("4")
+attack_range_bonus = 1
+next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])

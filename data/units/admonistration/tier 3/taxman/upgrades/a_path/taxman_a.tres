@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Upgrade" format=3]
+
+[ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/a_path/taxman_a1.tres" id="2"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/a_path/taxman_a2.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+upgrade_name = ""
+description = "Gains increased Might and Health for each Reserve in your bank."
+next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])

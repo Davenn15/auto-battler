@@ -8,6 +8,9 @@ extends Resource
 
 ## Only created by other units, like Sumpton's blade bag. Never bought or drafted.
 @export var summon_only: bool = false
+## Not in the game yet: shows in the Glossary (to help plan a faction) but is never bought,
+## drafted or simmed.
+@export var glossary_only: bool = false
 
 @export_group("Upgrades")
 ## The choices for this unit's first upgrade. Each holds its own follow-up choices.

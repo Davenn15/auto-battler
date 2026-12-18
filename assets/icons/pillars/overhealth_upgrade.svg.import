@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bb2fg3wujgl28"
-path="res://.godot/imported/death_upgrade.svg-e1ae7d563f4b8c53fe05c7a51c67ca8f.ctex"
+uid="uid://clv5wu2ryaptk"
+path="res://.godot/imported/overhealth_upgrade.svg-605759c993122dd4fbf9bbe088818af7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/pillars/death_upgrade.svg"
-dest_files=["res://.godot/imported/death_upgrade.svg-e1ae7d563f4b8c53fe05c7a51c67ca8f.ctex"]
+source_file="res://assets/icons/pillars/overhealth_upgrade.svg"
+dest_files=["res://.godot/imported/overhealth_upgrade.svg-605759c993122dd4fbf9bbe088818af7.ctex"]
 
 [params]
 

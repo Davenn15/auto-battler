@@ -13,16 +13,17 @@ const EXPOSED_PENALTY := 5000
 
 ## Every UnitData under `dir` and its subfolders, skipping files that start with "dummy"
 ## and profiles marked summon_only (things units create, like Sumpton's bag).
-static func load_roster(dir: String) -> Array[UnitData]:
+## `glossary_only`: include units not in the game yet (see UnitData.glossary_only).
+static func load_roster(dir: String, glossary_only := false) -> Array[UnitData]:
 	var roster: Array[UnitData] = []
 	for listed in DirAccess.get_files_at(dir):
 		var file := listed.trim_suffix(".remap")   # exported builds list "x.tres.remap"
 		if file.ends_with(".tres") and not file.begins_with("dummy"):
 			var data := load(dir.path_join(file)) as UnitData
-			if data != null and data.get("summon_only") != true:
+			if data != null and data.get("summon_only") != true and (glossary_only or data.get("glossary_only") != true):
 				roster.append(data)
 	for sub in DirAccess.get_directories_at(dir):
-		roster.append_array(load_roster(dir.path_join(sub)))
+		roster.append_array(load_roster(dir.path_join(sub), glossary_only))
 	return roster
 
 

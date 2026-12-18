@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2w2i7ugek83l"
-path="res://.godot/imported/death.svg-b0d5af3fccc6d8ebca92be3766c78564.ctex"
+uid="uid://cpl478s55wlfq"
+path="res://.godot/imported/contemptress.png-f0e694159a12491ed3c9e98ab7055b63.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/pillars/death.svg"
-dest_files=["res://.godot/imported/death.svg-b0d5af3fccc6d8ebca92be3766c78564.ctex"]
+source_file="res://assets/contemptress.png"
+dest_files=["res://.godot/imported/contemptress.png-f0e694159a12491ed3c9e98ab7055b63.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

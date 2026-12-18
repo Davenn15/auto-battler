@@ -159,6 +159,8 @@ static func draw_icon(canvas: CanvasItem, kind: Kind, p_faction: String, center:
 		Kind.FACTION:
 			if p_faction == "Obelisk":
 				_draw_eye(canvas, center, p_size, color)
+			elif p_faction == "Admonistration":
+				_draw_horns(canvas, center, p_size, color)
 			else:
 				_draw_crown(canvas, center, p_size, color)
 		Kind.SKIPPED:
@@ -251,6 +253,42 @@ static func _draw_eye(canvas: CanvasItem, c: Vector2, s: float, color: Color) ->
 	canvas.draw_polyline(outline, color, width, true)
 	canvas.draw_circle(c, h * 0.3, color)
 	canvas.draw_circle(c, h * 0.12, Color(0.11, 0.11, 0.14))
+
+
+## Admonistration: two horns joined into one shape meeting in a point, a dark notch where
+## they meet, and blood dripping from them.
+static func _draw_horns(canvas: CanvasItem, c: Vector2, s: float, color: Color) -> void:
+	var h := s / 2.0
+	# The outline: four curves (left horn's outer edge, its inner edge to the middle, then the
+	# right horn's inner and outer edges), as cubic Beziers in units of h.
+	var curves := [
+		[Vector2(-0.2, 0.6), Vector2(-0.9, 0.3), Vector2(-0.95, -0.5), Vector2(-0.45, -1.0)],
+		[Vector2(-0.45, -1.0), Vector2(-0.55, -0.5), Vector2(-0.35, 0.0), Vector2(0.0, 0.2)],
+		[Vector2(0.0, 0.2), Vector2(0.35, 0.0), Vector2(0.55, -0.5), Vector2(0.45, -1.0)],
+		[Vector2(0.45, -1.0), Vector2(0.95, -0.5), Vector2(0.9, 0.3), Vector2(0.2, 0.6)],
+	]
+	var outline := PackedVector2Array()
+	for curve in curves:
+		for i in 12:
+			outline.append(c + _bezier(curve, float(i) / 12.0) * h)
+	canvas.draw_colored_polygon(outline, color)
+	var dark := Color(0.11, 0.11, 0.14, color.a)
+	canvas.draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, 0.3) * h, c + Vector2(-0.12, 0.55) * h,
+			c + Vector2(0.0, 0.6) * h, c + Vector2(0.12, 0.55) * h]), dark)
+	# The blood: a drip off each horn and one from the point.
+	var blood := Color(0.85, 0.12, 0.23, color.a)
+	if color.v < 0.6:   # a past round: dim the blood too
+		blood = blood.darkened(0.5)
+	for drip in [[Vector2(-0.6, 0.35), Vector2(-0.6, 0.72), 0.1], [Vector2(0.6, 0.35), Vector2(0.6, 0.72), 0.1],
+			[Vector2(0.0, 0.6), Vector2(0.0, 0.92), 0.13]]:
+		var width: float = maxf(drip[2] * h, 1.2)
+		canvas.draw_line(c + drip[0] * h, c + drip[1] * h, blood, width, true)
+		canvas.draw_circle(c + drip[1] * h, width * 0.6, blood)
+
+
+static func _bezier(p: Array, t: float) -> Vector2:
+	var u := 1.0 - t
+	return p[0] * u * u * u + p[1] * 3.0 * u * u * t + p[2] * 3.0 * u * t * t + p[3] * t * t * t
 
 
 ## A coin purse (unused since the Dimension round replaced the Opening Shop).
