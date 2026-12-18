@@ -37,8 +37,8 @@ const STAT_SHARDS := {
 ## The stat table: each row is an attribute beside the ward against it.
 const STAT_ROWS := [
 	[Stats.Stat.MIGHT, Stats.Stat.MIGHT_WARD],
-	[Stats.Stat.INSIGHT, Stats.Stat.INSIGHT_WARD],
 	[Stats.Stat.CELERITY, Stats.Stat.CELERITY_WARD],
+	[Stats.Stat.INSIGHT, Stats.Stat.INSIGHT_WARD],
 	[Stats.Stat.WRACK_CHANCE, Stats.Stat.WRACK_DAMAGE],
 ]
 

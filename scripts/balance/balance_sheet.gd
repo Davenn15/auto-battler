@@ -19,18 +19,19 @@ const SIDEBAR_WIDTH := 125.0   # narrower than the Ascensions tab's: the tables 
 ## Each sheet: [label, [[column title, property, percent?, colour stat or -1], ...]].
 const SHEETS := {
 	"units": ["Unit stats", [["Health", "max_health", false, Shard.Kind.HEALTH], ["Might", "might", false, Shard.Kind.MIGHT],
-			["Insight", "insight", false, Shard.Kind.INSIGHT], ["Celerity", "celerity", false, Shard.Kind.CELERITY],
-			["M.Ward", "might_ward", false, Shard.Kind.MIGHT_WARD], ["I.Ward", "insight_ward", false, Shard.Kind.INSIGHT_WARD],
-			["C.Ward", "celerity_ward", false, Shard.Kind.CELERITY_WARD], ["Range", "attack_range_cells", false, -1],
-			["Charge", "max_charge", false, -1], ["Start", "starting_charge", false, -1], ["Regen", "health_regen", false, Shard.Kind.HEALTH]]],
+			["Celerity", "celerity", false, Shard.Kind.CELERITY], ["Insight", "insight", false, Shard.Kind.INSIGHT],
+			["M.Ward", "might_ward", false, Shard.Kind.MIGHT_WARD], ["C.Ward", "celerity_ward", false, Shard.Kind.CELERITY_WARD],
+			["I.Ward", "insight_ward", false, Shard.Kind.INSIGHT_WARD], ["Range", "attack_range_cells", false, -1],
+			["Charge", "max_charge", false, -1], ["Start", "starting_charge", false, -1], ["Regen", "health_regen", false, Shard.Kind.HEALTH],
+			["Class", "unit_class", false, -1], ["Damage", "damage_label", false, -1]]],
 	"keepsakes": ["Keepsakes", [["Might", "might", false, Shard.Kind.MIGHT], ["M.Ward", "might_ward", false, Shard.Kind.MIGHT_WARD],
 			["Celerity", "celerity", false, Shard.Kind.CELERITY], ["C.Ward", "celerity_ward", false, Shard.Kind.CELERITY_WARD],
 			["Insight", "insight", false, Shard.Kind.INSIGHT], ["I.Ward", "insight_ward", false, Shard.Kind.INSIGHT_WARD],
 			["Health", "health", false, Shard.Kind.HEALTH], ["Wr.Ch", "wrack_chance", true, Shard.Kind.WRACK],
 			["Wr.Dmg", "wrack_damage", true, Shard.Kind.WRACK], ["Vamp", "vampirism", true, Shard.Kind.MIGHT], ["Grit", "grit", false, -1]]],
-	"ascensions": ["Ascensions", [["Might", "might", false, Shard.Kind.MIGHT], ["Insight", "insight", false, Shard.Kind.INSIGHT],
-			["Celerity", "celerity", false, Shard.Kind.CELERITY], ["M.Ward", "might_ward", false, Shard.Kind.MIGHT_WARD],
-			["I.Ward", "insight_ward", false, Shard.Kind.INSIGHT_WARD], ["C.Ward", "celerity_ward", false, Shard.Kind.CELERITY_WARD],
+	"ascensions": ["Ascensions", [["Might", "might", false, Shard.Kind.MIGHT], ["Celerity", "celerity", false, Shard.Kind.CELERITY],
+			["Insight", "insight", false, Shard.Kind.INSIGHT], ["M.Ward", "might_ward", false, Shard.Kind.MIGHT_WARD],
+			["C.Ward", "celerity_ward", false, Shard.Kind.CELERITY_WARD], ["I.Ward", "insight_ward", false, Shard.Kind.INSIGHT_WARD],
 			["Health", "health", false, Shard.Kind.HEALTH], ["Wr.Ch", "wrack_chance", true, Shard.Kind.WRACK],
 			["Wr.Dmg", "wrack_damage", true, Shard.Kind.WRACK], ["Dodge", "dodge_chance", true, -1],
 			["Slots", "keepsake_slots", false, -1], ["Shards", "granted_shards", false, -1]]],
@@ -254,6 +255,8 @@ func _rebuild() -> void:
 			cell.percent = column[2]
 			cell.color = Keyphrases.color_of(column[3]).darkened(0.45) if column[3] >= 0 else PLAIN_BAR.darkened(0.45)
 			cell.share = absf(float(row.get(column[1]))) / biggest[i] if biggest[i] > 0.0 else 0.0
+			if not BalanceStore.choices_of(cell.target).is_empty():
+				cell.share = 0.0   # a name picked from a list: no compare bar
 			cell.custom_minimum_size = Vector2(WIDTHS[_sheet][1], ROW_HEIGHT)
 			cell.edited.connect(func(): _changed())
 			_grid.add_child(cell)
@@ -298,6 +301,9 @@ class Cell extends Control:
 			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * share, size.y)), color)
 		var value := float(BalanceStore.value_of(target))
 		var text := Keyphrases._number(value * 100.0) + "%" if percent else Keyphrases._number(value)
+		var named := BalanceStore.choice_name(target)
+		if named != "":
+			text = named
 		var font := get_theme_default_font()
 		var font_size := 14
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x

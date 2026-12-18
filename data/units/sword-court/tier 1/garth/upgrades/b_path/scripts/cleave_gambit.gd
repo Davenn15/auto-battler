@@ -8,7 +8,7 @@ const SLASH_COLOR := Color(1.0, 0.9, 0.6, 0.6)
 @export var damage: float = 80.0
 ## Extra damage per point of the caster's Might.
 @export var might_scaling: float = 0.8
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 @export var range_cells: int = 1
 ## Shield gained for each enemy the slash hits.
 @export var shield_per_enemy: float = 80.0

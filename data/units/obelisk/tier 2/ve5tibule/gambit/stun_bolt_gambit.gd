@@ -10,7 +10,7 @@ extends Gambit
 @export var range_cells: int = 4
 @export var damage: float = 70.0
 @export var insight_scaling: float = 0.65
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 1
 @export var coil_time: float = 3.0
 ## A2: each bolt applies his Hit Effects to its target.
 @export var apply_hit_effects: bool = false

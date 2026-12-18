@@ -15,6 +15,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 1
 display_name = "Controller"
 tier = 4
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])

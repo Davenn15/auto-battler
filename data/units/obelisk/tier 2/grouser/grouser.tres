@@ -13,6 +13,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 2
 display_name = "Grouser"
 tier = 2
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])

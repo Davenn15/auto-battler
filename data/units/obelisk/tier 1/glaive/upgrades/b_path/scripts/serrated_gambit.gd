@@ -13,7 +13,7 @@ extends Gambit
 @export var tick_time: float = 0.25
 @export var damage: float = 15.0
 @export var might_scaling: float = 0.15
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 2
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 2
 ## B1: Insight while spinning, and Charge while spinning.
 @export var insight_bonus: float = 0.0
 @export var charge_while_spinning: bool = false

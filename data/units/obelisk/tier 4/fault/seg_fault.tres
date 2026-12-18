@@ -15,6 +15,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 4
 display_name = "Fault"
 tier = 4
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])

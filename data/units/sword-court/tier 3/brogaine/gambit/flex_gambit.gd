@@ -15,7 +15,7 @@ extends Gambit
 @export var ward_bonus: float = 40.0
 @export var damage: float = 120.0
 @export var might_scaling: float = 0.8
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 @export var knockback_cells: int = 1
 @export var stun_duration: float = 1.25
 ## Seconds after the flex he'll wait for an enemy to come into reach before giving up.

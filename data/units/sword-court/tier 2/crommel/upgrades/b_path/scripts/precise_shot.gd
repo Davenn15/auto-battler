@@ -28,6 +28,11 @@ func _after_hit() -> void:
 		return
 	# The same shot flies on to the new target, weaker, and can't bounce again.
 	damage *= ricochet_share
+	var scaled := []   # the max health Hit Effect shrinks with it (once, even if repeated)
+	for effect in hit_effects:
+		if effect is PreciseShotGambit.MaxHealthHit and not scaled.has(effect):
+			effect.share *= ricochet_share
+			scaled.append(effect)
 	ricochet_share = 0.0
 	target = next
 	scale = Vector2.ONE * 0.7

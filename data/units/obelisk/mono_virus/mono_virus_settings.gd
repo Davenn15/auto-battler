@@ -10,7 +10,7 @@ extends Resource
 @export var min_damage_per_stack: float = 15.0
 ## The damage type: picks the colour of the damage numbers, and which ward reduces it
 ## when Ignore Wards is off.
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 1
 ## On: the damage goes straight through wards.
 @export var ignore_wards: bool = true
 ## The colour of the glow, damage numbers, jump orb and Injector trail.

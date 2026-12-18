@@ -8,7 +8,7 @@ extends Gambit
 
 @export var damage: float = 150.0
 @export var celerity_scaling: float = 0.6
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 2
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 2
 @export var radius_cells: int = 1
 ## B2: 1 = enemies it damages take all their stored Bleed at once.
 @export var burst_bleed: float = 0.0

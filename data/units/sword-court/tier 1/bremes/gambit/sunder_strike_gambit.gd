@@ -6,7 +6,7 @@ extends Gambit
 @export var damage: float = 120.0
 ## Extra damage per point of the caster's Might. Total damage = Damage + Might Scaling × Might.
 @export var might_scaling: float = 1.0
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## How much each of the target's wards is lowered.
 @export var ward_reduction: float = 30.0
 ## Seconds the wards stay lowered.

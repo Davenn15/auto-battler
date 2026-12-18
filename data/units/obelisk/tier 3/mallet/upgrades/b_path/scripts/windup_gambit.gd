@@ -13,7 +13,7 @@ extends Gambit
 @export var max_windup: float = 4.0
 @export var damage: float = 200.0
 @export var might_scaling: float = 1.2
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Extra damage per second spent winding up (0.5 = +50% per second).
 @export var bonus_per_second: float = 0.5
 @export var stun_time: float = 1.5

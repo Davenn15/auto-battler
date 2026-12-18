@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("1_3vtec")
+unit_class = 2
 display_name = "merribold"
 placement = 0
 tier = 2

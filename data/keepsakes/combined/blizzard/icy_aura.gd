@@ -7,7 +7,7 @@ extends Passive
 @export var insight_scaling: float = 0.1
 @export var insight_ward_scaling: float = 0.1
 @export var radius_cells: int = 2
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 1
 ## Insight Ward Empower: enemies in the aura are Reaved this much (lasting a moment after).
 @export var support_cut: float = 0.0
 

@@ -15,6 +15,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 1
 display_name = "Firewall"
 tier = 3
 upgrades = Array[ExtResource("3")]([ExtResource("7"), ExtResource("8")])

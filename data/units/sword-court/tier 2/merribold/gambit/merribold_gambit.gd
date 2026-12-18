@@ -14,7 +14,7 @@ extends Gambit
 ## Health the caster regains for each enemy the swing damages. 0 = none.
 @export var heal_per_hit: float = 0.0
 
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 
 
 ## Only casts if there's at least one enemy in reach, so charge isn't wasted.

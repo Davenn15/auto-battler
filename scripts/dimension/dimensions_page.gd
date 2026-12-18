@@ -16,8 +16,8 @@ const NUMBERS := {
 }
 ## The Ice Monster's editable stats: [label, UnitData property, grows each round?].
 const MONSTER_STATS := [["Health", "max_health", true], ["Might", "might", true], ["Celerity", "celerity", true],
-		["Insight", "insight", true], ["M.Ward", "might_ward", false], ["I.Ward", "insight_ward", false],
-		["C.Ward", "celerity_ward", false], ["Range", "attack_range_cells", false]]
+		["Insight", "insight", true], ["M.Ward", "might_ward", false], ["C.Ward", "celerity_ward", false],
+		["I.Ward", "insight_ward", false], ["Range", "attack_range_cells", false]]
 const SIM_FOLDER := "res://tools/sim_results"
 const LABEL := Color(0.62, 0.64, 0.72)
 

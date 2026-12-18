@@ -159,6 +159,23 @@ static func make_target(obj: Object, prop: String, key: Variant = null) -> Dicti
 	return {"obj": obj, "prop": prop, "key": key}
 
 
+## The names for a value picked from a list (a unit's class and damage label), or [] for a
+## plain number.
+static func choices_of(target: Dictionary) -> Array:
+	if target["obj"] is UnitData and target["key"] == null:
+		match target["prop"]:
+			"unit_class": return UnitClass.CLASS_CHOICES
+			"damage_label": return UnitClass.DAMAGE_CHOICES
+	return []
+
+
+## How a value reads: its name when it's picked from a list, else "".
+static func choice_name(target: Dictionary) -> String:
+	var names := choices_of(target)
+	var index := int(value_of(target))
+	return names[index] if index >= 0 and index < names.size() else ""
+
+
 ## The numbers (and true/false switches) a Resource's own script lets you set: its exported
 ## int, float and bool properties.
 static func numeric_props(obj: Object) -> Array[String]:
@@ -177,6 +194,9 @@ static func numeric_props(obj: Object) -> Array[String]:
 ## A small editor at the mouse for `target`: a field with its value; Enter applies it,
 ## Escape or clicking away cancels. `done` is called after a change.
 static func open_editor(parent: Control, edit_target: Dictionary, done: Callable) -> void:
+	if not choices_of(edit_target).is_empty():
+		_open_choices(parent, edit_target, done)
+		return
 	var popup := PopupPanel.new()
 	var field := LineEdit.new()
 	var current: Variant = value_of(edit_target)
@@ -213,3 +233,23 @@ static func _parse(text: String, like: Variant) -> Variant:
 	if like is int:
 		return roundi(float(text))
 	return float(text)
+
+
+## A menu at the mouse listing `target`'s choices (the current one ticked); picking one sets it.
+static func _open_choices(parent: Control, edit_target: Dictionary, done: Callable) -> void:
+	var menu := PopupMenu.new()
+	var names := choices_of(edit_target)
+	var current := int(value_of(edit_target))
+	var order: Array = range(names.size())
+	if edit_target["prop"] == "damage_label":
+		order = UnitClass.DAMAGE_MENU_ORDER   # Might, Celerity, Insight
+	for i in order:
+		menu.add_radio_check_item(names[i], i)
+		menu.set_item_checked(menu.get_item_index(i), i == current)
+	parent.add_child(menu)
+	menu.id_pressed.connect(func(id: int):
+		if id != current:
+			set_value(edit_target, id)
+			done.call())
+	menu.popup_hide.connect(func(): if is_instance_valid(menu): menu.queue_free.call_deferred())
+	menu.popup(Rect2i(Vector2i(parent.get_viewport().get_mouse_position()) + Vector2i(8, 8), Vector2i.ZERO))

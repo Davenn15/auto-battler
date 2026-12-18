@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("4_0ajra")
+unit_class = 3
 display_name = "silt"
 placement = 3
 upgrades = Array[ExtResource("6_rivjx")]([ExtResource("7_ll8tn"), ExtResource("8_uwfht")])

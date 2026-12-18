@@ -61,17 +61,24 @@ enum Placement { FRONT, SECOND_ROW, BACK, RANGED }
 
 @export_group("Attributes")
 @export var might: float = 100.0
-@export var insight: float = 100.0
 @export var celerity: float = 100.0
+@export var insight: float = 100.0
 
 @export_group("Wards")
 @export var might_ward: float = 20.0
-@export var insight_ward: float = 20.0
 @export var celerity_ward: float = 20.0
+@export var insight_ward: float = 20.0
 
 @export_group("Combat")
 ## The damage type of this unit's basic attacks.
-@export_enum("Might", "Insight", "Celerity") var attack_damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var attack_damage_type: int = 0
+
+@export_group("Class")
+## The unit's main role, shown as a chip in the shop, its hover box and the Glossary (see UnitClass).
+@export_enum("None", "Tank", "Fighter", "Carry", "Assassin", "Caster", "Support", "Specialist") var unit_class: int = 0
+## The damage type its chip shows: Auto follows attack_damage_type; set it for a unit whose
+## damage is mostly another type, or Mixed.
+@export_enum("Auto:0", "Might:1", "Celerity:3", "Insight:2", "Mixed:4") var damage_label: int = 0
 
 
 func get_base_stat(stat: Stats.Stat) -> float:

@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("2_6pfn8")
+unit_class = 5
 display_name = "trompero"
 placement = 3
 tier = 3

@@ -76,8 +76,8 @@ const DAMAGE_TYPE_NAMES := {
 ## wracks have room to be brighter.
 const DAMAGE_TYPE_COLORS := {
 	DamageType.MIGHT: Color(0.9, 0.2, 0.2),       # red
-	DamageType.INSIGHT: Color(0.3, 0.5, 1.0),     # blue
 	DamageType.CELERITY: Color(0.95, 0.8, 0.15),  # yellow
+	DamageType.INSIGHT: Color(0.3, 0.5, 1.0),     # blue
 	DamageType.PURE: Color(0.92, 0.92, 0.95),     # white
 }
 ## How far a wrack's number is lightened toward white (0 = no change, 1 = pure white).

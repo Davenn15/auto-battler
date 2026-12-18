@@ -8,7 +8,7 @@ extends Passive
 @export var blast_cells: float = 0.8
 @export var damage: float = 40.0
 @export var might_scaling: float = 0.3
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 
 
 func on_battle_start(unit: BattleUnit) -> void:

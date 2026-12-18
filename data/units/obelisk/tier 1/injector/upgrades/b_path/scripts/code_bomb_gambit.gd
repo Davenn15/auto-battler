@@ -11,7 +11,7 @@ extends Gambit
 @export var damage: float = 50.0
 @export var might_scaling: float = 0.5
 @export var insight_scaling: float = 0.65
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 1
 @export var radius_cells: int = 1
 ## Mono-Virus stacks it gives itself first.
 @export var self_stacks: int = 1

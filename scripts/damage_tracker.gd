@@ -538,7 +538,7 @@ class MeterRow extends Control:
 		# eases from its own old length.
 		if DamageTracker.TYPE_KEYS.has(mode):
 			var types: Dictionary = entry[DamageTracker.TYPE_KEYS[mode]]
-			for damage_type in Stats.DAMAGE_TYPE_COLORS:   # Might, Insight, Celerity
+			for damage_type in Stats.DAMAGE_TYPE_COLORS:   # Might, Celerity, Insight
 				var amount: float = types.get(damage_type, 0.0)
 				_targets.append([amount / top, Stats.DAMAGE_TYPE_COLORS[damage_type]])
 		else:   # Support: healing on the left, shielding on the right

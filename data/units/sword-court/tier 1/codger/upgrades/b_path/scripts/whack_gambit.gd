@@ -8,7 +8,7 @@ extends Gambit
 
 @export var damage: float = 60.0
 @export var might_scaling: float = 0.4
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 @export var hits: int = 3
 @export var interval: float = 0.25
 @export var hinder_share: float = 0.2

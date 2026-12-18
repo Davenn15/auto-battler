@@ -11,6 +11,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 6
 display_name = "Beam"
 tier = 3
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])

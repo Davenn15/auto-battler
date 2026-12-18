@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("2_44gax")
+unit_class = 3
 display_name = "bremes"
 placement = 1
 upgrades = Array[ExtResource("6_30vy6")]([ExtResource("7_8x456"), ExtResource("8_rtaju")])

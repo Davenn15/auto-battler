@@ -10,4 +10,4 @@ sound = ExtResource("22_snd")
 sound_lead = 0.3
 gambit_name = "Feeding Frenzy"
 cast_time = 0.3
-description = "For {duration} seconds, gains {celerity} Celerity and {might} Might, Bolsters each Ward by {wards}, and its attacks deal an extra {bite_share%} of the target's max health as Might damage. Marks and rushes the enemy with the most Keepsakes. The first time each round it gets a Takedown on a marked target, it permanently eats their rightmost item, gaining its stats."
+description = "For {duration} seconds, gains {might} Might and {celerity} Celerity, Bolsters each Ward by {wards}, and its attacks deal an extra {bite_share%} of the target's max health as Might damage. Marks and rushes the enemy with the most Keepsakes. The first time each round it gets a Takedown on a marked target, it permanently eats their rightmost item, gaining its stats."

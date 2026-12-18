@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("2_snjjq")
+unit_class = 3
 insight_ward = 25.0
 display_name = "von carrow"
 tier = 3

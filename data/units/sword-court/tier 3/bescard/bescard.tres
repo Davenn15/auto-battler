@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("4_udata")
+unit_class = 2
 celerity_ward = 30.0
 display_name = "bescard"
 placement = 0

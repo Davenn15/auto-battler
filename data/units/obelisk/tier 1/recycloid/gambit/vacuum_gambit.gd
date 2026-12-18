@@ -17,7 +17,7 @@ extends Gambit
 ## Multiplies that damage (A1 lowers it).
 @export var damage_multiplier: float = 1.0
 @export var targets: int = 1
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 1
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 1
 ## Draining (A): Charge he gains when a target dies during the channel. 0 = none.
 @export var charge_on_kill: float = 0.0
 ## A2: share of max health below which a target is executed (0.12 = 12%). 0 = never.

@@ -19,7 +19,7 @@ extends Gambit
 @export var pop_radius_cells: int = 1
 ## A2: seconds the pop stuns. 0 = none.
 @export var pop_stun: float = 0.0
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Seconds a bubble takes to float to its ally.
 @export var flight_time: float = 0.45
 ## A1: allies can hold more than one bubble; extras join the bubble they already have.

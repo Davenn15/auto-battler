@@ -89,7 +89,9 @@ const TABLE_SLOT := 36.0
 ## Size of a unit's picture on the bench.
 const BENCH_TILE := Vector2(50, 60)
 ## Size of a unit tile in the shop.
-const SHOP_TILE := Vector2(74, 92)   # three across the side panel
+const SHOP_TILE := Vector2(74, 104)   # three across the side panel
+## Room for the class chips (UnitClass) between a shop tile's picture and its name.
+const SHOP_CHIPS_HEIGHT := 26.0
 ## Where a Shard button's text starts, past its icon.
 const SHARD_TEXT_LEFT := 20.0
 
@@ -274,6 +276,7 @@ static func describe_shop_unit(data: UnitData, owned: ArmyUnit, shop_note := tru
 	if owned != null:
 		title += "   [color=#66a6ff]yours: %s[/color]" % owned.label()
 	lines.append(title)
+	lines.append(UnitClass.bbcode(data))
 	for passive in passives:
 		lines.append(_ability_text("Passive", UnitInfoPanel._ability_name(passive, passive.passive_name, "Passive"), passive.description,
 				_unit_context(DescriptionContext.of(passive), data, owned, false)))
@@ -1762,11 +1765,16 @@ func _refresh_shop() -> void:
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		picture.offset_top = 4
-		picture.offset_bottom = -34
+		picture.offset_bottom = -34 - SHOP_CHIPS_HEIGHT
 		button.add_child(picture)
+		var class_chips := UnitClass.tile_chips(data)
+		class_chips.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		class_chips.offset_top = -34 - SHOP_CHIPS_HEIGHT
+		class_chips.offset_bottom = -34
+		button.add_child(class_chips)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 10)
-		var title := "%s (T%d)" % [FactionFont.unit_bbcode(data), data.tier]
+		var title := FactionFont.unit_bbcode(data)   # its tier shows as the outline, tint and corner chip
 		var cost := ""
 		match info["kind"]:
 			"buy":
@@ -1776,6 +1784,7 @@ func _refresh_shop() -> void:
 		button.disabled = not MatchRules.can_afford(p, info)
 		_set_rich_text(button, "%s\n%s" % [title, cost], 10, 0.0, SHOP_TILE.y - 34.0)
 		picture.modulate.a = 0.45 if button.disabled else 1.0
+		_tier_tile_look(button, data.tier)
 		button.pressed.connect(func(): game.buy_unit(slot))
 		button.mouse_entered.connect(show_unit_tip.bind(button, data))
 		button.mouse_exited.connect(hide_unit_tip)
@@ -1831,8 +1840,45 @@ func _refresh_shop() -> void:
 	_sink.disabled = not MatchRules.can_sink_aura(p)
 	_set_rich_text(_sink, "Boost  " + aura_text(p.aura, 14), 15)
 	_sink.tooltip_text = ("All your Aura has been granted. Sink your remaining Aura into your whole army: "
-			+ "+%d%% Might, Insight, Celerity and max health per Aura, for the rest of the match.\n"
+			+ "+%d%% Might, Celerity, Insight and max health per Aura, for the rest of the match.\n"
 			+ "Your army's boost now: +%d%%.") % [roundi(MatchRules.AURA_SINK_SHARE * 100.0), roundi(MatchRules.army_boost(p) * 100.0)]
+
+
+## A shop unit tile in its tier's colours (AscensionTierLook, like Ascension cards): a 1px
+## outline, a faint tint fading down from the top, and the numeral chip in the top-right
+## corner. Dimmer when it can't be bought.
+func _tier_tile_look(button: Button, tier: int) -> void:
+	var color: Color = AscensionTierLook.COLORS[clampi(tier, 1, 4)]
+	var base := Color(0.15, 0.15, 0.18)
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = base.lightened(0.08) if state == "hover" else base
+		style.border_color = color.darkened(0.45) if state == "disabled" else (color.lightened(0.25) if state == "hover" else color)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(4)
+		if state == "focus":
+			style.draw_center = false
+		button.add_theme_stylebox_override(state, style)
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(color, 0.24 if not button.disabled else 0.1))
+	gradient.set_color(1, Color(color, 0.0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_from = Vector2(0.5, 0.0)
+	texture.fill_to = Vector2(0.5, 0.7)
+	var tint := TextureRect.new()
+	tint.texture = texture
+	tint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tint.stretch_mode = TextureRect.STRETCH_SCALE
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tint.offset_left = 1
+	tint.offset_top = 1
+	tint.offset_right = -1
+	tint.offset_bottom = -1
+	button.add_child(tint)
+	button.move_child(tint, 0)   # under the picture and chips
+	AscensionTierLook.add_tier_chip(tint, tier)   # on the tint, so the tint doesn't wash over it
 
 
 func _refresh_bench() -> void:

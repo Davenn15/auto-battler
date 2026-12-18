@@ -7,5 +7,5 @@
 script = ExtResource("1_orb")
 parry_chance = 0.35
 gambit_name = "Soul Orb"
-description = "Her soul orb orbits the ally targeted by the most enemies, giving them {ward} Insight Ward and Celerity Ward and a {parry_chance%} chance to Parry attacks. Recasting shields that ally for {shield+shield_insight_scaling|shield}."
+description = "Her soul orb orbits the ally targeted by the most enemies, giving them {ward} Celerity Ward and Insight Ward and a {parry_chance%} chance to Parry attacks. Recasting shields that ally for {shield+shield_insight_scaling|shield}."
 sound = ExtResource("22_snd")

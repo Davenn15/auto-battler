@@ -10,7 +10,7 @@ extends Gambit
 
 @export var damage: float = 30.0
 @export var insight_scaling: float = 0.5
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Extra darts: 1 = also the highest-health enemy in range, 2 = also the lowest-health one.
 @export var extra_darts: int = 0
 ## A1: seconds each dart Silences its enemy for (0 = no Silence).

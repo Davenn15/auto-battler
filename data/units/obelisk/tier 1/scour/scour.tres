@@ -11,6 +11,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 3
 display_name = "scour"
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])
 max_health = 800.0

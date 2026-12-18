@@ -8,7 +8,7 @@ extends Gambit
 
 @export var damage: float = 120.0
 @export var might_scaling: float = 0.5
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## How far the crookblade reaches, in hex cells (A1 sets it past the board's size).
 @export var range_cells: int = 4
 ## How many cells the target is yanked toward him.

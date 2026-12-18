@@ -14,7 +14,7 @@ extends Gambit
 @export var range_cells: int = 8
 ## Half-width of the bolt in pixels. Enemies whose centers pass within this are hit.
 @export var bolt_radius: float = 18.0
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Lets each enemy hit roll for wrack, using the caster's wrack chance and wrack damage.
 @export var can_wrack: bool = false
 

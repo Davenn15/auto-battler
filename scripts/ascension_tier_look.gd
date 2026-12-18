@@ -55,7 +55,12 @@ static func add_chips(control: Control, tiers: Array) -> float:
 ## Draws the tier chip (the numeral on a tier-coloured tab) in `control`'s top-right corner,
 ## over its outline, every time it redraws.
 static func add_chip(control: Control, ascension: Ascension) -> void:
-	var tier := tier_of(ascension)
+	add_tier_chip(control, tier_of(ascension))
+
+
+## The same chip for any tier (1-4): shop unit tiles use it too.
+static func add_tier_chip(control: Control, tier: int) -> void:
+	tier = clampi(tier, 1, 4)
 	control.draw.connect(func():
 		var text: String = Ascension.NUMERALS[tier]
 		var font := control.get_theme_default_font()

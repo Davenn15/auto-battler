@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("4_pcru5")
+unit_class = 1
 display_name = "garth"
 upgrades = Array[ExtResource("6_rfilw")]([ExtResource("7_pcru5"), ExtResource("8_g2t55")])
 max_health = 1150.0

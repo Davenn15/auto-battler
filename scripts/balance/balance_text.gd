@@ -55,6 +55,12 @@ static func link(target: Dictionary, shown: String, links: Array) -> String:
 	return "[url=bal:%d][color=%s]%s[/color][/url]" % [links.size() - 1, color, shown]
 
 
+## A field's value as the field list shows it: its name when picked from a list.
+static func _shown(target: Dictionary) -> String:
+	var named := BalanceStore.choice_name(target)
+	return named if named != "" else _show(BalanceStore.value_of(target), false)
+
+
 static func _show(value: Variant, percent: bool) -> String:
 	if value is bool:
 		return "true" if value else "false"
@@ -100,7 +106,7 @@ static func fields(objects: Array, links: Array) -> String:
 			if shown.has(BalanceStore._id(target)):
 				continue
 			shown[BalanceStore._id(target)] = true
-			lines.append("[color=#9a9aa8]%s ·[/color] %s %s" % [label, prop.capitalize(), link(target, _show(BalanceStore.value_of(target), false), links)])
+			lines.append("[color=#9a9aa8]%s ·[/color] %s %s" % [label, prop.capitalize(), link(target, _shown(target), links)])
 	return "\n".join(lines)
 
 

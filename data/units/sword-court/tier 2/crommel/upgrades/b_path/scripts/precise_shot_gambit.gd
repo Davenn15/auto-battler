@@ -1,13 +1,13 @@
 class_name PreciseShotGambit
 extends Gambit
 ## Fires one powerful attack at Crommel's current target. It's a real attack: on top of
-## normal attack damage it adds
-##   Damage + Might Scaling x Might + Max Health Percent x the target's max health
-## and anything that affects attacks affects it.
+## normal attack damage it adds Damage + Might Scaling x Might, and anything that affects
+## attacks affects it. Max Health Percent x the target's max health comes as a Hit Effect
+## when the shot lands, so it can't Wrack.
 
 @export var damage: float = 100.0
 @export var might_scaling: float = 0.5
-## Extra damage as a fraction of the target's maximum health (0.35 = 35%).
+## The Hit Effect's damage, as a fraction of the target's maximum health (0.35 = 35%).
 @export_range(0.0, 1.0, 0.005) var max_health_percent: float = 0.35
 ## Added to the caster's wrack chance for this attack (0.25 = +25%).
 @export var bonus_wrack_chance: float = 0.25
@@ -36,7 +36,10 @@ func execute(caster: BattleUnit) -> void:
 	shot.ignore_ward = ignore_ward
 	shot.ricochet_share = ricochet_share
 	shot.ricochet_cells = ricochet_range_cells
-	caster.attack_now(target, Stats.scaled(damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT)) + max_health_percent * target.max_health, bonus_wrack_chance, shot)
+	var effects: Array[HitEffect] = []
+	if max_health_percent > 0.0:
+		effects.append(MaxHealthHit.new(caster.get_credit_id(), max_health_percent, ignore_ward))
+	caster.attack_now(target, Stats.scaled(damage, might_scaling, caster.get_stat(Stats.Stat.MIGHT)), bonus_wrack_chance, shot, effects)
 
 
 ## Crommel's current target, if it's a living, targetable enemy; otherwise null.
@@ -47,3 +50,23 @@ func _find_target(caster: BattleUnit) -> BattleUnit:
 	if not target.alive or target.team == caster.team or not target.is_targetable():
 		return null
 	return target
+
+
+## The shot's Hit Effect: a share of the target's max health as Might damage (Pure with B1).
+## Never Wracks. A bounce (B2) scales it down with the rest of the shot.
+class MaxHealthHit extends HitEffect:
+	var credit_id: int
+	var share: float
+	var ignore_ward: bool
+
+	func _init(p_credit_id: int, p_share: float, p_ignore_ward: bool) -> void:
+		credit_id = p_credit_id
+		share = p_share
+		ignore_ward = p_ignore_ward
+
+	func apply(target: BattleUnit, _dealt: float, _wrack_level: int) -> void:
+		if not target.alive:
+			return
+		var amount := BattleUnit.damage_bonus(credit_id, target, target.max_health * share)
+		var dealt := target.take_damage(amount, 0, Stats.DamageType.MIGHT, ignore_ward)
+		target.get_tree().call_group("damage_tracker", "record_damage", credit_id, dealt, true, self)

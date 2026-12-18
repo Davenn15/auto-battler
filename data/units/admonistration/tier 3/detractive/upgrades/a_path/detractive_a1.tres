@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-description = "Whenever an exposed target dies, this unit gains a small amount of Insight and Celerity for the rest of the game."
+description = "Whenever an exposed target dies, this unit gains a small amount of Celerity and Insight for the rest of the game."

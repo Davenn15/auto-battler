@@ -9,7 +9,7 @@
 [resource]
 script = ExtResource("1_up")
 upgrade_name = "Soulsworn"
-description = "New First Gambit: Soul Orb. Her soul orb guards the ally targeted by the most enemies, giving them {gambit.ward} Insight Ward and Celerity Ward and a {gambit.parry_chance%} chance to Parry attacks; recasting shields them. New Second Gambit: Pureblade Sink. Sinks her pureblade into that ally's target for {second_gambit.damage+second_gambit.scaling:insight} Pure damage plus {second_gambit.missing_health%} of its missing health."
+description = "New First Gambit: Soul Orb. Her soul orb guards the ally targeted by the most enemies, giving them {gambit.ward} Celerity Ward and Insight Ward and a {gambit.parry_chance%} chance to Parry attacks; recasting shields them. New Second Gambit: Pureblade Sink. Sinks her pureblade into that ally's target for {second_gambit.damage+second_gambit.scaling:insight} Pure damage plus {second_gambit.missing_health%} of its missing health."
 gambit = ExtResource("2_orb")
 second_gambit = ExtResource("3_pb")
 next_choices = Array[ExtResource("1_up")]([ExtResource("4_b1"), ExtResource("5_b2")])

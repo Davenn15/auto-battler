@@ -15,6 +15,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 7
 might = 90.0
 display_name = "codger"
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])

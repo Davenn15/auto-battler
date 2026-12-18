@@ -34,7 +34,7 @@ const SLAM_COLOR := Color(1.0, 0.45, 0.1)   # magma orange
 @export var might_scaling: float = 0.8
 ## Extra slam damage as a share of each enemy's max health (0.06 = 6%).
 @export_range(0.0, 1.0, 0.005) var max_health_percent: float = 0.06
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## How far the slam reaches from him, and how wide it is, in hex cells.
 @export var length_cells: int = 4
 @export var width_cells: float = 2.0

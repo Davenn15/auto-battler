@@ -16,7 +16,7 @@ const BELLOW_COLOR := Color(1.0, 0.75, 0.3)
 ## Damage dealt to each enemy in range. Total = Damage + Might Scaling × Might.
 @export var damage: float = 60.0
 @export var might_scaling: float = 0.5
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 
 
 ## Only bellows if someone is in range, so charge isn't wasted.

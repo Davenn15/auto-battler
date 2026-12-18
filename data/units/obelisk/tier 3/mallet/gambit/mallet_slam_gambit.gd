@@ -17,7 +17,7 @@ extends Gambit
 @export var leap_height: float = 48.0
 @export var damage: float = 140.0
 @export var might_scaling: float = 1.0
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Share of the damage enemies at the edge take (0.5 = half). Enemies next to Mallet take all of it.
 @export_range(0.0, 1.0, 0.05) var edge_share: float = 0.5
 ## A: stun seconds next to Mallet and at the edge. 0 = no stun.

@@ -55,6 +55,7 @@ var _detail_heading: RichTextLabel
 ## The faction and tier line, with a chip per faction pillar the unit touches (see Pillars).
 var _unit_tagline: HBoxContainer
 var _unit_faction: Label
+var _unit_classes: HBoxContainer   # the class chips (UnitClass), under the faction and tier
 var _unit_chips: HFlowContainer   # wraps onto more lines when the chips don't fit
 var _unit_view: VBoxContainer
 var _unit_stats: RichTextLabel
@@ -1579,9 +1580,23 @@ func _balance_heading(title: String, note: String) -> String:
 	return "[font_size=24]%s[/font_size]\n[color=#ffd04a]Balance mode[/color] [color=#%s]· %s. Click a gold number to change it.[/color]\n" % [title, LABEL_COLOR, note]
 
 
+## The class chips' settings: class and damage label to pick from a list (Auto = the attack's
+## type); range follows the unit's range.
+func _balance_class(data: UnitData) -> String:
+	var unit_class := BalanceStore.make_target(data, "unit_class")
+	var class_text := BalanceText.link(unit_class, BalanceStore.choice_name(unit_class), _balance_links)
+	var damage := BalanceStore.make_target(data, "damage_label")
+	var damage_text := BalanceText.link(damage, BalanceStore.choice_name(damage), _balance_links)
+	if data.damage_label == 0:
+		damage_text += " [color=#9a9aa8](%s)[/color]" % UnitClass.DAMAGE[UnitClass.damage_of(data)]
+	return "[b]Class[/b]\nClass %s   Damage %s   [color=#9a9aa8]Range: %s, from its range of %d[/color]" % [
+			class_text, damage_text, UnitClass.RANGES[UnitClass.range_of(data)], data.attack_range_cells]
+
+
 func _balance_unit(data: UnitData) -> String:
 	var parts := PackedStringArray()
 	parts.append(_balance_heading(data.get_title(), "stored values (base stats before tier scaling)"))
+	parts.append(_balance_class(data))
 	parts.append(_balance_section("Base stats", "", {}, [data]))
 	for passive in data.passives:
 		if passive != null:
@@ -1777,6 +1792,8 @@ func _build_detail(parent: Control) -> void:
 	_unit_chips.add_theme_constant_override("v_separation", 2)
 	_unit_chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_unit_tagline.add_child(_unit_chips)
+	_unit_classes = HBoxContainer.new()
+	_unit_header.add_child(_unit_classes)
 	_unit_stats = _page_label(false)
 	_unit_stats.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_unit_stats.add_theme_font_size_override("normal_font_size", UNIT_STATS_FONT)
@@ -1851,6 +1868,7 @@ func _page_label(keywords: bool) -> RichTextLabel:
 func _show_ascension_header(ascension: Ascension) -> void:
 	_unit_header.visible = true
 	_unit_stats.visible = false
+	_unit_classes.visible = false
 	_detail_heading.text = "[font_size=22]%s[/font_size]%s" % [FactionFont.ascension_bbcode(ascension), hero_line(ascension)]
 	_unit_faction.text = ascension_subtitle(ascension, _ascension_pool)
 	for child in _unit_chips.get_children():
@@ -1909,6 +1927,7 @@ func _use_unit_view(on: bool) -> void:
 
 func _fill_unit_view(data: UnitData) -> void:
 	_unit_stats.visible = true
+	_unit_classes.visible = true
 	var color: Color = BattleGrid.FACTION_BORDER_COLORS.get(MatchRules.faction_of(data), OTHER_FACTION_COLOR)
 	_detail_heading.text = "[font_size=22][color=#%s]%s[/color][/font_size]" % [color.to_html(false), FactionFont.unit_bbcode(data)]
 	_unit_faction.text = "%s · Tier %d" % [MatchRules.faction_of(data), data.tier]
@@ -1919,6 +1938,10 @@ func _fill_unit_view(data: UnitData) -> void:
 		_unit_chips.add_child(_pillar_chip(pillar, false))
 	for pillar in Pillars.of_upgrades(data):   # red-outlined: only from an upgrade
 		_unit_chips.add_child(_pillar_chip(pillar, true))
+	for child in _unit_classes.get_children():
+		_unit_classes.remove_child(child)
+		child.queue_free()
+	_unit_classes.add_child(UnitClass.chip_row(data))
 	_unit_stats.text = describe_stats(data, true)
 	_unit_abilities.text = describe_abilities(data)
 	Keyphrases.style_label(_unit_abilities, UNIT_PAGE_FONT)
@@ -1992,8 +2015,8 @@ static func describe_stats(data: UnitData, grid: bool) -> String:
 	var regen := "Regeneration %s" % str(data.health_regen)
 	if not grid:
 		return "\n".join(["[b]Base stats[/b]", health,
-				"%s   %s   %s" % [stat.call(Stats.Stat.MIGHT), stat.call(Stats.Stat.INSIGHT), stat.call(Stats.Stat.CELERITY)],
-				"%s   %s   %s" % [stat.call(Stats.Stat.MIGHT_WARD), stat.call(Stats.Stat.INSIGHT_WARD), stat.call(Stats.Stat.CELERITY_WARD)],
+				"%s   %s   %s" % [stat.call(Stats.Stat.MIGHT), stat.call(Stats.Stat.CELERITY), stat.call(Stats.Stat.INSIGHT)],
+				"%s   %s   %s" % [stat.call(Stats.Stat.MIGHT_WARD), stat.call(Stats.Stat.CELERITY_WARD), stat.call(Stats.Stat.INSIGHT_WARD)],
 				"%s   %s   %s" % [reach, charge, regen]])
 	# The grid: each Shard stat as its icon and its number in its colour (its name on hover);
 	# the rest as short plain text.
@@ -2005,12 +2028,12 @@ static func describe_stats(data: UnitData, grid: bool) -> String:
 		return "[color=#%s]%s[/color]" % [STAT_PLAIN_COLOR, text]
 	var cells := [shard.call(Shard.Kind.HEALTH, roundi(data.max_health * Stats.tier_health_multiplier(data.tier))),
 			shard.call(Shard.Kind.MIGHT, base.call(Stats.Stat.MIGHT)),
-			shard.call(Shard.Kind.INSIGHT, base.call(Stats.Stat.INSIGHT)),
 			shard.call(Shard.Kind.CELERITY, base.call(Stats.Stat.CELERITY)),
+			shard.call(Shard.Kind.INSIGHT, base.call(Stats.Stat.INSIGHT)),
 			plain.call("Range %d" % data.attack_range_cells),
 			shard.call(Shard.Kind.MIGHT_WARD, base.call(Stats.Stat.MIGHT_WARD)),
-			shard.call(Shard.Kind.INSIGHT_WARD, base.call(Stats.Stat.INSIGHT_WARD)),
 			shard.call(Shard.Kind.CELERITY_WARD, base.call(Stats.Stat.CELERITY_WARD)),
+			shard.call(Shard.Kind.INSIGHT_WARD, base.call(Stats.Stat.INSIGHT_WARD)),
 			plain.call("Charge %d / %d" % [roundi(data.starting_charge), roundi(data.max_charge)]),
 			plain.call("Regen %s" % str(data.health_regen)), "", ""]
 	var text := "[table=4]"

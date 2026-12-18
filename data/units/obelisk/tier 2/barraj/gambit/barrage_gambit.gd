@@ -17,7 +17,7 @@ extends Gambit
 @export var blast_cells: float = 0.8
 @export var damage: float = 60.0
 @export var might_scaling: float = 0.4
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Aims at any enemy on the board, ignoring Range Cells (his Mortar Drone's volleys).
 @export var whole_board: bool = false
 

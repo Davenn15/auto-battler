@@ -16,7 +16,7 @@ extends Gambit
 @export var interval: float = 0.05
 @export var damage: float = 45.0
 @export var might_scaling: float = 0.35
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Mono-Virus stacks each hit gives.
 @export var virus_stacks: int = 1
 ## B1: extra enemies each missile can hit after the first.

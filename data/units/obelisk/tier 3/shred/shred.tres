@@ -15,6 +15,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 3
 display_name = "Shred"
 tier = 3
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])

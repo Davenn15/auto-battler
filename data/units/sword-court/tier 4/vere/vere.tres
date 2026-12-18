@@ -14,6 +14,7 @@
 
 [resource]
 script = ExtResource("2_q3a4s")
+unit_class = 4
 display_name = "vere"
 placement = 1
 tier = 4

@@ -13,7 +13,7 @@ stun = 1.5
 [resource]
 script = ExtResource("1")
 ascension_name = "Unstable"
-description = "Battery gains {insight} Insight and {celerity} Celerity, but after each of its Gambits it takes {self_damage%|maxhp} as Pure Damage and is stunned for {stun} seconds."
+description = "Battery gains {celerity} Celerity and {insight} Insight, but after each of its Gambits it takes {self_damage%|maxhp} as Pure Damage and is stunned for {stun} seconds."
 tier = 3
 affected_units = Array[ExtResource("4")]([ExtResource("3")])
 celerity = 30.0

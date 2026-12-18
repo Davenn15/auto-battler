@@ -7,7 +7,7 @@
 script = ExtResource("1")
 empowers = ExtResource("empowers_prev")
 ascension_name = "Court Wisdom"
-description = "All your units gain {insight_ward} Insight Ward and {celerity_ward} Celerity Ward."
+description = "All your units gain {celerity_ward} Celerity Ward and {insight_ward} Insight Ward."
 tier = 2
 insight_ward = 15.0
 celerity_ward = 15.0

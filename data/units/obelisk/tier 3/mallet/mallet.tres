@@ -15,6 +15,7 @@
 
 [resource]
 script = ExtResource("1")
+unit_class = 2
 max_health = 1050.0
 display_name = "Mallet"
 tier = 3

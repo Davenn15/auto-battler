@@ -18,7 +18,7 @@ extends Gambit
 @export var radius_cells: float = 0.75
 @export var damage: float = 30.0
 @export var celerity_scaling: float = 0.2
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 2
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 2
 ## A: the second cast adds a second rotor.
 @export var second_rotor: bool = false
 ## A2: every cast adds another rotor.

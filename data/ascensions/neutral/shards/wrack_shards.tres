@@ -13,7 +13,7 @@ celerity = 5.0
 
 [sub_resource type="Resource" id="Ascension_tier1"]
 script = ExtResource("2")
-description = "Your Wrack Shards grant {might} additional Might, Insight and Celerity.
+description = "Your Wrack Shards grant {might} additional Might, Celerity and Insight.
 
 Gain 1 Wrack Shard."
 tier = 1
@@ -23,7 +23,7 @@ effect = SubResource("Effect")
 
 [sub_resource type="Resource" id="Ascension_tier2"]
 script = ExtResource("2")
-description = "Your Wrack Shards grant {might} additional Might, Insight and Celerity.
+description = "Your Wrack Shards grant {might} additional Might, Celerity and Insight.
 
 Gain 2 Wrack Shards."
 tier = 2

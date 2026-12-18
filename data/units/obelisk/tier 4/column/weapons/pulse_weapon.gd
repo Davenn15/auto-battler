@@ -8,7 +8,7 @@ extends ColumnWeapon
 @export var radius_cells: int = 1
 @export var damage: float = 40.0
 @export var might_scaling: float = 0.3
-@export_enum("Might", "Insight", "Celerity") var damage_type: int = 0
+@export_enum("Might:0", "Celerity:2", "Insight:1") var damage_type: int = 0
 ## Shield as a share of Column's max health (0.04 = 4%), and how long it lasts.
 @export_range(0.0, 1.0, 0.01) var shield_share: float = 0.04
 ## Extra shield share for each enemy the pulse hits.
