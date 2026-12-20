@@ -8,6 +8,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = "Confused"
-description = "New Gambit: Heals and gains heavily increased Insight Ward for a duration."
+description = "New Gambit: Confused. Heals {heal_share%} of its max health and Bolsters its Insight Ward by {insight_ward} for {duration} seconds."
 gambit = ExtResource("4")
 next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])

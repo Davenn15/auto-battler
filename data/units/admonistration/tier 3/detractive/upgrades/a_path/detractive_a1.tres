@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3]
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/detractive/upgrades/a_path/detractive_exposed_kill.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "Whenever an exposed target dies, this unit gains a small amount of Celerity and Insight for the rest of the game."
+description = "Whenever an exposed target dies, gains {celerity} Celerity and {insight} Insight for the rest of the game."
+passives = Array[ExtResource("2")]([ExtResource("3")])

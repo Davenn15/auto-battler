@@ -9,8 +9,9 @@ extends Resource
 @export var telpario_weight := 1.0
 @export var murderworld_weight := 1.0
 @export var calil_hoarn_weight := 1.0
+@export var forn_weight := 1.0
 
-const WEIGHT_PROPS := ["kadd_weight", "zip_nen_weight", "telpario_weight", "murderworld_weight", "calil_hoarn_weight"]
+const WEIGHT_PROPS := ["kadd_weight", "zip_nen_weight", "telpario_weight", "murderworld_weight", "calil_hoarn_weight", "forn_weight"]
 
 
 ## Dimension `kind`'s relative chance.
@@ -47,3 +48,8 @@ func weight(kind: int) -> float:
 ## The ice monster's health and attributes grow by this share per round after the first
 ## (display rounds: 0.15 = +15% each).
 @export var ice_monster_growth_per_round := 0.15
+
+@export_group("Forn")
+## What a unit starting combat on the Chosen hex gains: size, max health, Might, Celerity,
+## Insight and each Ward, as a share (0.15 = +15%).
+@export var forn_bonus := 0.15

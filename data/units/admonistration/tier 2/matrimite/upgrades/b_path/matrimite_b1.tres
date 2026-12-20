@@ -4,4 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-description = "Each thorn Reaves the target by 5% for 4 seconds."
+description = "Each thorn Reaves the target by {reave%} for {reave_duration} seconds."
+gambit_bonuses = Dictionary[String, float]({
+"reave": 0.05,
+"reave_duration": 4.0
+})

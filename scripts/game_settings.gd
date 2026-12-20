@@ -28,6 +28,11 @@ static var _mute_when_minimized := false   # on: no sound at all while the windo
 static var _combat_music_volume := 1.0
 static var _menu_music_volume := 1.0
 static var _master_volume := 1.0   # "All Sound": scales everything (the Master bus)
+## Seconds the start-of-combat countdown (and its info: picks, upgraded and new units) lasts.
+static var _combat_countdown := COUNTDOWN_DEFAULT
+const COUNTDOWN_DEFAULT := 6.0
+const COUNTDOWN_MIN := 3.0
+const COUNTDOWN_MAX := 10.0
 
 
 ## Your own units' sound volume, 0 to 1 (scaled again by the effects volume).
@@ -187,6 +192,7 @@ static func ensure_loaded() -> void:
 		_combat_music_volume = clampf(float(config.get_value("sound", "combat_music_volume", music)), 0.0, 1.0)
 		_menu_music_volume = clampf(float(config.get_value("sound", "menu_music_volume", music)), 0.0, 1.0)
 		_master_volume = clampf(float(config.get_value("sound", "master_volume", 1.0)), 0.0, 1.0)
+		_combat_countdown = clampf(float(config.get_value("gameplay", "combat_countdown", COUNTDOWN_DEFAULT)), COUNTDOWN_MIN, COUNTDOWN_MAX)
 		_glossary_tab = str(config.get_value("glossary", "tab", "units"))
 		_glossary_pool = str(config.get_value("glossary", "pool", ""))
 	_apply()
@@ -205,6 +211,7 @@ static func save() -> void:
 	config.set_value("sound", "combat_music_volume", _combat_music_volume)
 	config.set_value("sound", "menu_music_volume", _menu_music_volume)
 	config.set_value("sound", "master_volume", _master_volume)
+	config.set_value("gameplay", "combat_countdown", _combat_countdown)
 	config.set_value("glossary", "tab", _glossary_tab)
 	config.set_value("glossary", "pool", _glossary_pool)
 	config.save(PATH)
@@ -279,3 +286,17 @@ class MinimizeMute extends Node:
 	func _check() -> void:
 		var minimized := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED
 		AudioServer.set_bus_mute(0, minimized and GameSettings._mute_when_minimized)   # bus 0 = Master
+
+
+## Seconds the start-of-combat countdown lasts (CombatStartInfo shows both players' info
+## over it).
+static func combat_countdown() -> float:
+	ensure_loaded()
+	return _combat_countdown
+
+
+static func set_combat_countdown(seconds: float, save_now: bool = true) -> void:
+	ensure_loaded()
+	_combat_countdown = clampf(roundf(seconds), COUNTDOWN_MIN, COUNTDOWN_MAX)
+	if save_now:
+		save()

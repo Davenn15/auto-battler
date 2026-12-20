@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
+[gd_resource type="Resource" script_class="SearchDelayPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/passive.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/puniform/passive/search_delay_passive.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Has increased Health and Might but takes longer to choose targets."
+delay = 1.0
+description = "Has increased Health and Might but takes {delay} seconds to choose each new target."

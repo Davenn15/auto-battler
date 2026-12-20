@@ -1,7 +1,11 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="ThornsGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/matrimite/upgrades/b_path/scripts/thorns_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Fires 8 damaging thorns at the targets of both Lovebugs."
+thorns = 8
+damage = 25.0
+celerity_scaling = 0.2
+cast_time = 0.5
+description = "Fires {thorns} thorns at the targets of both Lovebugs, each dealing {damage+celerity_scaling} Celerity damage."

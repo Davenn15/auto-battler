@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="BeamFirstHitMightPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/obelisk/tier 1/scour/upgrades/a_path/scripts/beam_first_hit_might_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+passive_name = "Scour A1"
+description = "The first time his Beam damages each enemy, he gains +{might_share%} Might for {duration} s."

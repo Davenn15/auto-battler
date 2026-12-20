@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
 [ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/scour/upgrades/a_path/voltage_hit.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "Builds {voltage_per_second} Voltage per second during Overdrive."
-gambit_overrides = Dictionary[String, float]({
-"voltage_per_second": 2.0
-})
+description = "Attacks gain Hit Effect: Gain {voltage} Voltage."
+passives = Array[ExtResource("2")]([ExtResource("3")])

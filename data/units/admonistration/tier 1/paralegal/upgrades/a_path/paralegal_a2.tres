@@ -4,4 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-description = "The Gambit heals."
+description = "The Gambit also heals for {heal+heal_insight_scaling}."
+gambit_bonuses = Dictionary[String, float]({
+"heal": 60.0,
+"heal_insight_scaling": 1.0
+})

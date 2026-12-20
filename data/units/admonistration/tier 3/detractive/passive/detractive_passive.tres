@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
+[gd_resource type="Resource" script_class="WeakestWardPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/passive.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 3/detractive/passive/weakest_ward_passive.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "This unit's attacks always deal the type of damage that the target has the least Ward of."
+description = "Attacks always deal the type of damage that the target has the least Ward of."

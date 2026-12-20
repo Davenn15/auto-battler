@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="OrderlyPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/puniform/upgrades/a_path/scripts/orderly_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+might = 15.0
+ordered_might = 30.0
+ordered_duration = 4.0
+description = "Gains {might} Might, plus {ordered_might} more for {ordered_duration} seconds after receiving Orders."

@@ -126,6 +126,8 @@ func _run(job: Dictionary) -> Array:
 	var challenge_round := int(job.get("challenge_round", 0))
 	var candidate_challenges: Array = job.get("candidate_challenges", [])
 	Dimension.current = int(job.get("dimension", Dimension.NONE))
+	var chosen: Array = job.get("chosen_cell", [Dimension.NO_CELL.x, Dimension.NO_CELL.y])
+	Dimension.chosen_cell = Vector2i(int(chosen[0]), int(chosen[1]))   # Forn
 	Dimension.round_number = int(job.get("dimension_round", 2))
 	var results := []
 	for c in job["candidates"].size():

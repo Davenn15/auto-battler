@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3]
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/b_path/taxman_cast_stun.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "Enemies within range of this unit are stunned for a short duration after casting their Gambit."
+description = "Enemies within range of this unit are stunned for {stun_time} seconds after playing their Gambit."
+passives = Array[ExtResource("2")]([ExtResource("3")])

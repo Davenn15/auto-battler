@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ChargeSharePassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/paralegal/upgrades/a_path/scripts/charge_share_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+share = 0.25
+range_cells = 3
+description = "Whenever an ally within {range_cells} hexes casts their Gambit, gains {share%} of the Charge they spent."

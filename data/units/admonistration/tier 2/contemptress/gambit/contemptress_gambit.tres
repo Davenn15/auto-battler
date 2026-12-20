@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="CoerceGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/contemptress/gambit/coerce_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Orders the nearest ally to attack her target and grants them increased Celerity for a duration."
+celerity = 30.0
+duration = 4.0
+cast_time = 0.4
+description = "Orders the nearest ally to attack her target and grants them {celerity} Celerity for {duration} seconds."

@@ -1726,6 +1726,8 @@ func refresh_top() -> void:
 
 func _refresh_top() -> void:
 	var p := game.player
+	if not p.refunded.is_connected(pop_refund):
+		p.refunded.connect(pop_refund)   # Taxman A1
 	_round_track.show_round(game.round_number, p.faction, p.challenge_round)
 	var phase_name := "Dimension" if game.is_opening() else "Player Combat"
 	if game.in_challenge():
@@ -2323,3 +2325,41 @@ func _refresh_hint() -> void:
 		_hint.text = "Placing %s: click a cell on your half (right-click to cancel)." % game.held["bench"].label()
 	else:
 		_hint.text = "Drag your units to rearrange them. Click a unit (or right-click it on the bench) to upgrade it."
+
+
+## Text that rises and fades at `at` (screen position, its left middle): Reserve pops
+## (Taxman's Sap on the board, A1's refund in the shop header; picked from mockups 2026-12-18).
+func pop_text(text: String, color: Color, at: Vector2, centred := false) -> void:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 4)
+	label.z_index = 50
+	add_child(label)
+	var size := label.get_minimum_size()
+	label.position = at - Vector2(size.x * 0.5 if centred else 0.0, size.y * 0.5)
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", label.position.y - 18.0, 1.4)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 1.4).set_delay(0.6)
+	tween.tween_callback(label.queue_free)
+
+
+const POP_GAIN := Color(0.96, 0.83, 0.42)   # gold
+const POP_LOSS := Color(0.88, 0.4, 0.4)
+
+
+## Taxman A1: "+N refund" just right of your Reserve in the shop header.
+func pop_refund(amount: int) -> void:
+	if _money == null or not _money.is_visible_in_tree():
+		return
+	# Under the Reserve number: past the Aura icon and amount, the gap, the Reserve icon.
+	var font := _money.get_theme_font("normal_font")
+	var size := _money.get_theme_font_size("normal_font_size")
+	var x := 13.0 + font.get_string_size(str(game.player.aura), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
+			+ font.get_string_size("  ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 13.0 \
+			+ font.get_string_size(str(game.player.reserve), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5
+	var at := _money.global_position - global_position + Vector2(x, _money.size.y + 14.0)
+	pop_text("+%d refund" % amount, POP_GAIN, at, true)

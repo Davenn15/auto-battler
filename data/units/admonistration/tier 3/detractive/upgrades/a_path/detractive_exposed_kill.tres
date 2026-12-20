@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ExposedKillPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 3/detractive/upgrades/a_path/scripts/exposed_kill_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+celerity = 3.0
+insight = 3.0
+description = "Whenever an exposed target dies, gains {celerity} Celerity and {insight} Insight for the rest of the game."

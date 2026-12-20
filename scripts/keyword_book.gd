@@ -50,6 +50,9 @@ const ENTRIES := {
 	"parry": ["Parry", "Takes only 25% of the strike's damage and reflects the rest back at the sender."],
 	"overhealth": ["Overhealth", "Increases current and max health for the rest of combat."],
 	"sap": ["Sap", "Steal some of a stat: the target loses it and you gain it for the rest of combat."],
+	"orders": ["Orders", "An ally is commanded to act, such as attacking a chosen enemy."],
+	"charm": ["Charm", "Ordered to attack its own allies for a duration."],
+	"lovebugs": ["Lovebugs", "Two allies bonded by Matrimite. Effects that target Lovebugs affect both."],
 }
 
 static var _by_definition := {}   # definition -> key, built the first time it's needed

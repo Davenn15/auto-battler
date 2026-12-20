@@ -26,6 +26,7 @@ static func spawn(army: Array[ArmyUnit], team: int, mirrored: bool, parent: Node
 		unit.match_stats = entry.match_stats.duplicate()
 		unit.glory = entry.glory
 		unit.army_boost = entry.army_boost
+		unit.bank_reserve = entry.bank
 		unit.auto_place = false
 		unit.set_meta("army_index", i)
 		parent.add_child(unit)
@@ -167,3 +168,41 @@ static func _remove_item(entry: ArmyUnit, item: Keepsake) -> void:
 		if entry.items[i] != null and entry.items[i].same_keepsake(item):
 			entry.items.remove_at(i)
 			return
+
+
+## Taxman: what each team's bank holds during the current fight (from their units'
+## bank_reserve as it starts), so a Sap never takes more than is there.
+static var _banks := {}
+## A real match's combat sets this to move Reserve the moment it's Sapped:
+## func(team: int, amount: int). Otherwise (sims) Saps are paid out after the fight like
+## earn_reserve, and the computer's test battles never pay.
+static var live_reserve: Callable
+
+
+## The fight starts: reads each team's bank off its army units.
+static func note_banks(tree: SceneTree) -> void:
+	_banks.clear()
+	for node in tree.get_nodes_in_group("units"):
+		var unit := node as BattleUnit
+		if unit != null and not unit.is_summon and unit.has_meta("army_index") and not _banks.has(unit.team):
+			_banks[unit.team] = unit.bank_reserve
+
+
+## `thief` Saps up to `amount` Reserve from the other team's bank into its own. Returns how
+## much moved (nothing outside matches, or if their bank is empty).
+static func sap_reserve(thief: BattleUnit, amount: int) -> int:
+	var victim := 3 - thief.team
+	if not _banks.has(thief.team) or not _banks.has(victim):
+		return 0
+	var taken := mini(amount, int(_banks[victim]))
+	if taken <= 0:
+		return 0
+	_banks[victim] -= taken
+	_banks[thief.team] += taken
+	if live_reserve.is_valid():
+		live_reserve.call(victim, -taken)
+		live_reserve.call(thief.team, taken)
+	else:
+		earn_reserve(victim, -taken)
+		earn_reserve(thief.team, taken)
+	return taken

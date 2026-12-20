@@ -4,4 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Charm duration increased."
+description = "Charm lasts {duration} seconds."
+gambit_bonuses = Dictionary[String, float]({
+"duration": 1.5
+})

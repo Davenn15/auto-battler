@@ -4,4 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Puts a second enemy to sleep."
+description = "Puts a second enemy to Sleep."
+gambit_bonuses = Dictionary[String, float]({
+"extra_targets": 1.0
+})

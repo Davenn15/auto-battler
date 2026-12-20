@@ -4,4 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "On wakeup, Saps Celerity from the slept enemy."
+description = "When the slept enemy wakes, Saps {sap_celerity} Celerity from it."
+gambit_bonuses = Dictionary[String, float]({
+"sap_celerity": 15.0
+})

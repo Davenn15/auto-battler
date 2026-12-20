@@ -41,6 +41,16 @@ extends Node2D
 ##                    X,Y gives team 1 X and team 2 Y, e.g. 1,0 to weigh items against nothing.
 ##                    Default: the random battle scene's reserve_scale.
 ##   --out PATH       folder for the results (default res://tools/sim_results)
+##   --ascensions     each team gets the Ascensions of the Encounters it would have had by
+##                    its ARV (ARV / 10 - 1 of them, Faction and Neutral in turn, each picked
+##                    at random from a real offer of three; a chosen-unit one goes where the
+##                    computer would put it). Granted Shards and Keepsakes are equipped where
+##                    there's room.
+##   --dimensions     each battle is in a random Dimension at the game's odds. Only Kadd,
+##                    Zip-Nen and Calil Hoarn act inside a fight; Telpario and Murderworld work
+##                    between fights, so here they're controls.
+##   --trace          writes each battle's setup to trace.txt in --out before it runs, so a
+##                    battle that freezes the sim can be found (it's the last line)
 ##
 ## The tier options test stat scaling without changing the game: they apply to every unit
 ## as it spawns, so summons copy the scaled stats like they would from real ones.
@@ -70,6 +80,8 @@ var tier_stats: PackedFloat64Array = []
 var damage_scale: float = 1.0
 var reserve_scale: PackedFloat64Array = [0.0, 0.0]   # team 1, team 2
 var out_dir: String = "res://tools/sim_results"
+var use_ascensions := false
+var use_dimensions := false
 
 var _roster: Array[UnitData] = []
 var _keepsake_pools: Dictionary = {}
@@ -98,6 +110,8 @@ func _ready() -> void:
 			[battles, arv_min, arv_max, _roster.size(), seed_value])
 	print("  %s; %d keepsakes and %d Shards to buy from" % [_reserve_text(),
 			_keepsake_pools["keepsakes"].size(), _keepsake_pools["shards"].size()])
+	print("  Ascensions: %s; Dimensions: %s" % ["ARV / 10 - 1 Encounters" if use_ascensions else "none",
+			"random at the game's odds" if use_dimensions else "none"])
 	_run()
 
 
@@ -123,6 +137,8 @@ func _parse_args() -> void:
 	require_frontline = not args.has("--no-frontline-rule")
 	isolate_factions = not args.has("--mix-factions")
 	show_placement = args.has("--show-placement")
+	use_ascensions = args.has("--ascensions")
+	use_dimensions = args.has("--dimensions")
 	BattleUnit.retarget_on_move = not args.has("--no-retarget-on-move")
 	Economy.tier_rework = not args.has("--old-economy")
 	Stats.insight_charge_regen = not args.has("--old-insight")
@@ -201,6 +217,19 @@ func _run_battle(index: int, target: int) -> void:
 		push_warning("Battle %d: couldn't build a team for %d ARV; skipped." % [index, target])
 		return
 
+	# The fight's Dimension (--dimensions), and each team's Ascensions (--ascensions).
+	@warning_ignore("integer_division")
+	var combat := maxi(target / 10, 1)   # about the Player Combat a team this big is at
+	Dimension.current = Dimension.pick(randi()) if use_dimensions else Dimension.NONE
+	Dimension.round_number = combat * 2
+	var dimension_name := Dimension.name_of(Dimension.current) if Dimension.current != Dimension.NONE else ""
+	var encounters := clampi(combat - 1, 0, 8) if use_ascensions else 0
+	var ascended := {}
+	var factions := {}
+	for team in [1, 2]:
+		factions[team] = MatchRules.faction_of(teams[team][0]["data"]) if isolate_factions else "Mixed"
+		ascended[team] = _team_ascensions(teams[team], factions[team], encounters)
+
 	_clear_arena()
 	var grid := BattleGrid.new()
 	grid.show_debug = false
@@ -218,15 +247,33 @@ func _run_battle(index: int, target: int) -> void:
 	for team in teams:
 		var cells: Array = placement[team]
 		var names: PackedStringArray = []
+		var asc: Dictionary = ascended[team]
+		var extras: Array = asc["items"].duplicate()   # Shards and Keepsakes the Ascensions gave
 		for i in teams[team].size():
 			var pick: Dictionary = teams[team][i]
-			var unit := _spawn(pick, team, cells[i], loadouts[team][i])
+			var unit_items: Array = loadouts[team][i].duplicate()
+			while not extras.is_empty() and unit_items.size() < BattleUnit.MAX_KEEPSAKES:
+				unit_items.append(extras.pop_back())
+			var unit_ascensions: Array[Ascension] = []
+			unit_ascensions.assign(asc["army"] + asc["units"][i])
+			var unit := _spawn(pick, team, cells[i], unit_items, unit_ascensions)
 			var row := _new_unit_row(index, target, team, unit, pick)
+			row.merge({"faction": factions[team], "class": UnitClass.CLASSES[pick["data"].unit_class],
+					"dimension": dimension_name, "encounters": encounters, "ascensions": asc["names"],
+					"own_ascensions": "; ".join(PackedStringArray(asc["units"][i].map(_ascension_label)))})
 			_records[unit.get_instance_id()] = row
 			reserves[team] += row["reserve"]
 			var items: String = "" if row["items"].is_empty() else "{%s}" % "; ".join(row["items"])
 			names.append("%s[%s]%s" % [row["unit"], row["path"], items])
 		lineups[team] = " ".join(names)
+	if OS.get_cmdline_user_args().has("--trace"):   # find a battle that hangs: its setup, written before it runs
+		var trace := FileAccess.open(ProjectSettings.globalize_path(out_dir).path_join("trace.txt"), FileAccess.READ_WRITE if FileAccess.file_exists(ProjectSettings.globalize_path(out_dir).path_join("trace.txt")) else FileAccess.WRITE)
+		if trace == null:
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+			trace = FileAccess.open(ProjectSettings.globalize_path(out_dir).path_join("trace.txt"), FileAccess.WRITE)
+		trace.seek_end()
+		trace.store_line("battle %d ARV %d %s | T1 %s {%s} | T2 %s {%s}" % [index, target, dimension_name, lineups[1], ascended[1]["names"], lineups[2], ascended[2]["names"]])
+		trace.close()
 
 	await get_tree().physics_frame   # let every unit finish _ready before the fight
 	_battle_over = false
@@ -254,11 +301,46 @@ func _run_battle(index: int, target: int) -> void:
 		"battle": index, "arv": target, "winner": _winner, "duration": snappedf(elapsed, 0.01),
 		"timed_out": not _battle_over, "reserve_1": reserves[1], "reserve_2": reserves[2],
 		"team_1": lineups[1], "team_2": lineups[2],
+		"faction_1": factions[1], "faction_2": factions[2], "dimension": dimension_name,
+		"encounters": encounters, "ascensions_1": ascended[1]["names"], "ascensions_2": ascended[2]["names"],
 	})
 
 
-func _spawn(pick: Dictionary, team: int, cell: Vector2i, keepsakes: Array = []) -> BattleUnit:
+## A team's Ascensions after `encounters` Encounters (--ascensions): each one rolls a real
+## offer for this army and takes one of the three at random. {"army": Array[Ascension] for
+## every unit, "units": per pick, the chosen-unit ones it holds, "items": Shards and
+## Keepsakes they granted, "names": "A (I); B (II)"}.
+func _team_ascensions(picks: Array, faction: String, encounters: int) -> Dictionary:
+	var player := PlayerState.new()
+	player.faction = faction
+	for pick in picks:
+		var entry := ArmyUnit.new(pick["data"])
+		entry.path.assign(pick["path"])
+		entry.placed = true
+		player.units.append(entry)
+	for number in range(1, encounters + 1):
+		var round_number := number * 2 + 1
+		MatchRules.roll_ascension_offers(player, round_number)
+		if player.ascension_offers.is_empty():
+			continue
+		var slot := randi() % player.ascension_offers.size()
+		var offered := player.ascension_offers[slot]
+		var unit_index := MatchRules.guess_unit_index(player, offered) if offered.is_chosen() else -1
+		MatchRules.take_ascension(player, slot, unit_index)
+	var army: Array = player.ascensions.filter(func(a): return not a.is_chosen())
+	var per_unit: Array = player.units.map(func(u): return u.ascensions.duplicate())
+	return {"army": army, "units": per_unit, "items": player.inventory.duplicate(),
+			"names": "; ".join(PackedStringArray(player.ascensions.map(_ascension_label)))}
+
+
+func _ascension_label(ascension: Ascension) -> String:
+	return "%s (%s)" % [ascension.get_display_name(), ascension.tier_text(true)]
+
+
+func _spawn(pick: Dictionary, team: int, cell: Vector2i, keepsakes: Array = [], ascensions: Array[Ascension] = []) -> BattleUnit:
 	var unit := UNIT_SCENE.instantiate() as BattleUnit
+	unit.dimension_on = Dimension.current != Dimension.NONE
+	unit.ascensions.assign(ascensions)
 	unit.data = pick["data"]
 	unit.team = team
 	unit.upgrade_path.assign(pick["path"])
@@ -443,8 +525,10 @@ func _write_results() -> void:
 	var battles_path := dir.path_join("sim_%s_battles.csv" % stamp)
 	var summary_path := dir.path_join("sim_%s_summary.txt" % stamp)
 	_write_csv(units_path, ["battle", "arv", "team", "result", "unit", "tier", "path", "upgrades",
-			"aura", "reserve", "keepsakes", "survived", "damage", "healing", "shielding"], _unit_rows)
-	_write_csv(battles_path, ["battle", "arv", "winner", "duration", "timed_out", "reserve_1", "reserve_2", "team_1", "team_2"], _battle_rows)
+			"aura", "reserve", "keepsakes", "survived", "damage", "healing", "shielding",
+			"faction", "class", "dimension", "encounters", "ascensions", "own_ascensions"], _unit_rows)
+	_write_csv(battles_path, ["battle", "arv", "winner", "duration", "timed_out", "reserve_1", "reserve_2", "team_1", "team_2",
+			"faction_1", "faction_2", "dimension", "encounters", "ascensions_1", "ascensions_2"], _battle_rows)
 	var matchup_rows: Array[Dictionary] = []
 	for key in _faced:
 		var names: PackedStringArray = key.split(">")

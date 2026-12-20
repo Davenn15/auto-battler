@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="LevyGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 3/taxman/gambit/levy_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Gains a large shield and his next 3 attacks gain Hit Effect: deal an additional 10% of the target's max health as Might damage."
+cast_time = 0.4
+description = "Gains a {shield+shield_might_scaling} shield and his next {attacks} attacks gain Hit Effect: deal an additional {max_health_share%} of the target's max health as Might damage."

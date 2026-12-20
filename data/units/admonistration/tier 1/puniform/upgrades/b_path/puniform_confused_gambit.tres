@@ -1,7 +1,11 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="ConfusedGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/puniform/upgrades/b_path/scripts/confused_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Heals and gains heavily increased Insight Ward for a duration."
+heal_share = 0.15
+insight_ward = 80.0
+duration = 5.0
+cast_time = 0.4
+description = "Heals {heal_share%} of its max health and Bolsters its Insight Ward by {insight_ward} for {duration} seconds."

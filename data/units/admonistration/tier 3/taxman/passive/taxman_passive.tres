@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
+[gd_resource type="Resource" script_class="ReserveSapPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/passive.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 3/taxman/passive/reserve_sap_passive.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "The first time this unit casts its Gambit each combat, Sap 1 Reserve from the enemy player's bank."
+amount = 1
+description = "The first time this unit casts its Gambit each combat, Sap {amount} Reserve from the enemy player's bank."

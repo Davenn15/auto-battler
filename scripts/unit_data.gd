@@ -53,6 +53,10 @@ enum Placement { FRONT, SECOND_ROW, BACK, RANGED }
 @export var accent_color: Color = Color(0, 0, 0, 0)
 ## Floats off the ground: a gentle bob over a shadow that shrinks as it rises. Picture only.
 @export var hovers: bool = false
+## With `hovers`: this many rows at the bottom of the sprite stay on the ground while the
+## rest floats (Petrikor's helper under its head). In battle the ground part shuffles about
+## and trails behind when the unit moves. Picture only.
+@export_range(0, 256) var ground_rows: int = 0
 ## Its own melee attack animation, in place of the generic swing and lunge (none = generic).
 @export var attack_animation: AttackAnimation
 ## Its own attack sound (none = the generic melee or ranged one).

@@ -38,6 +38,10 @@ var battles_fought := 0
 var probe_challenges := false
 ## A Dimension every match plays in (Dimension.Kind), or NONE for a random one each match.
 var force_dimension: int = Dimension.NONE
+## Each player's faction by index (e.g. ["Admonistration", "Obelisk"]); "" or missing = random.
+var force_factions: Array = []
+## Prints a line after each combat (round, winner, fight time, wall time), for watching a run.
+var log_progress := false
 
 
 func _init(p_host: Node) -> void:
@@ -53,12 +57,14 @@ func _init(p_host: Node) -> void:
 func play(match_seed: int, policies: Array) -> Dictionary:
 	seed(match_seed)
 	battles_fought = 0
-	var factions := MatchRules.factions()
+	var factions := MatchRules.random_factions()   # forced ones below may still be unfinished (ADM)
 	var players: Array[PlayerState] = [PlayerState.new(), PlayerState.new()]
 	var challenge_round := Challenge.pick_round(randi())
 	Dimension.current = force_dimension if force_dimension != Dimension.NONE else Dimension.pick(randi())
 	for i in 2:
 		players[i].faction = factions[randi() % factions.size()]
+		if i < force_factions.size() and force_factions[i] != "":
+			players[i].faction = force_factions[i]
 		players[i].player_name = "P%d" % i
 		players[i].challenge_round = challenge_round
 		Dimension.give_start_aura(players[i])
@@ -72,6 +78,7 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 	var started := Time.get_ticks_msec()
 	while true:
 		Dimension.round_number = round_number
+		Dimension.pick_chosen(randi())   # Forn
 		# Planning: each plans against the other's last fielded army, like the computer does.
 		for i in 2:
 			MatchRules.start_planning(players[i], combats_done + 1)
@@ -83,6 +90,8 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 			p.last_fielded = ArmyUnit.copy_army(p.board_units())
 			p.last_fielded_round = round_number
 			p.last_fielded_ascensions = p.ascensions.duplicate()
+		for p in players:
+			p.sync_bank()   # Taxman reads the bank
 		BattleArena.track_units = true   # each unit's damage, support and tanking (only real combats)
 		var r: Dictionary = await BattleArena.fight(host, players[0].units, players[1].units, COMBAT_LIMIT, -1,
 				players[0].ascensions, players[1].ascensions)
@@ -115,7 +124,10 @@ func play(match_seed: int, policies: Array) -> Dictionary:
 		combats.append({"round": round_number, "winner": r["winner"], "time": snappedf(r["time"], 0.1),
 				"armies": [_army_text(players[0].last_fielded), _army_text(players[1].last_fielded)],
 				"aura": [players[0].army_aura(), players[1].army_aura()],
-				"hp": [players[0].hp, players[1].hp], "unit_stats": unit_stats})
+				"hp": [players[0].hp, players[1].hp], "unit_stats": unit_stats,
+				"chosen": [players[0].unit_at(Dimension.chosen_cell) != null, players[1].unit_at(Dimension.chosen_cell) != null]})   # Forn: a unit on the Chosen hex
+		if log_progress:
+			print("combat %d (round %d): winner %s in %.0f s, hp %d / %d, %d s so far%s" % [combats_done + 1, round_number, r["winner"], r["time"], players[0].hp, players[1].hp, (Time.get_ticks_msec() - started) / 1000, (", on Chosen hex %s" % [combats[-1]["chosen"]]) if Dimension.current == Dimension.Kind.FORN else ""])
 		combats_done += 1
 		if not players[0].is_alive() or not players[1].is_alive() or combats_done >= MAX_COMBATS:
 			break

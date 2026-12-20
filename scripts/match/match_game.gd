@@ -171,6 +171,7 @@ func _ready() -> void:
 	Dimension.give_start_aura(ai)
 	_default_clear_color = RenderingServer.get_default_clear_color()
 	RenderingServer.set_default_clear_color(Dimension.background_color().darkened(0.45))   # placeholder look
+	add_child(DimensionBackdrop.new())   # placeholder background animation
 	if spectating:
 		_setup_spectating()
 	elif online:
@@ -191,7 +192,11 @@ func _ready() -> void:
 	_frame_camera()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	hud.game = self
-	add_child(EscapeMenu.new(return_to_menu))
+	var escape := EscapeMenu.new(return_to_menu)
+	escape.balance_units = _balance_units
+	escape.open_balance = _open_balance
+	escape.escape_taken = func(): return is_instance_valid(_balance_glossary)   # Escape closes it first
+	add_child(escape)
 	if DevPanel.available():   # testing tools, from the editor only (F1)
 		hud.add_child(DevPanel.new(self))
 	# In planning the meter shares the left strip with the unit info panel: it steps aside
@@ -369,6 +374,8 @@ func _on_ai_plan_ready(summary: String) -> void:
 		return
 	ai_ready = true
 	add_log(summary + ".")
+	if phase == Phase.PLANNING and not DetractiveSight.of(player.units).is_empty():
+		_show_planning_board()   # Detractive B: their new plan is known now
 	if spectating:
 		_spectate_try_fight()
 	hud.refresh()
@@ -379,11 +386,20 @@ func _on_ai_plan_ready(summary: String) -> void:
 func _show_planning_board() -> void:
 	_clear_board()
 	var units := ArmySpawner.spawn(player.units, PLAYER_TEAM, false, units_parent, player.ascensions)
+	var sight := DetractiveSight.of(player.units)
+	var ghost_army: Array[ArmyUnit] = ai.last_fielded
+	var now := _opponent_now() if not sight.is_empty() else ([] as Array[ArmyUnit])
+	if sight.get("b1", false) and not now.is_empty():
+		ghost_army = DetractiveSight.with_current_upgrades(ai.last_fielded, now)
 	var shown_enemy: Array[BattleUnit] = []
 	if _challenge_on and player.challenge_kind >= 0:   # the challenge's enemy instead of the opponent
 		shown_enemy = ChallengeDirector.preview(player.challenge_kind, round_number, units_parent)
 	else:
-		shown_enemy = ArmySpawner.spawn(ai.last_fielded, ENEMY_TEAM, true, units_parent, ai.last_fielded_ascensions)
+		shown_enemy = ArmySpawner.spawn(ghost_army, ENEMY_TEAM, true, units_parent, ai.last_fielded_ascensions)
+		if not sight.is_empty():
+			for unit in shown_enemy:
+				if DetractiveSight.moved(ghost_army[unit.get_meta("army_index")], now):
+					DetractiveSight.mark_moved(unit)
 	for unit in shown_enemy:
 		unit.modulate.a = 0.6
 		units.append(unit)
@@ -400,6 +416,30 @@ func _show_planning_board() -> void:
 		_fog.hide_fog()
 	else:
 		_fog.show_fog(grid, ai.faction, ai.last_fielded_round)
+		var note := ""
+		if sight.get("b2", false):
+			var taken := DetractiveSight.new_ascensions(ai.last_fielded_ascensions, _opponent_ascensions_now())
+			if not taken.is_empty():
+				note = ", ".join(taken)
+		_fog.set_note(note)
+
+
+## What's known of the opponent's army for this round (Detractive B): online, the army
+## they sent once they readied; against the computer, its army (its plan once made). [] if
+## nothing new is known.
+func _opponent_now() -> Array[ArmyUnit]:
+	if online:
+		if _remote_armies.has(round_number):
+			return ArmyUnit.army_from_array(_remote_armies[round_number])
+		return [] as Array[ArmyUnit]
+	return ai.units
+
+
+## The opponent's Ascensions as known now (see _opponent_now).
+func _opponent_ascensions_now() -> Array[Ascension]:
+	if online:
+		return ArmyUnit.ascensions_from_array(_remote_ascensions.get(round_number, [])) if _remote_armies.has(round_number) else ai.last_fielded_ascensions
+	return ai.ascensions
 
 
 func _clear_board() -> void:
@@ -1126,6 +1166,7 @@ func _submit() -> void:
 	held = {}
 	selected = null
 	hud.hide_result()   # an open upgrade choice
+	player.sync_bank()
 	MatchRules.auto_place_bench(player)
 	_sent_army = ArmyUnit.army_to_array(player.board_units())
 	phase = Phase.WAITING
@@ -1174,6 +1215,8 @@ func _on_net_message(kind: String, data: Dictionary) -> void:
 			_remote_ascensions[for_round] = data.get("ascensions", [])
 			if for_round == round_number and phase in [Phase.PLANNING, Phase.WAITING]:
 				ai_ready = true
+				if phase == Phase.PLANNING and not DetractiveSight.of(player.units).is_empty():
+					_show_planning_board()   # Detractive B: their army is known now
 				hud.refresh()
 				_try_proceed()
 		"go":   # host -> joiner: both are ready, the round starts
@@ -1232,6 +1275,8 @@ func _on_opponent_left() -> void:
 func _advance_rounds() -> void:
 	Dimension.round_number = round_number + 1   # Calil Hoarn's ice monsters grow with it
 	round_number += 1
+	Dimension.pick_chosen(hash([Net.match_seed, "forn", round_number]) if online else randi())   # Forn
+	Dimension.show_chosen(grid)
 	if Challenge.is_challenge_round(player, round_number):
 		add_log("Round %d: Challenge. Choose one, plan, then fight it." % MatchRules.display_round(round_number))
 	elif MatchRules.is_encounter_round(round_number):
@@ -1504,9 +1549,8 @@ func _try_end_encounter() -> void:
 	_advance_rounds()
 	_begin_planning()
 
-
 ## Seconds of countdown before each fight (see _start_combat).
-const COMBAT_COUNTDOWN := 3.0
+## (The countdown before each fight lasts GameSettings.combat_countdown() seconds.)
 ## How many Ascensions each player had at their last combat, so the countdown can show
 ## only the ones picked since (at the Encounter just before this combat).
 var _ascensions_seen := {}   # PlayerState -> count
@@ -1530,6 +1574,7 @@ func _start_combat() -> void:
 	var top: Array[ArmyUnit]      # team 2, on the far side
 	var bottom_ascensions: Array[Ascension] = player.ascensions
 	var top_ascensions: Array[Ascension] = ai.ascensions
+	var seen_before := ai.last_fielded   # their army at your last Player Combat (CombatStartInfo)
 	var combat_seed := -1
 	if online:
 		# Both computers build the fight from exactly the same text: the host's army as
@@ -1552,6 +1597,8 @@ func _start_combat() -> void:
 		bottom = player.units
 		top = ai.units
 	for p in [player, ai]:
+		p.sync_bank()
+	for p in [player, ai]:
 		p.last_fielded_round = round_number
 		p.last_fielded_ascensions = p.ascensions.duplicate()
 	_clear_board()
@@ -1560,6 +1607,7 @@ func _start_combat() -> void:
 	_frame_camera(my_team != PLAYER_TEAM)
 	ArmySpawner.spawn(bottom, PLAYER_TEAM, false, units_parent, bottom_ascensions)
 	ArmySpawner.spawn(top, ENEMY_TEAM, true, units_parent, top_ascensions)
+	CombatStartInfo.show(get_tree(), 3 - my_team, top if my_team == PLAYER_TEAM else bottom, seen_before)   # their upgraded and new units
 	damage_tracker.set_team_titles({my_team: player.player_name, 3 - my_team: ai.player_name}, my_team != PLAYER_TEAM)
 	damage_tracker.set_planning(false)
 	hud.refresh()
@@ -1569,11 +1617,12 @@ func _start_combat() -> void:
 	# both games wait the same way and then play the same fight, so they still agree.
 	var my_picks := _new_ascensions(player)
 	var their_picks := _new_ascensions(ai)
-	hud.show_combat_intro(player.player_name, my_picks, player.last_fielded, ai.player_name, their_picks, ai.last_fielded, COMBAT_COUNTDOWN)
-	await get_tree().create_timer(COMBAT_COUNTDOWN).timeout
+	hud.show_combat_intro(player.player_name, my_picks, player.last_fielded, ai.player_name, their_picks, ai.last_fielded, GameSettings.combat_countdown())
+	await get_tree().create_timer(GameSettings.combat_countdown()).timeout
 	if not is_inside_tree() or phase != Phase.COMBAT:
 		return
 	hud.finish_combat_intro()   # "GAMBIT", fading out as the fight starts
+	CombatStartInfo.clear(get_tree())
 	await get_tree().physics_frame   # let every unit finish _ready
 	if is_instance_valid(_manager):
 		_manager.queue_free()
@@ -1583,6 +1632,7 @@ func _start_combat() -> void:
 	_manager.combat_seed = combat_seed
 	add_child(_manager)
 	_manager.battle_ended.connect(_on_battle_ended)
+	ArmySpawner.live_reserve = _on_reserve_sapped   # Taxman
 	_manager.overtime_started.connect(combat_music.on_overtime)   # keeps the music's overtime part on time
 	_combat_time = 0.0
 	# Music first: a fight that ends the moment it starts (an empty army) then stops it.
@@ -1644,6 +1694,7 @@ func _on_battle_ended(winner: int) -> void:
 ## Online only our own side is ours to change: it was spawned from the army we sent (our
 ## board units, in order); the other player keeps theirs and sends it with their next army.
 func _keep_match_gains() -> void:
+	ArmySpawner.live_reserve = Callable()
 	var gains := ArmySpawner.collect_match_gains(get_tree())
 	if gains.is_empty():
 		return
@@ -1911,8 +1962,8 @@ func _start_challenge_combat() -> void:
 	hud.refresh()
 	var none: Array[Ascension] = []
 	var no_army: Array[ArmyUnit] = []
-	hud.show_combat_intro(player.player_name, none, player.board_units(), Challenge.ENEMY_NAMES[kind], none, no_army, COMBAT_COUNTDOWN)
-	await get_tree().create_timer(COMBAT_COUNTDOWN).timeout
+	hud.show_combat_intro(player.player_name, none, player.board_units(), Challenge.ENEMY_NAMES[kind], none, no_army, GameSettings.combat_countdown())
+	await get_tree().create_timer(GameSettings.combat_countdown()).timeout
 	if not is_inside_tree() or phase != Phase.COMBAT:
 		return
 	hud.finish_combat_intro()
@@ -1923,6 +1974,7 @@ func _start_challenge_combat() -> void:
 
 
 func _on_challenge_finished(score: float) -> void:
+	ArmySpawner.live_reserve = Callable()
 	if phase != Phase.COMBAT or _fight_over:
 		return
 	_fight_over = true
@@ -2145,5 +2197,81 @@ func new_match() -> void:
 func _exit_tree() -> void:
 	AiPool.stop()
 	Dimension.current = Dimension.NONE
+	Dimension.chosen_cell = Dimension.NO_CELL
 	if _default_clear_color != null:
 		RenderingServer.set_default_clear_color(_default_clear_color)
+
+
+## Taxman Sapped Reserve during this combat: it moves now. Online each game changes only its
+## own player's bank (the other game does theirs, playing the same fight).
+func _on_reserve_sapped(team: int, amount: int) -> void:
+	if phase != Phase.COMBAT:
+		return
+	_pop_reserve(team == my_team, amount)
+	if not online:
+		var who := player if team == PLAYER_TEAM else ai
+		who.reserve = maxi(who.reserve + amount, 0)
+	elif team == my_team:
+		player.reserve = maxi(player.reserve + amount, 0)
+	hud.refresh()
+
+
+## "+N Reserve" / "-N Reserve" just inside the board's edge on screen: the bottom edge for
+## your bank (your army is always at the bottom), the top edge for theirs.
+func _pop_reserve(mine: bool, amount: int) -> void:
+	var to_screen := get_viewport().get_canvas_transform()
+	var top := INF
+	var bottom := -INF
+	for cell in MatchRules.own_cells():
+		for c in [cell, MatchRules.mirror_cell(cell)]:
+			var y: float = (to_screen * grid.cell_to_world(c)).y
+			top = minf(top, y)
+			bottom = maxf(bottom, y)
+	var x := board_screen_center.x
+	var at := Vector2(x, bottom + 4.0 if mine else top - 4.0) - hud.global_position
+	var text := "%+d Reserve" % amount
+	hud.pop_text(text, MatchHud.POP_GAIN if amount > 0 else MatchHud.POP_LOSS, at, true)
+
+
+# ---------- Balance from the Escape menu (developer only) ----------
+
+var _balance_glossary: Glossary
+
+
+## Every unit in this match for the Escape menu's Balance chips, yours first, each once:
+## [[UnitData, is_enemy], ...]. The opponent's are their current army where known, else the
+## one they last fielded.
+func _balance_units() -> Array:
+	var result: Array = []
+	var seen := {}
+	var theirs: Array[ArmyUnit] = ai.units if not ai.units.is_empty() else ai.last_fielded
+	for pair in [[player.units, false], [theirs, true]]:
+		for unit in pair[0]:
+			var key := [unit.data, pair[1]]
+			if unit.data != null and not seen.has(key):
+				seen[key] = true
+				result.append([unit.data, pair[1]])
+	return result
+
+
+## Opens the Glossary over the match: on `data`'s page with its balance editor on, or on the
+## Balance tab (every sheet) for null.
+func _open_balance(data: UnitData) -> void:
+	if is_instance_valid(_balance_glossary):
+		_balance_glossary.queue_free()
+	var layer := CanvasLayer.new()
+	layer.layer = 90   # over the board and HUD (the Escape menu, 100, has closed)
+	add_child(layer)
+	_balance_glossary = Glossary.new()
+	_balance_glossary.tree_exited.connect(layer.queue_free)
+	layer.add_child(_balance_glossary)
+	await get_tree().process_frame
+	if not is_instance_valid(_balance_glossary):
+		return
+	if data == null:
+		_balance_glossary._show_tab("balance")
+	else:
+		_balance_glossary._show_tab("units")
+		_balance_glossary._show_detail(data)
+		if _balance_glossary._balance_button != null:
+			_balance_glossary._balance_button.button_pressed = true

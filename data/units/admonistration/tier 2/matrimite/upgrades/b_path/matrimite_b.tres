@@ -8,6 +8,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = ""
-description = "New Gambit: Fires 8 damaging thorns at the targets of both Lovebugs."
+description = "New Gambit: Thorns. Fires {thorns} thorns at the targets of both Lovebugs, each dealing {damage+celerity_scaling} Celerity damage."
 gambit = ExtResource("4")
 next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])

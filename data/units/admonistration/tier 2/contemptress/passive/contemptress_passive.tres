@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
+[gd_resource type="Resource" script_class="ChargeSapPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/passive.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/contemptress/passive/charge_sap_passive.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Her attacks gain Hit Effect: Sap 5 Charge from the target."
+charge = 5.0
+description = "Her attacks gain Hit Effect: Sap {charge} Charge from the target."

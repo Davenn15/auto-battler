@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SelfLovePassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/matrimite/upgrades/a_path/scripts/self_love_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+description = "Also gains all bonuses granted by being a Lovebug."

@@ -264,6 +264,7 @@ func make_plan(p: PlayerState, combat_number: int, variant: int) -> Dictionary:
 	if variant == 0 or randf() < g["layout_rate"]:
 		lay_out(p, g)
 	MatchRules.auto_place_bench(p)
+	use_chosen_hex(p)   # Forn: every plan, whether it laid out afresh or kept the old layout
 	# Once all Aura has been granted, whatever it didn't spend goes into the army-wide boost.
 	if MatchRules.can_sink_aura(p):
 		MatchRules.sink_aura(p)
@@ -382,3 +383,26 @@ static func lay_out(p: PlayerState, g: Dictionary = {}) -> void:
 				unit.cell = cell
 				unit.placed = true
 				break
+
+
+## Forn: share of plans that move a random unit onto the Chosen hex. The planner fights
+## every plan it tries, so those fights settle whether it pays and which unit gains most.
+const CHOSEN_TRY := 0.75
+
+
+## Moves a random placed unit onto the Chosen hex (swapping with whoever stands there),
+## in CHOSEN_TRY of plans. Nothing outside Forn.
+static func use_chosen_hex(p: PlayerState) -> void:
+	var cell := Dimension.chosen_cell
+	if Dimension.current != Dimension.Kind.FORN or cell == Dimension.NO_CELL or randf() >= CHOSEN_TRY:
+		return
+	var placed := p.units.filter(func(u): return u.placed)
+	if placed.is_empty():
+		return
+	var mover: ArmyUnit = placed.pick_random()
+	if mover.cell == cell:
+		return
+	var occupant: ArmyUnit = p.unit_at(cell)
+	if occupant != null:
+		occupant.cell = mover.cell
+	mover.cell = cell

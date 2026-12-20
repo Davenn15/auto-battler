@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CastOverhealthPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/matrimite/upgrades/a_path/scripts/cast_overhealth_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+amount = 40.0
+description = "Lovebugs both gain {amount} Overhealth whenever either casts their Gambit."

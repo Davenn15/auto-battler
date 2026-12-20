@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="BribeGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 3/taxman/upgrades/b_path/scripts/bribe_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Bribes the enemy in range with the highest percentage Charge, causing their next Gambit to deal damage to themselves and stun themselves for a duration instead of any other effects."
+cast_time = 0.4
+description = "Bribes the enemy in range with the highest percentage Charge: their next Gambit instead deals {damage+might_scaling} Might damage to themselves and stuns them for {stun_time} seconds."

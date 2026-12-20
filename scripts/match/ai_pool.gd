@@ -97,6 +97,7 @@ static func submit(job: Dictionary, count: int) -> int:
 	_next_ticket += 1
 	job["ticket"] = ticket
 	job["dimension"] = Dimension.current   # the copy fights in the match's Dimension
+	job["chosen_cell"] = [Dimension.chosen_cell.x, Dimension.chosen_cell.y]   # Forn
 	job["dimension_round"] = Dimension.round_number
 	_queue.append({"ticket": ticket, "job": job})
 	pump()

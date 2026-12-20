@@ -1,7 +1,11 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="BookGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/paralegal/gambit/book_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Throws a book to the nearby ally with the lowest Charge, granting them Insight for a duration."
+range_cells = 3
+insight = 30.0
+duration = 5.0
+cast_time = 0.4
+description = "Throws a book to the ally within {range_cells} hexes with the lowest Charge, granting them {insight} Insight for {duration} seconds."

@@ -19,10 +19,17 @@ var glory: int = 0
 ## Its owner's Aura-sink boost (0.1 = +10% attributes and max health), copied onto every unit
 ## so it travels with the army (see MatchRules.sink_aura).
 var army_boost := 0.0
+## Reserve in its owner's bank (PlayerState keeps it in step), so a fight knows it (Taxman).
+var bank := 0
+## Stays the same for this unit all match, through copies, saves and the network, so the
+## same unit can be found in another copy of its army (Detractive B compares the opponent's
+## last fielded army with their current one). Random, so armies built apart don't clash.
+var uid: int = 0
 
 
 func _init(p_data: UnitData = null) -> void:
 	data = p_data
+	uid = (randi() & 0xFFFFF) * 4294967296 + randi()   # under 2^52: exact through JSON
 
 
 ## How many items it can carry: the usual BattleUnit.MAX_KEEPSAKES, plus any extra slots
@@ -112,6 +119,8 @@ func copy() -> ArmyUnit:
 	other.match_stats = match_stats.duplicate()
 	other.glory = glory
 	other.army_boost = army_boost
+	other.bank = bank
+	other.uid = uid
 	return other
 
 
@@ -122,7 +131,7 @@ func to_dict() -> Dictionary:
 		"unit": data.resource_path, "path": Array(path), "placed": placed,
 		"cell": [cell.x, cell.y], "items": items.map(func(k): return k.to_ref()), "buffs": buffs,
 		"ascensions": ascensions_to_array(ascensions),
-		"match_stats": _stats_to_dict(match_stats), "glory": glory, "army_boost": army_boost,
+		"match_stats": _stats_to_dict(match_stats), "glory": glory, "army_boost": army_boost, "bank": bank, "uid": uid,
 	}
 
 
@@ -141,6 +150,9 @@ static func from_dict(d: Dictionary) -> ArmyUnit:
 		unit.match_stats[int(key)] = float(stats[key])
 	unit.glory = int(d.get("glory", 0))
 	unit.army_boost = float(d.get("army_boost", 0.0))
+	unit.bank = int(d.get("bank", 0))
+	if d.has("uid"):
+		unit.uid = int(d["uid"])
 	return unit
 
 

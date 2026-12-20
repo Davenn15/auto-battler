@@ -99,7 +99,7 @@ static func team_roster(roster: Array[UnitData], isolate_factions: bool, forced:
 		var factions: Array[String] = []
 		for data in roster:
 			var name := MatchRules.faction_of(data)
-			if not factions.has(name):
+			if not factions.has(name) and not MatchRules.UNFINISHED_FACTIONS.has(name):   # Random never picks those
 				factions.append(name)
 		if factions.is_empty():
 			return roster
@@ -207,17 +207,28 @@ static func attack_range(pick: Dictionary) -> int:
 ## Ranged units first make sure every enemy has a front-liner of theirs strictly closer
 ## than they are, so the enemy's nearest-target pick lands on the front line first. Only
 ## then do they look for the best range.
-static func place_teams(grid: BattleGrid, teams: Dictionary) -> Dictionary:
+## `fixed` ({team: {index: cell}}) pins units to cells they keep: the others place around them.
+static func place_teams(grid: BattleGrid, teams: Dictionary, fixed: Dictionary = {}) -> Dictionary:
 	var placement := {}
 	for team in teams:
-		var half := half_cells(grid, team)
+		var pinned: Dictionary = fixed.get(team, {})
+		var half := half_cells(grid, team).filter(func(cell): return not pinned.values().has(cell))
 		half.shuffle()
-		placement[team] = half.slice(0, teams[team].size())   # random start, fixed below
+		var cells: Array = []   # random start, fixed below
+		var next := 0
+		for i in teams[team].size():
+			if pinned.has(i):
+				cells.append(pinned[i])
+			else:
+				cells.append(half[next])
+				next += 1
+		placement[team] = cells
 
-	var movers: Array = []   # [team, index] for every unit
+	var movers: Array = []   # [team, index] for every unit that isn't pinned
 	for team in teams:
 		for i in teams[team].size():
-			movers.append([team, i])
+			if not fixed.get(team, {}).has(i):
+				movers.append([team, i])
 	for pass_count in PLACEMENT_PASSES:
 		var moved := false
 		movers.shuffle()
@@ -332,6 +343,42 @@ static func _second_row_score(grid: BattleGrid, team: int, cell: Vector2i, teamm
 static func _row_from_front(grid: BattleGrid, team: int, depth: int) -> int:
 	var half_rows := floori(grid.rows / 2.0)
 	return half_rows + depth if team == 1 else half_rows - 1 - depth
+
+
+# ---------- Ascensions ----------
+
+## How many Encounters a team worth `arv` would have had: about one Player Combat per 10 ARV,
+## an Encounter after each one but the first (0 to 8). The balance sim's --ascensions rule.
+static func encounters_for(arv: int) -> int:
+	@warning_ignore("integer_division")
+	return clampi(maxi(arv / 10, 1) - 1, 0, 8)
+
+
+## A team's Ascensions after `encounters` Encounters: each one rolls a real offer for this
+## army and takes one of the three at random; a chosen-unit one goes where the computer would
+## put it. `picks` are {data, path, ascensions (chosen-unit ones it already has, optional)}.
+## Returns {"army": Array of army-wide Ascensions, "units": per pick, every chosen-unit one it
+## holds (old and new), "items": Shards and Keepsakes the Ascensions granted}.
+static func roll_ascensions(picks: Array, faction: String, encounters: int) -> Dictionary:
+	var player := PlayerState.new()
+	player.faction = faction
+	for pick in picks:
+		var entry := ArmyUnit.new(pick["data"])
+		entry.path.assign(pick["path"])
+		entry.ascensions.assign(pick.get("ascensions", []))
+		entry.placed = true
+		player.units.append(entry)
+	for number in range(1, encounters + 1):
+		MatchRules.roll_ascension_offers(player, number * 2 + 1)
+		if player.ascension_offers.is_empty():
+			continue
+		var slot := randi() % player.ascension_offers.size()
+		var offered := player.ascension_offers[slot]
+		var unit_index := MatchRules.guess_unit_index(player, offered) if offered.is_chosen() else -1
+		MatchRules.take_ascension(player, slot, unit_index)
+	return {"army": player.ascensions.filter(func(a): return not a.is_chosen()),
+			"units": player.units.map(func(u): return u.ascensions.duplicate()),
+			"items": player.inventory.duplicate()}
 
 
 # ---------- Keepsakes ----------

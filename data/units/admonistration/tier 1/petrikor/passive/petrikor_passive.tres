@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="OozingPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/petrikor/passive/oozing_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+share = 0.01
+description = "Takes {share%} of its max health as Pure damage every second."

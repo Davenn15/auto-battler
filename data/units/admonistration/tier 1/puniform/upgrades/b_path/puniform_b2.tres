@@ -4,4 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "The Gambit also grants Might Ward."
+description = "The Gambit also Bolsters its Might Ward by {might_ward}."
+gambit_bonuses = Dictionary[String, float]({
+"might_ward": 80.0
+})

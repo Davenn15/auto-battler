@@ -16,7 +16,8 @@ const OLD_START_AURA := 6
 const NEW_MAX_AURA_RECEIVED := 90
 const OLD_MAX_AURA_RECEIVED := 48
 ## Aura paid after each player combat (1st, 2nd, ...). With the 10 to start they add up to
-## exactly the 90 cap on the 8th combat; later combats pay none.
+## exactly the 90 cap on the 8th combat. Later combats keep paying the last amount, which
+## only comes in while a raised cap (Max Aura bonuses) has room left.
 const NEW_AURA_INCOME: Array[int] = [4, 6, 8, 9, 11, 12, 14, 16]
 ## Loss damage from survivors is their Aura divided by this, rounded down.
 const NEW_SURVIVOR_DIVISOR := 5.0
@@ -127,11 +128,25 @@ const DEFAULT_FACTION := "Sword Court"
 const RANDOM_FACTION := "Random"
 
 
+## Playable factions that aren't finished yet: they can be picked by name, but a Random
+## choice never lands on them (user's rule, 2026-12-18: ADM until it's done).
+const UNFINISHED_FACTIONS := ["Admonistration"]
+
+
+## The factions a Random choice picks from: every playable one but the unfinished.
+static func random_factions() -> PackedStringArray:
+	var names := PackedStringArray()
+	for name in factions():
+		if not UNFINISHED_FACTIONS.has(name):
+			names.append(name)
+	return names
+
+
 ## `choice` as a real faction: itself, or a random faction when it's RANDOM_FACTION.
 static func resolve_faction(choice: String) -> String:
 	if choice != RANDOM_FACTION:
 		return choice
-	var names := factions()
+	var names := random_factions()
 	return names[randi() % names.size()] if not names.is_empty() else DEFAULT_FACTION
 
 
@@ -165,7 +180,7 @@ static func factions() -> PackedStringArray:
 
 ## Factions still being made: no units or Ascensions yet, but the Glossary keeps a place
 ## for them (an empty panel in Factions, a pool in Ascensions).
-const UPCOMING_FACTIONS := ["Admonistration"]
+const UPCOMING_FACTIONS: Array[String] = []   # Admonistration became playable 2026-12-18
 
 
 ## Every faction the Glossary lists: those with units (as factions()), then the upcoming ones.
@@ -224,13 +239,15 @@ static func combat_income(round_number: int) -> int:
 
 ## Aura each player gets after a player combat in round `round_number` (before the cap).
 ## With the tier rework it's that combat's entry in NEW_AURA_INCOME (combats are rounds
-## 2, 4, 6, ...); otherwise the paced round.
+## 2, 4, 6, ...), the last entry after that; otherwise the paced round.
 static func aura_income(round_number: int) -> int:
 	if not Economy.tier_rework:
 		return paced_round(round_number)
 	@warning_ignore("integer_division")
 	var combat := round_number / 2 - 1   # 0 for the first combat (round 2)
-	return NEW_AURA_INCOME[combat] if combat >= 0 and combat < NEW_AURA_INCOME.size() else 0
+	if combat < 0:
+		return 0
+	return NEW_AURA_INCOME[mini(combat, NEW_AURA_INCOME.size() - 1)]   # pay_income stops it at the cap
 
 
 ## Pays both kinds of income. Aura stops once the player has been given max_aura_received().
@@ -453,7 +470,13 @@ static func encounter_tier(number: int) -> int:
 
 
 static func encounter_title(kind: EncounterKind, faction: String) -> String:
-	return "%s Ascension" % faction if kind == EncounterKind.FACTION else "Neutral Ascension"
+	return "%s Ascension" % faction if kind == EncounterKind.FACTION and has_ascension_pool(faction) else "Neutral Ascension"
+
+
+## Whether `faction` has Ascensions of its own yet. One without (Admonistration, for now)
+## gets Neutral Ascensions at its Faction Encounters too.
+static func has_ascension_pool(faction: String) -> bool:
+	return not ascension_pool(faction).is_empty()
 
 
 ## Every Ascension of `faction`'s pool ("" for the Neutral pool).
@@ -557,7 +580,8 @@ static func _offerable(player: PlayerState, round_number: int) -> Array[Ascensio
 	var number := encounter_number(round_number)
 	var kind := encounter_kind(number)
 	var tier := encounter_tier(number)
-	var pool := ascension_pool(player.faction if kind == EncounterKind.FACTION else "")
+	var faction_pool := kind == EncounterKind.FACTION and has_ascension_pool(player.faction)
+	var pool := ascension_pool(player.faction if faction_pool else "")
 	pool = pool.filter(func(a): return a.offered_at(tier) and not player.ascensions.any(func(owned): return a.same_family(owned) or a.shares_hero_with(owned)) \
 			and (not a.is_chosen() or player.units.any(func(u): return a.can_pick(u))))
 	pool = pool.filter(func(a): return ascension_weight(player, a) > 0.0)   # never one they can't use

@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3]
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 1/puniform/upgrades/b_path/puniform_insight_scar.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "This unit gains 40% Insight Scar."
+description = "Gains {share}% Insight Scar."
+passives = Array[ExtResource("2")]([ExtResource("3")])

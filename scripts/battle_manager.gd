@@ -45,6 +45,7 @@ func start_battle() -> void:
 		return
 	phase = Phase.COMBAT
 	ArmySpawner.reset_fallen()
+	ArmySpawner.note_banks(get_tree())   # Taxman
 	Dimension.begin_fight(challenge_mode)
 	CombatRng.start(combat_seed if combat_seed >= 0 else randi())
 	combat_time = 0.0

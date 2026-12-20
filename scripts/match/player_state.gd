@@ -1,5 +1,8 @@
 class_name PlayerState
 extends RefCounted
+
+## Taxman A1 gave back Reserve after a spend (the shop header pops it).
+signal refunded(amount: int)
 ## Everything one player has during a match: health, money, army, items and shop.
 
 var player_name := "Player"
@@ -9,7 +12,10 @@ var faction := MatchRules.DEFAULT_FACTION
 var hp: int = MatchRules.START_HP
 var aura: int = MatchRules.start_aura()
 var aura_received: int = MatchRules.start_aura()   # counts toward MatchRules.max_aura_received()
-var reserve: int = MatchRules.START_RESERVE
+var reserve: int = MatchRules.START_RESERVE:
+	set(value):
+		reserve = value
+		sync_bank()
 ## Aura sunk into the army-wide boost once all Aura has been granted (MatchRules.sink_aura).
 var sunk_aura := 0
 ## Combats won in a row (a loss resets it); raises the round part of your loss damage.
@@ -148,6 +154,11 @@ func adopt(other: PlayerState) -> void:
 ## Called after this player pays for something (MatchRules): the spend sounds, only for
 ## the person playing here, never the computer or the other player online.
 func spent(aura_spent: int, reserve_spent: int) -> void:
+	if reserve_spent > 0:
+		var back := ReserveRefundPassive.refund(units, reserve_spent)   # Taxman A1
+		if back > 0:
+			reserve += back
+			refunded.emit(back)
 	if not plays_sounds:
 		return
 	var tree := Engine.get_main_loop() as SceneTree
@@ -155,3 +166,9 @@ func spent(aura_spent: int, reserve_spent: int) -> void:
 		Sfx.play(tree, Sfx.SPEND_AURA)
 	if reserve_spent > 0:
 		Sfx.play(tree, Sfx.SPEND_RESERVE)
+
+
+## Copies the bank onto every unit, so a fight knows it (Taxman). Kept in step by `reserve`.
+func sync_bank() -> void:
+	for unit in units:
+		unit.bank = reserve

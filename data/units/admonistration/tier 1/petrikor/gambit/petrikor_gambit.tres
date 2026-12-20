@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BiteGambit" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/petrikor/gambit/bite_gambit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 120.0
+might_scaling = 0.6
+missing_scale = 1.0
+cast_time = 0.4
+description = "Bites its target for {damage+might_scaling} Might damage, increased by 1% for each 1% health the target is missing."

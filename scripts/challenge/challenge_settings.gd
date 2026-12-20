@@ -21,8 +21,9 @@ extends Resource
 @export var max_aura_reward: Array[int] = [4, 8, 12]
 
 @export_group("Survive: The Mirrored One")
-## Seconds survived for level 1, 2 and 3 (the boss grows instead of these thresholds).
-@export var survive_thresholds: Array[float] = [12.0, 22.0, 32.0]
+## Seconds survived for level 1, 2 and 3 (the boss grows instead of these thresholds):
+## level 1 from the start, +1 per 10 s survived, at most 3 (user's rule, 2026-12-20).
+@export var survive_thresholds: Array[float] = [0.0, 10.0, 20.0]
 ## The fight ends here, whoever is standing.
 @export var survive_time_cap: float = 60.0
 ## Overtime: at this time its stats jump once and all its damage becomes Pure.

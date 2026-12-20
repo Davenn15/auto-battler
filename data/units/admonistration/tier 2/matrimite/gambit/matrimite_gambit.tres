@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="TributeGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/matrimite/gambit/tribute_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Recites a tribute to the Lovebugs' bond, giving them both Celerity for a duration."
+celerity = 25.0
+duration = 4.0
+cast_time = 0.5
+description = "Recites a tribute to the Lovebugs' bond, giving them both {celerity} Celerity for {duration} seconds."

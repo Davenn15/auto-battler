@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BloodFrenzyPassive" format=3]
+
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/petrikor/upgrades/a_path/scripts/frenzy_passive.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+threshold = 0.5
+wrack_chance = 0.3
+description = "While below {threshold%} max health, gains {wrack_chance%} Wrack Chance and Spellwrack."

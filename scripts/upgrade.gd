@@ -13,6 +13,8 @@ extends Resource
 @export var passives: Array[Passive] = []
 ## If set, replaces the unit's Gambit (a stronger version, or a different one entirely).
 @export var gambit: Gambit
+## Takes the unit's Gambit away entirely (Detractive B). Later upgrades can give one back.
+@export var removes_gambit := false
 ## For a unit with two Gambits (UnitData.second_gambit): replaces its Second Gambit.
 @export var second_gambit: Gambit
 ## Numbers added to the unit's Second Gambit, by property name (like gambit_bonuses).
@@ -65,6 +67,10 @@ static func gambit_after(data: UnitData, chosen: Array) -> Gambit:
 	var bonuses := {}
 	var overrides := {}
 	for upgrade in chosen:
+		if upgrade.removes_gambit:
+			result = null
+			bonuses.clear()
+			overrides.clear()
 		if upgrade.gambit != null:
 			result = upgrade.gambit
 			bonuses.clear()   # earlier bonuses were for the old Gambit

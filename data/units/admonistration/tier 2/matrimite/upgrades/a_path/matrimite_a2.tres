@@ -1,7 +1,10 @@
 [gd_resource type="Resource" script_class="Upgrade" format=3]
 
 [ext_resource type="Script" path="res://scripts/upgrade.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/passive.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/admonistration/tier 2/matrimite/upgrades/a_path/matrimite_self_love.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "This unit also gains all bonuses granted by being a Lovebug."
+description = "Also gains all bonuses granted by being a Lovebug."
+passives = Array[ExtResource("2")]([ExtResource("3")])

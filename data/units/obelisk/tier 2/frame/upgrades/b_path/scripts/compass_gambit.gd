@@ -216,11 +216,21 @@ class FollowedStatus extends Status:
 	func blocks_charge_gain(_unit: BattleUnit) -> bool:
 		return false
 
+	## True while a share is being read: two units following each other (a Relay echoing
+	## Compass, a copied Frame) would otherwise read each other's Celerity forever. The
+	## share read inside another share leaves out the shares, so none is counted twice.
+	static var _sharing := false
+
 	func modify_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
 		if not is_instance_valid(frame) or not frame.alive:
 			return value
 		if stat == Stats.Stat.CELERITY:
-			return value + frame.get_stat(Stats.Stat.CELERITY) * gambit.celerity_share
+			if _sharing:
+				return value
+			_sharing = true
+			var share: float = frame.get_stat(Stats.Stat.CELERITY) * gambit.celerity_share
+			_sharing = false
+			return value + share
 		if stat == Stats.Stat.IMMOVABILITY:
 			return value + gambit.immovability
 		return value

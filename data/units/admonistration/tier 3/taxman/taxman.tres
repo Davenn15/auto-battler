@@ -7,12 +7,25 @@
 [ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/gambit/taxman_gambit.tres" id="5"]
 [ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/a_path/taxman_a.tres" id="6"]
 [ext_resource type="Resource" path="res://data/units/admonistration/tier 3/taxman/upgrades/b_path/taxman_b.tres" id="7"]
+[ext_resource type="Texture2D" path="res://assets/taxman.png" id="sprite"]
 
 [resource]
 script = ExtResource("1")
 display_name = "taxman"
 tier = 3
-glossary_only = true
 upgrades = Array[ExtResource("3")]([ExtResource("6"), ExtResource("7")])
+max_health = 1200.0
+attack_range_cells = 1
+placement = 0
 passives = Array[ExtResource("2")]([ExtResource("4")])
 gambit = ExtResource("5")
+max_charge = 80.0
+starting_charge = 30.0
+attack_damage_type = 0
+might = 110.0
+celerity = 75.0
+insight = 95.0
+might_ward = 40.0
+celerity_ward = 25.0
+insight_ward = 40.0
+sprite = ExtResource("sprite")

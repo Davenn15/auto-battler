@@ -302,6 +302,10 @@ var glory: int = 0
 ## Its owner's Aura-sink boost (MatchRules.sink_aura): base attributes and max health are this
 ## much higher (0.1 = +10%). Set before the unit enters the tree.
 var army_boost := 0.0
+## Reserve in its owner's bank as the fight starts (Taxman). Set before the unit enters the tree.
+var bank_reserve := 0
+## Replaces the Charge bar's colour while its alpha is above 0 (Bribed: gold).
+var charge_tint := Color(0, 0, 0, 0)
 ## The match's Dimension reaches this unit (players' armies; see ArmySpawner and Dimension).
 var dimension_on := false
 ## What this fight added to them, written back to its ArmyUnit afterwards (real fights
@@ -406,6 +410,10 @@ func _apply_data() -> void:
 	for upgrade in chosen:
 		passives.append_array(upgrade.passives)
 		attack_range += upgrade.attack_range_bonus
+		if upgrade.removes_gambit:
+			gambit = null
+			bonuses.clear()
+			overrides.clear()
 		if upgrade.gambit != null:
 			gambit = upgrade.gambit
 			bonuses.clear()   # earlier bonuses were for the old Gambit
@@ -1334,6 +1342,8 @@ func _refresh_after_keepsakes(had: float) -> void:
 ## Units wearing the Health + Health keepsake are drawn a little bigger.
 const BIG_SPRITE_SCALE := 1.15
 var _base_sprite_scale := Vector2.ZERO
+## Forn: how much bigger the Chosen hex makes the unit (1 = normal).
+var forn_scale := 1.0
 
 func _update_sprite_size() -> void:
 	if sprite == null:
@@ -1341,7 +1351,7 @@ func _update_sprite_size() -> void:
 	if _base_sprite_scale == Vector2.ZERO:
 		_base_sprite_scale = sprite.scale
 	var big := keepsakes.any(func(k): return k.effect is RegenShareEffect)
-	sprite.scale = _base_sprite_scale * (BIG_SPRITE_SCALE if big else 1.0)
+	sprite.scale = _base_sprite_scale * (BIG_SPRITE_SCALE if big else 1.0) * forn_scale
 	_rest_sprite_scale = sprite.scale
 
 ## True on the planning board after preview_combat_start: the unit carries everything
@@ -1820,7 +1830,12 @@ func _choose_target(exclude: BattleUnit = null) -> BattleUnit:
 		choice = status.modify_target_choice(self, choice, exclude)
 	return choice
 
+## Above 0 while Charmed (see CharmStatus): its allies count as its targets instead.
+var charmed := 0
+
 func _is_valid_target(u) -> bool:
+	if charmed > 0:
+		return is_instance_valid(u) and u != self and u.alive and u.team == team and u.is_targetable()
 	return is_instance_valid(u) and u.alive and u.team != team and u.is_targetable()
 
 var base_stats: Dictionary = {
@@ -1974,12 +1989,12 @@ func _attack(enemy: BattleUnit, extra_damage: float = 0.0, extra_wrack_chance: f
 	if enemy.try_parry_melee(self):
 		# Parried: the enemy takes only part of it, and the rest comes straight back. Like a
 		# Parried projectile, it carries no Hit Effects and counts as no hit.
-		var taken := enemy.take_damage(hit_damage * Projectile.PARRY_TAKEN, wrack_level, get_attack_damage_type(), ignores_wards(), self)
+		var taken := enemy.take_damage(hit_damage * Projectile.PARRY_TAKEN, wrack_level, get_attack_damage_type(enemy), ignores_wards(), self)
 		get_tree().call_group("damage_tracker", "record_damage", get_credit_id(), taken, true, attack_source())
-		var back := take_damage(hit_damage * (1.0 - Projectile.PARRY_TAKEN), wrack_level, get_attack_damage_type(), ignores_wards(), enemy)
+		var back := take_damage(hit_damage * (1.0 - Projectile.PARRY_TAKEN), wrack_level, get_attack_damage_type(enemy), ignores_wards(), enemy)
 		get_tree().call_group("damage_tracker", "record_damage", enemy.get_credit_id(), back, true, "Parry")
 		return wrack_level
-	var dealt := enemy.take_damage(hit_damage, wrack_level, get_attack_damage_type(), ignores_wards(), self)
+	var dealt := enemy.take_damage(hit_damage, wrack_level, get_attack_damage_type(enemy), ignores_wards(), self)
 	get_tree().call_group("damage_tracker", "record_damage", get_credit_id(), dealt, true, attack_source())
 	gain_charge_from_attack(dealt, enemy)
 	enemy.gain_charge_from_hit(dealt)
@@ -2107,7 +2122,7 @@ func _fire_projectile(enemy: BattleUnit, hit_damage: float, wrack_level: int, co
 	if _plays_own_attack_sounds():
 		own_sound = projectile.fire_sound if projectile.fire_sound != null else (data.attack_sound if data != null else null)
 	projectile.ignore_ward = projectile.ignore_ward or ignores_wards()
-	projectile.setup(self, enemy, hit_damage, color, wrack_level, get_attack_damage_type(), hit_effects)
+	projectile.setup(self, enemy, hit_damage, color, wrack_level, get_attack_damage_type(enemy), hit_effects)
 	# A unit's own attack animation dresses up plain shots (never a status's special shot).
 	var dressed := data != null and data.attack_animation != null and projectile._is_comet() and KeepsakeVfx.enabled()
 	# Some animations play the unit's own attack sound themselves, on impact (Barrage's swarm).
@@ -2172,10 +2187,95 @@ func _setup_hover() -> void:
 	hover_motion = HoverBob.new()
 	hover_motion.name = "HoverMotion"
 	hover_motion.unit = self
-	hover_motion.shadow = shadow
 	add_child(hover_motion)
 	move_child(hover_motion, melee_motion.get_index())
 	melee_motion.reparent(hover_motion, false)
+	if data.ground_rows > 0 and data.sprite != null:
+		# The shadow belongs to the part on the ground, so it doesn't shrink with the bob.
+		ground_part = GroundPart.new()
+		ground_part.name = "GroundPart"
+		ground_part.unit = self
+		var parts := _split_sprite(data.sprite, data.ground_rows)
+		ground_part.top = parts[0]
+		ground_part.texture = parts[1]
+		add_child(ground_part)
+		move_child(ground_part, hover_motion.get_index())
+	else:
+		hover_motion.shadow = shadow
+
+
+## The part of the picture that stays on the ground under a hovering unit
+## (UnitData.ground_rows), or null.
+var ground_part: GroundPart
+
+static var _split_textures := {}   # "texture id:rows" -> [floating part, ground part]
+
+## The sprite cut in two at `rows` from the bottom: [the top, the bottom]. Both keep the
+## whole picture's size, so drawn in the same place they line up as drawn.
+static func _split_sprite(tex: Texture2D, rows: int) -> Array:
+	var key := "%d:%d" % [tex.get_instance_id(), rows]
+	if _split_textures.has(key):
+		return _split_textures[key]
+	var image := tex.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var cut := maxi(image.get_height() - rows, 0)
+	var top := image.duplicate() as Image
+	top.fill_rect(Rect2i(0, cut, image.get_width(), image.get_height() - cut), Color(0, 0, 0, 0))
+	var ground := image.duplicate() as Image
+	ground.fill_rect(Rect2i(0, 0, image.get_width(), cut), Color(0, 0, 0, 0))
+	var parts := [ImageTexture.create_from_image(top), ImageTexture.create_from_image(ground)]
+	_split_textures[key] = parts
+	return parts
+
+
+## The ground part of a hovering unit's picture: it stays on the floor, shuffles from side
+## to side under the floating part (catching what drips off it), and trails behind when the
+## unit moves, hurrying to catch up.
+class GroundPart extends Sprite2D:
+	const WANDER := 2.5             # sprite pixels either side it shuffles to
+	const WANDER_WAIT := Vector2(0.5, 1.3)   # seconds between shuffles
+	const SHUFFLE := 7.0            # how quickly it gets to a new spot
+	const FOLLOW := 6.0             # how quickly it catches up when the unit moves
+	const STEP_HOP := 1.2           # sprite pixels it hops with each step
+	const STEP_SPEED := 22.0        # steps' pace, radians a second
+	var unit: BattleUnit
+	var top: Texture2D              # the floating part, which the unit's own sprite shows
+	var _spot := 0.0
+	var _x := 0.0
+	var _wait := 0.0
+	var _step := 0.0
+	var _trail := Vector2.INF       # where it stands, global
+
+	func _process(delta: float) -> void:
+		var body := unit.sprite
+		if body == null:
+			return
+		if body.texture == unit.data.sprite:   # the whole picture was put back: keep only the top
+			body.texture = top
+		centered = body.centered
+		scale = unit.rest_sprite_scale()
+		offset = unit.rest_sprite_offset
+		visible = body.visible
+		self_modulate = body.self_modulate
+		modulate = body.modulate
+		_wait -= delta
+		if _wait <= 0.0:
+			_wait = randf_range(WANDER_WAIT.x, WANDER_WAIT.y)
+			_spot = randf_range(-WANDER, WANDER)
+		_x = lerpf(_x, _spot, 1.0 - exp(-SHUFFLE * delta))
+		var home := unit.global_position
+		if _trail == Vector2.INF:
+			_trail = home
+		_trail = _trail.lerp(home, 1.0 - exp(-FOLLOW * delta))
+		# Little hopping steps while it's shuffling or running to catch up.
+		var busy := clampf(absf(_spot - _x) / 0.6 + _trail.distance_to(home) / 4.0, 0.0, 1.0)
+		_step = fmod(_step + delta * STEP_SPEED, TAU) if busy > 0.05 else 0.0
+		var hop := absf(sin(_step)) * STEP_HOP * busy
+		var local := unit.rest_sprite_position + Vector2(_x, -hop) * scale
+		global_position = _trail + local.rotated(unit.global_rotation)
+		if unit.ground_shadow != null:   # the shadow goes where it stands
+			unit.ground_shadow.global_position = _trail + (Vector2(_x, 0.0) * scale).rotated(unit.global_rotation)
 
 
 ## Lifts everything above it off the ground and bobs it slowly up and down.
@@ -2232,6 +2332,8 @@ func sprite_foot() -> Vector2:
 	if sprite == null or sprite.texture == null:
 		return Vector2.ZERO
 	var tex := sprite.texture
+	if ground_part != null and ground_part.texture != null:
+		tex = ground_part.texture   # the part that stands on the ground
 	if not _foot_rows.has(tex):
 		var row := float(tex.get_height())
 		var bitmap := SpriteEdge.mask(tex)
@@ -2321,10 +2423,17 @@ func get_attack_cooldown() -> float:
 	return maxf(cooldown, 0.05)   # floor so stacking can never reach zero
 
 ## The damage type of the unit's basic attacks, after status effects.
-func get_attack_damage_type() -> int:
+## `against`: the unit being attacked, if known; its statuses and the attacker's may pick
+## the type by target (Detractive's passive, and Exposed targets with his A).
+func get_attack_damage_type(against: BattleUnit = null) -> int:
 	var damage_type := attack_damage_type
 	for status in statuses:
 		damage_type = status.modify_attack_damage_type(self, damage_type)
+	if is_instance_valid(against):
+		for status in statuses:
+			damage_type = status.modify_attack_type_against(self, against, damage_type)
+		for status in against.statuses:
+			damage_type = status.modify_attack_type_received(against, self, damage_type)
 	return damage_type
 
 ## The unit's chance to avoid a hit entirely, after status effects.
@@ -3217,7 +3326,10 @@ func set_health(amount: float) -> void:
 ## Charge per second this unit regenerates in combat (0 without the Insight rework).
 func get_charge_regen() -> float:
 	var base := data.charge_regen if data != null else 0.0
-	return Stats.charge_regen(base, get_stat(Stats.Stat.INSIGHT))
+	var regen := Stats.charge_regen(base, get_stat(Stats.Stat.INSIGHT))
+	for status in _with(&"modify_charge_regen"):
+		regen = status.modify_charge_regen(self, regen)
+	return maxf(regen, 0.0)
 
 
 func get_health_regen() -> float:
@@ -3419,7 +3531,7 @@ func _update_charge_bar() -> void:
 		other_bar.max_value = second_max_charge
 		other_bar.value = second_charge
 	if _charge_fill != null:
-		_charge_fill.bg_color = CASTING_COLOR if (draining and not _second_in) else CHARGE_COLOR
+		_charge_fill.bg_color = CASTING_COLOR if (draining and not _second_in) else (charge_tint if charge_tint.a > 0.0 else CHARGE_COLOR)
 	if _second_fill != null:
 		_second_fill.bg_color = CASTING_COLOR if (draining and _second_in) else SECOND_CHARGE_COLOR
 
@@ -3451,7 +3563,13 @@ func _run_gambit() -> void:
 	var timer_before := _attack_timer
 	origin = DamageSource.name_of(gambit, get_instance_id())
 	GambitPower.apply(self)   # its durations, for this play's Gambit Power
-	gambit.execute(self)   # statuses its opening adds are named after it
+	var replaced := false
+	for status in statuses.duplicate():
+		if status.replaces_gambit(self):
+			replaced = true   # e.g. Bribed: it backfires instead
+			break
+	if not replaced and alive:
+		gambit.execute(self)   # statuses its opening adds are named after it
 	origin = ""
 	# The next attack winds up from the start after a cast, sized after the Gambit has run
 	# so a Celerity buff it gives already counts for that first attack. If the Gambit set

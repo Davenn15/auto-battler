@@ -53,6 +53,12 @@ const PHRASES := [
 	["slaked", "", "\\bSlaked\\b"],
 	# The Sap keyword (see Sap): stealing a stat for the rest of combat. Capital S only.
 	["sap", "", "\\bSap(?:s|ped|ping)?\\b"],
+	# Orders (see Orders): an ally commanded to act. Capital O only.
+	["orders", "", "\\bOrder(?:s|ed|ing)?\\b"],
+	# Charm (see CharmStatus): Ordered to attack its own allies. Capital C only.
+	["charm", "", "\\bCharm(?:s|ed|ing)?\\b"],
+	# Lovebugs (see Lovebugs): the two allies Matrimite bonds.
+	["lovebugs", "", "\\bLovebugs?\\b"],
 	# The Overhealth keyword: Admonistration's extra current and max health for the rest of combat.
 	["overhealth", "", "\\bOverhealth\\b"],
 	# The Knock-up keyword (see KnockUp): thrown into the air, stunned.

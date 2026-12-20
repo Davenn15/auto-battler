@@ -15,6 +15,12 @@ var on_main_menu_screen := false
 ## Optional: returns true when Escape belongs to something else for now (the main menu's
 ## Glossary closes on Escape), so a closed menu doesn't open.
 var escape_taken: Callable
+## Optional, in a match (developer only, see BalanceStore): returns the units in it as
+## [[UnitData, is_enemy], ...] for the Balance chips, and opens the balance editor for one
+## (`open_balance(data)`, or null for every balance sheet).
+var balance_units: Callable
+var open_balance: Callable
+var _balance_box: VBoxContainer
 
 var _shade: ColorRect
 var _main_page: VBoxContainer
@@ -55,6 +61,10 @@ func _ready() -> void:
 	pages.add_child(_main_page)
 	_main_page.add_child(_button("Resume", close))
 	_main_page.add_child(_button("Settings", _show_settings))
+	_balance_box = VBoxContainer.new()
+	_balance_box.add_theme_constant_override("separation", 6)
+	_balance_box.visible = false
+	_main_page.add_child(_balance_box)
 	if not on_main_menu_screen:
 		_main_page.add_child(_button("Main menu", _leave))
 	_main_page.add_child(_button("Exit game", _exit_game))
@@ -108,6 +118,17 @@ func _build_settings(page: VBoxContainer) -> void:
 	_toggle_row(page, "Unique Attack Sounds", GameSettings.unique_attack_sounds, GameSettings.set_unique_attack_sounds)
 	_toggle_row(page, "Unique Gambit Sounds", GameSettings.unique_gambit_sounds, GameSettings.set_unique_gambit_sounds)
 	_toggle_row(page, "Mute When Minimized", GameSettings.mute_when_minimized, GameSettings.set_mute_when_minimized)
+	var gameplay := Label.new()
+	gameplay.text = "Gameplay"
+	gameplay.add_theme_font_size_override("font_size", 15)
+	gameplay.add_theme_color_override("font_color", Color(0.75, 0.75, 0.8))
+	page.add_child(gameplay)
+	var play_grid := GridContainer.new()
+	play_grid.columns = 3
+	play_grid.add_theme_constant_override("h_separation", 10)
+	page.add_child(play_grid)
+	_seconds_row(play_grid, "Combat Countdown", GameSettings.combat_countdown, GameSettings.set_combat_countdown,
+			GameSettings.COUNTDOWN_MIN, GameSettings.COUNTDOWN_MAX)
 	page.add_child(_button("Back", _show_main))
 
 
@@ -165,6 +186,8 @@ func _sync_volume() -> void:
 		var slider: HSlider = row[0]
 		slider.set_value_no_signal(roundf(row[2].call() * 100.0))
 		row[1].text = "%d%%" % int(slider.value)
+		if row.size() > 3:
+			row[3].call()   # a seconds row shows "N s"
 	for row in _toggle_rows:
 		var box: CheckBox = row[0]
 		box.set_pressed_no_signal(row[1].call())
@@ -204,6 +227,7 @@ func is_open() -> bool:
 
 func open() -> void:
 	_shade.visible = true
+	_refresh_balance()
 
 
 func close() -> void:
@@ -232,3 +256,62 @@ func _leave() -> void:
 ## out (MatchGame._exit_tree closes the computer's background copies).
 func _exit_game() -> void:
 	get_tree().quit()
+
+
+## A setting in whole seconds: its name, a slider from `low` to `high` and "N s". Built on
+## _volume_row's look; `getter` returns seconds, `setter(seconds, save_now)` applies them.
+func _seconds_row(grid: GridContainer, title: String, getter: Callable, setter: Callable, low: float, high: float) -> void:
+	_volume_row(grid, title, func(): return (getter.call() - low) / (high - low),
+			func(share: float, save_now: bool): setter.call(low + share * (high - low), save_now))
+	var row: Array = _volume_rows[-1]
+	var slider: HSlider = row[0]
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 100.0 / (high - low)   # whole seconds
+	var label: Label = row[1]
+	slider.value_changed.connect(func(value: float): label.text = "%d s" % int(roundf(low + value / 100.0 * (high - low))))
+	row.append(func(): label.text = "%d s" % int(roundf(getter.call())))   # _sync_volume's label
+
+
+## The Balance section (picked from mockups 2026-12-20): a chip for each unit in the match
+## (yours grey, the enemy's red) opening its balance editor, and a button for every sheet.
+func _refresh_balance() -> void:
+	for child in _balance_box.get_children():
+		child.queue_free()
+	_balance_box.visible = balance_units.is_valid() and open_balance.is_valid() and BalanceStore.enabled()
+	if not _balance_box.visible:
+		return
+	var heading := Label.new()
+	heading.text = "Balance a unit in this match"
+	heading.add_theme_font_size_override("font_size", 13)
+	heading.add_theme_color_override("font_color", Color(0.6, 0.6, 0.65))
+	_balance_box.add_child(heading)
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 4)
+	chips.add_theme_constant_override("v_separation", 4)
+	chips.custom_minimum_size = Vector2(260, 0)
+	_balance_box.add_child(chips)
+	for entry in balance_units.call():
+		var data: UnitData = entry[0]
+		var chip := Button.new()
+		chip.text = data.get_title()
+		chip.focus_mode = Control.FOCUS_NONE
+		chip.add_theme_font_size_override("font_size", 12)
+		chip.add_theme_stylebox_override("normal", _chip_style(entry[1]))
+		chip.tooltip_text = ("Enemy: " if entry[1] else "Yours: ") + "open its balance editor"
+		chip.pressed.connect(func(): close(); open_balance.call(data))
+		chips.add_child(chip)
+	_balance_box.add_child(_button("All balance sheets", func(): close(); open_balance.call(null)))
+
+
+func _chip_style(enemy: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.13, 0.13, 0.16)
+	style.border_color = Color(0.63, 0.28, 0.28) if enemy else Color(0.29, 0.29, 0.34)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 6.0
+	style.content_margin_right = 6.0
+	style.content_margin_top = 2.0
+	style.content_margin_bottom = 2.0
+	return style

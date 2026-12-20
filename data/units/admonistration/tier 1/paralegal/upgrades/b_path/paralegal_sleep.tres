@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="Gambit" format=3]
+[gd_resource type="Resource" script_class="DeprivedGambit" format=3]
 
-[ext_resource type="Script" path="res://scripts/gambit.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 1/paralegal/upgrades/b_path/scripts/deprived_gambit.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "Puts itself and the enemy in range who has taken the least damage this combat to sleep for a duration."
+sleep_time = 3.0
+wake_share = 0.15
+cast_time = 0.4
+description = "Puts itself and the enemy in range that has taken the least damage this combat to Sleep for {sleep_time} seconds."

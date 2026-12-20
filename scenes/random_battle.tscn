@@ -6,13 +6,11 @@
 [ext_resource type="Script" uid="uid://c1cdm3dsepsh6" path="res://scripts/unit_info_panel.gd" id="4_dn38c"]
 [ext_resource type="Script" uid="uid://co3c1g7ab430g" path="res://scripts/battle_grid.gd" id="7_ueh5w"]
 [ext_resource type="Script" uid="uid://cdb6ykw72b3xd" path="res://scripts/combat_timer.gd" id="20_ctimer"]
-[ext_resource type="Script" uid="uid://be32jbour7gbe" path="res://scripts/item_toolbox.gd" id="21_itembox"]
 [ext_resource type="Script" uid="uid://wx48lsoirmxb" path="res://scripts/lineup_panel.gd" id="22_lineup"]
 
 [node name="RandomBattle" type="Node2D" unique_id=1912766257]
 position = Vector2(-71, -22)
 script = ExtResource("1_b1vyt")
-arv_max = 90
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=496656011]
 
@@ -26,21 +24,6 @@ grow_vertical = 2
 mouse_filter = 2
 metadata/_edit_use_anchors_ = true
 
-[node name="FightButton" type="Button" parent="CanvasLayer/UI" unique_id=1645538008]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -27.5
-offset_top = -31.0
-offset_right = 27.5
-grow_horizontal = 2
-grow_vertical = 0
-text = "FIGHT"
-metadata/_edit_use_anchors_ = true
-
 [node name="DamageTracker" type="PanelContainer" parent="CanvasLayer/UI" unique_id=1437106115]
 layout_mode = 1
 anchors_preset = 1
@@ -50,21 +33,6 @@ offset_left = -40.0
 offset_bottom = 40.0
 grow_horizontal = 0
 script = ExtResource("2_o36l5")
-metadata/_edit_use_anchors_ = true
-
-[node name="RerollButton" type="Button" parent="CanvasLayer/UI" unique_id=1239738481]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = 39.0
-offset_top = -31.0
-offset_right = 134.0
-grow_horizontal = 2
-grow_vertical = 0
-text = "New teams"
 metadata/_edit_use_anchors_ = true
 
 [node name="LineupPanel" type="PanelContainer" parent="CanvasLayer/UI" unique_id=2130260497]
@@ -97,17 +65,6 @@ offset_right = 120.0
 offset_bottom = 52.0
 grow_horizontal = 2
 script = ExtResource("20_ctimer")
-
-[node name="ItemToolbox" type="PanelContainer" parent="CanvasLayer/UI" unique_id=743169303]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 0
-grow_vertical = 0
-script = ExtResource("21_itembox")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=66095714]
 visible = false

@@ -13,6 +13,7 @@ const NUMBERS := {
 	Dimension.Kind.TELPARIO: [["Starting Aura", "telpario_start_aura", false], ["Max Aura", "telpario_max_aura", false]],
 	Dimension.Kind.MURDERWORLD: [["Attributes per stack", "slaked_attributes", true], ["Wards per stack", "slaked_wards", false]],
 	Dimension.Kind.CALIL_HOARN: [["Drops at (s)", "ice_monster_drop_at", false], ["Growth per round", "ice_monster_growth_per_round", true]],
+	Dimension.Kind.FORN: [["Chosen bonus", "forn_bonus", true]],
 }
 ## The Ice Monster's editable stats: [label, UnitData property, grows each round?].
 const MONSTER_STATS := [["Health", "max_health", true], ["Might", "might", true], ["Celerity", "celerity", true],

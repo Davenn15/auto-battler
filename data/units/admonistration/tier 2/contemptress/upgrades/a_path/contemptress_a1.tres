@@ -4,4 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "The Gambit's Hit Effect also grants her 5 Charge."
+description = "The Gambit's Hit Effect also grants her {claw_charge} Charge."
+gambit_bonuses = Dictionary[String, float]({
+"claw_charge": 5.0
+})

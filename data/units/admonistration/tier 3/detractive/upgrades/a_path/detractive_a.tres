@@ -7,5 +7,8 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = ""
-description = "Allies attacking an exposed target also gain this unit's passive effect."
+description = "Allies attacking an exposed target also gain his passive effect."
+gambit_bonuses = Dictionary[String, float]({
+"share_passive": 1.0
+})
 next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])

@@ -4,4 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-description = "Lovebugs' attacks gain Hit Effect: fire a thorn at this unit's target and the other Lovebug's target."
+description = "Lovebugs' attacks gain Hit Effect: fire a thorn at their target and the other Lovebug's target."
+gambit_bonuses = Dictionary[String, float]({
+"attack_thorns": 1.0
+})

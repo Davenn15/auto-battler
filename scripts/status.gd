@@ -218,6 +218,14 @@ func modify_wrack_chance(_unit: BattleUnit, _target: BattleUnit, chance: float) 
 func modify_attack_damage_type(_unit: BattleUnit, damage_type: int) -> int:
 	return damage_type
 
+## Picks the type of an attack by its target (`against`), after modify_attack_damage_type.
+func modify_attack_type_against(_unit: BattleUnit, _against: BattleUnit, damage_type: int) -> int:
+	return damage_type
+
+## On the unit being attacked: changes the type of an attack `attacker` makes at it.
+func modify_attack_type_received(_unit: BattleUnit, _attacker: BattleUnit, damage_type: int) -> int:
+	return damage_type
+
 ## Adjust the unit's chance to completely avoid an incoming hit (0.1 = 10%).
 func modify_dodge_chance(_unit: BattleUnit, chance: float) -> float:
 	return chance
@@ -354,6 +362,11 @@ func on_overheal(_unit: BattleUnit, _excess: float) -> void:
 ## Called when an ally is healed, for units registered with
 ## BattleUnit.listen_for_ally_heals (Cerceval B1). `amount` is what it actually gained.
 func on_ally_healed(_unit: BattleUnit, _ally: BattleUnit, _amount: float) -> void:
+	pass
+
+## Called when the unit receives Orders (see Orders): `by` is the unit that gave them, or
+## null. Puniform's Orderly reacts to it.
+func on_ordered(_unit: BattleUnit, _by) -> void:
 	pass
 
 ## Called when an enemy of the unit takes Bleed damage (see Bleed): `victim` and how much
@@ -548,3 +561,13 @@ func lets_wrack(_unit: BattleUnit, _kind: Stats.EffectKind) -> bool:
 ## The colour of the unit's melee sword swing. Purely visual.
 func modify_swing_color(_unit: BattleUnit, color: Color) -> Color:
 	return color
+
+## Changes the unit's Charge Regen per second (Paralegal's passive adds to it).
+func modify_charge_regen(_unit: BattleUnit, regen: float) -> float:
+	return regen
+
+
+## The unit plays its Gambit: return true to play something else in its place (the Gambit
+## itself then does nothing). Taxman's Bribe.
+func replaces_gambit(_unit: BattleUnit) -> bool:
+	return false

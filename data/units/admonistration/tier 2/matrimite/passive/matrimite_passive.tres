@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="Passive" format=3]
+[gd_resource type="Resource" script_class="LovebugsPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/passive.gd" id="1"]
+[ext_resource type="Script" path="res://data/units/admonistration/tier 2/matrimite/passive/lovebugs_passive.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-description = "At the start of combat, this unit's highest Max Health ally and highest Insight ally become Lovebugs, gaining a small portion of each other's Max Health and Insight."
+share = 0.1
+description = "At the start of combat, its highest Max Health ally and highest Insight ally become Lovebugs, gaining {share%} of each other's Max Health and Insight."

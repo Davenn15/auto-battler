@@ -7,5 +7,6 @@
 [resource]
 script = ExtResource("1")
 upgrade_name = ""
+removes_gambit = true
 description = "No Gambit. During the planning phase, enemies who have been moved to a different hex than they started in last combat are highlighted in magenta flames."
 next_choices = Array[ExtResource("1")]([ExtResource("2"), ExtResource("3")])

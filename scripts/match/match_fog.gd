@@ -18,6 +18,10 @@ var _emblem_faction := ""
 ## The emblem's size, in pixels, and how strongly it shows through the fog.
 const EMBLEM_SIZE := 120.0
 const EMBLEM_ALPHA := 0.55
+var _note := ""
+const NOTE_COLOR := Color(0.95, 0.2, 0.85)
+const NOTE_TEXT := Color(0.95, 0.83, 0.93)
+const NOTE_BG := Color(0.11, 0.1, 0.15, 0.95)
 
 
 func _ready() -> void:
@@ -41,6 +45,12 @@ func show_fog(grid: BattleGrid, faction: String, last_seen_round: int) -> void:
 	_emblem_faction = faction if last_seen_round <= 0 else ""
 	modulate.a = 1.0
 	visible = true
+	queue_redraw()
+
+
+## A line of text over the fog (Detractive B2 names the opponent's newest Ascension), or "".
+func set_note(text: String) -> void:
+	_note = text
 	queue_redraw()
 
 
@@ -78,3 +88,21 @@ func _draw() -> void:
 		var x := fposmod(puff[0].x - box.position.x + _time * puff[2], box.size.x) + box.position.x
 		var pos := to_local(Vector2(x, puff[0].y + sin(_time * 0.5 + puff[1]) * 4.0))
 		draw_circle(pos, puff[1], Color(FOG_COLOR, FOG_ALPHA * 0.35))
+	if _note != "":
+		var font := ThemeDB.fallback_font
+		var size := 18
+		var width := font.get_string_size(_note, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var at := to_local(Vector2(box.get_center().x - width * 0.5, box.position.y - 4.0))
+		var tag := Rect2(at + Vector2(-12, -size - 2), Vector2(width + 24, size + 14))
+		draw_style_box(_tag_style(), tag)
+		draw_string(font, at, _note, HORIZONTAL_ALIGNMENT_LEFT, -1, size, NOTE_TEXT)
+
+
+## The note's tag: dark, with a thin magenta border (picked from mockups).
+func _tag_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = NOTE_BG
+	box.border_color = NOTE_COLOR
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(6)
+	return box

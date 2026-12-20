@@ -4,16 +4,17 @@ extends RefCounted
 ## plays and how the board looks. Effects reach players' armies only (ArmySpawner sets
 ## BattleUnit.dimension_on), never Challenge enemies. Numbers: DimensionSettings.
 
-enum Kind {KADD, ZIP_NEN, TELPARIO, MURDERWORLD, CALIL_HOARN}
+enum Kind {KADD, ZIP_NEN, TELPARIO, MURDERWORLD, CALIL_HOARN, FORN}
 const NONE := -1
-const KINDS: Array[int] = [Kind.KADD, Kind.ZIP_NEN, Kind.TELPARIO, Kind.MURDERWORLD, Kind.CALIL_HOARN]
-const NAMES := ["Kadd", "Zip-Nen", "Telpario", "Murderworld", "Calil Hoarn"]
+const KINDS: Array[int] = [Kind.KADD, Kind.ZIP_NEN, Kind.TELPARIO, Kind.MURDERWORLD, Kind.CALIL_HOARN, Kind.FORN]
+const NAMES := ["Kadd", "Zip-Nen", "Telpario", "Murderworld", "Calil Hoarn", "Forn"]
 const FLAVOURS := [
 	"A barren desert-steppe where weathered stone constructs battle each other endlessly.",
 	"An unstable cosmic river coursing with magical energies.",
 	"A shining metropolis hurtling through space on a massive comet.",
 	"A delirious wasteland drowned in an addictive bloodlike fluid.",
 	"A frozen mountain that is home to all kinds of vicious beasts that prey on lost travelers.",
+	"A greyscale world housed on the inside of a planet. A massive spherical mechanism at its center fires random spotlights across the dimension that give powers to those who bask in their light.",
 ]
 ## Placeholder looks until the real backgrounds and board skins: [background, hex lines].
 const COLORS := [
@@ -22,12 +23,17 @@ const COLORS := [
 	[Color("1b2230"), Color("e8b860")],
 	[Color("2a0d10"), Color("d94848")],
 	[Color("1c2a36"), Color("9fd8f5")],
+	[Color("2b2b2e"), Color("c8c8cc")],
 ]
 const SETTINGS_PATH := "res://data/dimensions/dimension_settings.tres"
 
 ## The match's Dimension (NONE outside a match). Set by MatchGame, the sims and AI workers
 ## before any battle, since every battle in the process reads it.
 static var current: int = NONE
+## Forn: this round's Chosen hex, in a player's own (bottom-half) cells. Both players
+## get the same one, so on the board the two are mirrored. NO_CELL outside Forn.
+static var chosen_cell: Vector2i = NO_CELL
+const NO_CELL := Vector2i(-999, -999)
 static var _settings: DimensionSettings
 
 
@@ -90,6 +96,8 @@ static func effect_text(kind: int) -> String:
 					roundi(s.slaked_attributes * 100.0), _num(s.slaked_wards)]
 		Kind.CALIL_HOARN:
 			return "%s seconds into combat, an Ice Monster drops onto a free cell on each half of the board. They attack anything in sight." % _num(s.ice_monster_drop_at)
+		Kind.FORN:
+			return "Every combat, a random hex on each side of the battlefield is Chosen. Units that start combat in the Chosen hex gain %d%% increased size, health, attributes and Wards." % roundi(s.forn_bonus * 100.0)
 	return ""
 
 
@@ -131,6 +139,8 @@ static func range_change() -> int:
 static func on_battle_start(unit: BattleUnit) -> void:
 	if current == Kind.ZIP_NEN:
 		unit.add_status(InsightTide.new(settings().zip_nen_insight, settings().zip_nen_insight_per_second))
+	if is_chosen(unit):
+		unit.add_status(Chosen.new(settings().forn_bonus))
 
 
 ## Zip-Nen: Insight that grows over the fight.
@@ -339,3 +349,101 @@ static func _ice_monster_data() -> UnitData:
 	data.insight *= scale
 	data.celerity *= scale
 	return data
+
+
+# ---------- Forn ----------
+
+## Picks this round's Chosen hex (Forn only) from an RNG seeded with `rng_seed`: online
+## both players pass the same seed, so both get the same cell.
+static func pick_chosen(rng_seed: int) -> void:
+	chosen_cell = NO_CELL
+	if current != Kind.FORN:
+		return
+	var cells := MatchRules.own_cells()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = rng_seed
+	chosen_cell = cells[rng.randi() % cells.size()]
+
+
+## True if `unit` stands on its side's Chosen hex: the cell itself on the bottom half,
+## its mirror on the top half.
+static func is_chosen(unit: BattleUnit) -> bool:
+	if current != Kind.FORN or chosen_cell == NO_CELL:
+		return false
+	var cell := unit.cell
+	return cell == chosen_cell if MatchRules.is_own_cell(cell) else cell == MatchRules.mirror_cell(chosen_cell)
+
+
+## Forn: what a unit gets for starting combat on the Chosen hex: bigger, more max health,
+## attributes (after everything else) and a percent Bolster to each Ward.
+class Chosen extends Status:
+	var bonus: float
+
+	func _init(p_bonus: float) -> void:
+		bonus = p_bonus
+		source_name = "Forn"
+
+	func blocks_charge_gain(_unit: BattleUnit) -> bool:
+		return false
+
+	func on_applied(unit: BattleUnit) -> void:
+		unit.max_health *= 1.0 + bonus
+		unit.health *= 1.0 + bonus
+		unit.forn_scale = 1.0 + bonus
+		unit._update_sprite_size()
+
+	func on_removed(unit: BattleUnit) -> void:
+		if not is_instance_valid(unit):
+			return
+		unit.max_health /= 1.0 + bonus
+		unit.health = minf(unit.health, unit.max_health)
+		unit.forn_scale = 1.0
+		unit._update_sprite_size()
+
+	func modify_final_stat(_unit: BattleUnit, stat: Stats.Stat, value: float) -> float:
+		if stat in [Stats.Stat.MIGHT, Stats.Stat.CELERITY, Stats.Stat.INSIGHT]:
+			return value * (1.0 + bonus)
+		return value
+
+	func ward_percent(_unit: BattleUnit, stat: Stats.Stat) -> float:
+		return bonus if Stats.is_ward(stat) else 0.0
+
+
+const CHOSEN_GROUP := &"forn_chosen_marks"
+
+## Puts the Chosen hex marks on `grid` (yours and its mirror), replacing any old ones;
+## none outside Forn.
+static func show_chosen(grid: BattleGrid) -> void:
+	if not is_instance_valid(grid):
+		return
+	for mark in grid.get_tree().get_nodes_in_group(CHOSEN_GROUP):
+		mark.queue_free()
+	if current != Kind.FORN or chosen_cell == NO_CELL:
+		return
+	for cell in [chosen_cell, MatchRules.mirror_cell(chosen_cell)]:
+		var mark := ChosenMark.new()
+		mark.grid = grid
+		mark.cell = cell
+		mark.add_to_group(CHOSEN_GROUP)
+		# On the board's own layer when it has one, so units always stand on top of it.
+		var holder: Node = grid._drawer if is_instance_valid(grid._drawer) else grid
+		holder.add_child(mark)
+
+
+## The Chosen hex's look (option B, picked 2026-12-20): a pale fill with a pulsing white rim.
+class ChosenMark extends Node2D:
+	var grid: BattleGrid
+	var cell: Vector2i
+	var _age := 0.0
+	const PULSE := 1.8   # seconds per pulse
+
+	func _process(delta: float) -> void:
+		_age += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		if not is_instance_valid(grid):
+			return
+		draw_colored_polygon(grid._hex_points(cell, 6), Color(0.95, 0.95, 0.95, 0.22))
+		var glow := 0.4 + 0.6 * (0.5 + 0.5 * sin(_age * TAU / PULSE))
+		draw_polyline(grid._hex_points(cell, 7), Color(1, 1, 1, glow), 2.5, true)

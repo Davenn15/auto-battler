@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" uid="uid://cf7ptbnm7a5s5" path="res://scripts/upgrade.gd" id="1"]
 [ext_resource type="Script" uid="uid://gxwhvxeh4j2g" path="res://scripts/passive.gd" id="2"]
-[ext_resource type="Resource" uid="uid://dx23icgcy1vj7" path="res://data/units/obelisk/tier 1/scour/upgrades/a_path/wrack_ramp.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/obelisk/tier 1/scour/upgrades/a_path/beam_first_hit_might.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-description = "The Beam's Wrack Chance ramps up by {wrack_ramp_per_second%} per second on one target (up to +{max_wrack_ramp%})."
+description = "The first time his Beam damages each enemy, he gains +{might_share%} Might for {duration} s."
 passives = Array[ExtResource("2")]([ExtResource("3")])
